@@ -8,6 +8,8 @@ declare(strict_types=1);
 return [
 	'routes' => [
 		['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
+		['name' => 'scan#index', 'url' => '/scan', 'verb' => 'GET'],
+		['name' => 'scan#asset', 'url' => '/scan/{asset}', 'verb' => 'GET', 'requirements' => ['asset' => 'manifest\.webmanifest|sw\.js|icon-(180|192|512)\.png']],
 		['name' => 'api#inbox', 'url' => '/api/inbox', 'verb' => 'GET'],
 		['name' => 'api#process', 'url' => '/api/process', 'verb' => 'POST'],
 		['name' => 'api#docs', 'url' => '/api/docs', 'verb' => 'GET'],

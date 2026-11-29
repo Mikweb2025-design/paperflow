@@ -71,7 +71,6 @@ class ScanController extends Controller {
 			'lang' => $lang,
 			'title' => self::NAME[$lang] ?? self::NAME['en'],
 			'uid' => $uid,
-			'displayName' => $user->getDisplayName(),
 			'inbox' => $this->settings->inbox($uid),
 			'dav' => $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid),
 			'app' => $this->urls->linkToRoute('paperflow.page.index'),

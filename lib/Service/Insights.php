@@ -32,6 +32,9 @@ class Insights {
 		$texts = $withText ? $this->store->texts($uid, array_column($docs, 'id')) : [];
 		$out = [];
 		foreach ($docs as $d) {
+			if (!empty($d['dupOf'])) {
+				continue; // a copy must not count twice
+			}
 			$tags = $d['tags'];
 			if (!empty($d['taxCat'])) {
 				$tags[] = 'tax:' . $d['taxCat'];

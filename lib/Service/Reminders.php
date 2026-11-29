@@ -27,7 +27,7 @@ class Reminders {
 			if (!isset($days[$uid])) {
 				$days[$uid] = $this->settings->allowed($uid) ? (int)$this->settings->get($uid, 'remind_days') : -1;
 			}
-			if ($days[$uid] < 0 || $d['reminded'] === $d['due'] || Dates::diffDays($today, $d['due']) > $days[$uid]) {
+			if ($days[$uid] < 0 || !empty($d['dupOf']) || $d['reminded'] === $d['due'] || Dates::diffDays($today, $d['due']) > $days[$uid]) {
 				continue;
 			}
 			$n = $this->notifications->createNotification();

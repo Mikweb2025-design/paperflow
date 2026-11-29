@@ -5,7 +5,8 @@
   var V = {};
 
   /* =========================================================================================
-   * Strings (en/de/it). Merge into pf-i18n.js later with the prefix "scan_" (see docs/dev/scanner.md).
+   * Strings (en/de/it). The scan page loads only this file and pf-pdfbuild.js, so they live here;
+   * PFStrings["scan_<key>"] wins when present (embedding/tests). See docs/dev/scanner.md.
    * ========================================================================================= */
   var STR = {
     en: {
@@ -45,7 +46,8 @@
   V.STRINGS = STR;
   V.lang = 'en';
   V.L = function (key, params) {
-    var s = (STR[V.lang] && STR[V.lang][key]) || STR.en[key] || key;
+    // strings merged into pf-i18n.js as "scan_<key>" win when that file is loaded too
+    var G = root.PFStrings, s = (G && G[V.lang] && G[V.lang]['scan_' + key]) || (STR[V.lang] && STR[V.lang][key]) || STR.en[key] || key;
     return String(s).replace(/\{(\w+)\}/g, function (m, k) { return params && params[k] != null ? params[k] : m; });
   };
   var L = V.L;
@@ -1168,7 +1170,7 @@
     toBlob(shot.canvas, 'image/jpeg', 0.92).then(function (blob) {
       var page = newPage(blob, shot.canvas.width, shot.canvas.height, quad);
       shot.canvas.width = shot.canvas.height = 1;
-      self.pages.push(page);
+      self.addPage(page);
       self.renderStrip(page.id);
       self.flyTo(ghost, page.id);
       self.busy = false;
@@ -1189,7 +1191,7 @@
     var q = (quadV || V.insetQuad(vw, vh, 0.1)).map(m.to).map(function (p) { return [p[0] / dpr, p[1] / dpr]; });
     var minX = Math.min.apply(null, q.map(function (p) { return p[0]; })), minY = Math.min.apply(null, q.map(function (p) { return p[1]; }));
     var maxX = Math.max.apply(null, q.map(function (p) { return p[0]; })), maxY = Math.max.apply(null, q.map(function (p) { return p[1]; }));
-    g.style.clipPath = 'polygon(' + q.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(',') + ')';
+    g.style.webkitClipPath = g.style.clipPath = 'polygon(' + q.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(',') + ')';
     g.appendChild(img);
     g.dataset.box = JSON.stringify([minX, minY, maxX - minX, maxY - minY]);
     this.stage.appendChild(g);
@@ -1229,7 +1231,7 @@
         return toBlob(shot.canvas, 'image/jpeg', 0.92).then(function (blob) {
           var page = newPage(blob, shot.canvas.width, shot.canvas.height, quad);
           shot.canvas.width = shot.canvas.height = 1;
-          self.pages.push(page); lastPage = page;
+          self.addPage(page); lastPage = page;
           self.renderStrip(page.id);
           return processPage(page, { mode: self.mode, autoRotate: self.autoRotate }).then(function () { self.renderStrip(); if (self.screen === 'review') { self.renderReview(); } });
         });
@@ -1284,7 +1286,7 @@
         el('div', {}, el('h2', { text: L('adjust_title') }), el('p', { text: L('adjust_help') }))),
       stage,
       el('footer', { class: 'pfs-edit-bar' },
-        el('button', { class: 'pfs-tool', type: 'button', onclick: function () { self.removePage(page.id); self.closeEditor(false); if (self.prevScreen === 'review' && self.pages.length) { return; } self.showCamera(); } }, icon('retake'), el('span', { text: L('retake') })),
+        el('button', { class: 'pfs-tool', type: 'button', onclick: function () { var at = self.pages.indexOf(page); self.removePage(page.id); self.insertAt = at >= 0 ? at : null; self.closeEditor(false); self.showCamera(); } }, icon('retake'), el('span', { text: L('retake') })),
         el('button', { class: 'pfs-tool', type: 'button', onclick: function () { page.rot = (page.rot + 90) % 360; rotBadge.hidden = !page.rot; rotBadge.textContent = page.rot + '°'; anim(rotBadge, [{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 260 }); } }, icon('rotate'), el('span', { text: L('rotate') })),
         el('button', { class: 'pfs-tool', type: 'button', onclick: function () { redetect(); } }, icon('detect'), el('span', { text: L('detect') })),
         keep)
@@ -1385,6 +1387,11 @@
     anim(this.editor, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).then(function () { self.editor.hidden = true; self.editor.innerHTML = ''; });
     this.screen = this.prevScreen || 'camera';
     if (this.screen === 'camera') { this.showCamera(); } else if (this.screen === 'review') { this.renderReview(); }
+  };
+  /* new pages go to the end, or into the slot of a page that is being retaken */
+  P.addPage = function (page) {
+    if (this.insertAt != null && this.insertAt <= this.pages.length) { this.pages.splice(this.insertAt, 0, page); } else { this.pages.push(page); }
+    this.insertAt = null;
   };
   P.removePage = function (id) {
     this.pages = this.pages.filter(function (p) { if (p.id === id && p.thumb) { URL.revokeObjectURL(p.thumb); } return p.id !== id; });

@@ -48,6 +48,8 @@ function run(ok) {
   for (let i = 0; i < same.data.length; i++) { maxDiff = Math.max(maxDiff, Math.abs(same.data[i] - img.data[i])); }
   ok(maxDiff <= 1, 'warp identity (max diff ' + maxDiff + ')');
   const sub = V.warp(img, [[10, 8], [40, 8], [40, 38], [10, 38]], 31, 31);
+  const ins5 = V.warp(img, [[10, 8], [40, 8], [40, 38], [10, 38]], 31, 31, 0.05); // trims ~1.5 px per side
+  ok(ins5.data[0] > 40 && ins5.data[0] < 50 && ins5.data[1] > 40 && ins5.data[1] < 55, 'warp inset trims the border (' + ins5.data[0] + ',' + ins5.data[1] + ')');
   ok(sub.data[0] === 40 && sub.data[1] === 40 && sub.data[(30 * 31 + 30) * 4] === 160 && sub.data[(30 * 31 + 30) * 4 + 1] === 190, 'warp crop samples the quad');
 
   /* ---------- quad detection on synthetic edge maps ---------- */

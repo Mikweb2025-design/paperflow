@@ -1,24 +1,31 @@
-# Passaggio di consegne (2026-11-29T15:32:39.891Z)
+# Passaggio di consegne — Paperflow (aggiornato 2026-11-29)
 
-Bozza scritta in automatico da auto-handoff al superamento del limite Claude. Completala prima di continuare.
+## Stato: lavori in sospeso completati
 
-## Obiettivo (prima richiesta)
-https://github.com/Mikweb2025-design/rewind. pui veddre quanti dovload ci son stati della repo o meglio aqante volte app e stata i nstallata?
+Il lavoro rimasto aperto era la **fotocamera per documenti** (`/apps/paperflow/scan`): controller, template e
+script esistevano, ma le rotte non erano registrate e il template non era versionato.
 
-## Ultime richieste dell'utente
-- Atro Idee piu utile e richieste
-- No atri 10 guarda le più richieste c checanxira non ci sono utili ufficio e privato spettacolare
-- Fai 1 speattolare con grafiche interattive animazioni
-- Quanto manca?
-- Installa alla fine ance su live.mikweb.eu
+Fatto:
 
-## File modificati o creati
-- /Users/daniele/UEBERGABE.md
-- /Users/daniele/.claude/projects/-Users-daniele/memory/project_rewind.md
-- /Users/daniele/.claude/projects/-Users-daniele/memory/MEMORY.md
+- Rotte `scan#index` (`/scan`) e `scan#asset` (`/scan/{asset}`, solo manifest, service worker e icone) in
+  `appinfo/routes.php`.
+- `templates/scan.php` aggiunto al repository.
+- Correzioni in `js/pf-scan.js`: la pagina "Rifai" reinserisce lo scatto nello stesso posto (`addPage`/`insertAt`),
+  `-webkit-clip-path` per Safari, stringhe `scan_*` opzionali da `PFStrings`.
+- Duplicati (`dupOf`): esclusi da panoramica, widget scadenze, promemoria e insights, con avviso nella scheda di
+  revisione e azione "non è un duplicato" (già presente nell'API).
+- Documentazione tecnica in `docs/dev/scanner.md`.
 
-## Ultima risposta di Claude
-Va bene: alla fine la installo anch'io su live.mikweb.eu. 1. La installo in `custom_apps`, come le altre app, e la attivo. 2. Controllo se sul server ci sono gli strumenti per leggere i documenti scansionati (`ocrmypdf`, `tesseract`). Senza, l'app funziona solo con i PDF digitali. 3. Se mancano, prima di installare pacchetti di sistema sul server di produzione ti chiedo conferma. 4. Faccio una prova con un documento finto, poi lo elimino. Prima però finisco e verifico tutto in Docker.
+Verifiche:
 
-## Da fare / decisioni / problemi aperti
-(da completare)
+- `php tests/run.php`: 107 test, 1127 controlli, 0 errori.
+- `node tests/frontend/run.js`, `scan.test.js`, `qr.test.js`: tutti verdi.
+- Docker (Nextcloud 35): pagina, manifest, service worker e icone rispondono; test browser con fotocamera finta:
+  scatto → ritaglio → PDF → upload in `Paperflow/Inbox` riuscito; "Rifai" reinserisce la pagina al suo posto.
+
+## Da fare
+
+- OCR sul server live: `ocrmypdf`/`tesseract` non sono installati nel container AIO. L'app funziona con i PDF
+  digitali; per le scansioni serve un'immagine AIO personalizzata o l'installazione dei pacchetti (non
+  persistente dopo un aggiornamento).
+- Eventuale pubblicazione della release GitHub (pack in `dist/`).

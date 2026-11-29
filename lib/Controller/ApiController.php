@@ -271,7 +271,7 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function overview(): Response {
 		return $this->guard(function (string $uid) {
-			$docs = $this->store->docs($uid, ['status' => ['filed', 'review']], 5000);
+			$docs = array_values(array_filter($this->store->docs($uid, ['status' => ['filed', 'review']], 5000), fn ($d) => empty($d['dupOf'])));
 			$s = Stats::overview($docs, $this->today());
 			$tags = [];
 			$corrs = [];

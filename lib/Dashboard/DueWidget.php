@@ -77,7 +77,7 @@ class DueWidget implements IAPIWidgetV2, IButtonWidget, IIconWidget {
 			$items[] = new WidgetItem(sprintf($t['review'], $review), '', $base . '#review', $this->urls->getAbsoluteURL($this->urls->imagePath('paperflow', 'review.svg')), 'review');
 		}
 		$docs = $this->store->docs($userId, ['status' => ['filed', 'review'], 'dueFrom' => Dates::addDays($today, -30), 'dueTo' => Dates::addDays($today, 60)], 100);
-		$docs = array_values(array_filter($docs, fn ($d) => !$d['paid']));
+		$docs = array_values(array_filter($docs, fn ($d) => !$d['paid'] && empty($d['dupOf'])));
 		usort($docs, fn ($a, $b) => strcmp((string)$a['due'], (string)$b['due']));
 		foreach ($docs as $d) {
 			$days = Dates::diffDays($today, (string)$d['due']);
