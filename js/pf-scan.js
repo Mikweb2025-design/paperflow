@@ -892,7 +892,7 @@
     this.stage = el('div', { class: 'pfs-stage' }, this.video, this.overlay, this.flash, this.errorBox);
     // top bar
     this.btnTorch = el('button', { class: 'pfs-icon-btn', type: 'button', hidden: true, 'aria-pressed': 'false', 'aria-label': L('torch'), title: L('torch'), onclick: function () { self.setTorch(!self.torch); } }, icon('bolt'));
-    this.btnAuto = el('button', { class: 'pfs-pill on', type: 'button', 'aria-pressed': 'true', onclick: function () { self.setAuto(!self.auto); } }, el('span', { class: 'pfs-pill-dot' }), el('span', { class: 'pfs-pill-t', text: L('auto') }));
+    this.btnAuto = el('button', { class: 'pfs-pill pfs-auto on', type: 'button', 'aria-pressed': 'true', onclick: function () { self.setAuto(!self.auto); } }, el('span', { class: 'pfs-pill-dot' }), el('span', { class: 'pfs-pill-t', text: L('auto') }));
     this.btnInstall = el('button', { class: 'pfs-pill pfs-install', type: 'button', hidden: true, onclick: function () { self.install(); } }, icon('install', 16), el('span', { text: L('install') }));
     var top = el('header', { class: 'pfs-top' },
       el('button', { class: 'pfs-icon-btn', type: 'button', 'aria-label': L('close'), title: L('close'), onclick: function () { self.leave(); } }, icon('close')),
@@ -1089,7 +1089,7 @@
     this.shutter.classList.toggle('armed', shown > 0.05);
     if (this.dispAlpha <= 0.01 || !this.disp) {
       this.disp = target ? this.disp : null;
-      this.drawGuide(g, c.width, c.height, t, dpr);
+      this.drawGuide(g, m, t, dpr);
       return;
     }
     var q = this.disp, a = this.dispAlpha, p = shown;
@@ -1127,8 +1127,10 @@
     g.restore();
   };
   /* idle state: soft frame brackets + breathing */
-  P.drawGuide = function (g, w, hgt, t, dpr) {
-    var bw = Math.min(w * 0.78, hgt * 0.62 / Math.SQRT2), bh = bw * Math.SQRT2, x = (w - bw) / 2, y = (hgt - bh) / 2 - hgt * 0.03;
+  P.drawGuide = function (g, m, t, dpr) {
+    // inside the visible part of the frame
+    var vx = Math.max(0, m.ox), vy = Math.max(0, m.oy), w = Math.min(this.overlay.width, this.video.videoWidth * m.s), hgt = Math.min(this.overlay.height, this.video.videoHeight * m.s);
+    var bw = Math.min(w * 0.78, hgt * 0.78 / Math.SQRT2), bh = bw * Math.SQRT2, x = vx + (w - bw) / 2, y = vy + (hgt - bh) / 2;
     var br = reduced() ? 0.5 : 0.5 + 0.5 * Math.sin(t / 700);
     g.save();
     g.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.25 * br) + ')'; g.lineWidth = 3 * dpr; g.lineCap = 'round';

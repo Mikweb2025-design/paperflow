@@ -172,7 +172,7 @@ class Processor {
 		// bills that arrived after their bank statement: match again once the batch is done
 		if ($docs !== [] && $remaining === 0) {
 			foreach ($this->store->docs($uid, ['status' => ['filed', 'review'], 'type' => 'bank'], 20) as $st) {
-				if ($st['created'] >= $this->now() - 60 * 86400 && !in_array($st['id'], array_column($docs, 'id'), true)) {
+				if ($st['created'] >= $this->now() - 60 * 86400) {
 					try {
 						$this->matchStatement($uid, $st['id'], true);
 					} catch (\Throwable $e) {
@@ -270,6 +270,9 @@ class Processor {
 					$this->store->saveMemory($uid, $mem, $this->now());
 				}
 				$upd['iban'] = null;
+				if ($upd['type'] === 'bank') {
+					$upd['amount'] = null; // a balance is not something you paid
+				}
 			}
 			// duplicates: same file, same invoice, same amount+date, or nearly the same text as an earlier document
 			$upd['minhash'] = Duplicates::signature($ex['text']) ?: null;
