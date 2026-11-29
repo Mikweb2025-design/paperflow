@@ -1,0 +1,798 @@
+/* Paperflow - the app: inbox with the sorting machine, review stack, overview charts, archive, rules, settings, document sheet. */
+(function (root) {
+  'use strict';
+  var PF = root.PF, h = PF.h, t = function (k, p) { return PF.t(k, p); };
+  var S = { data: null, view: 'inbox', docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
+  var VIEWS = ['inbox', 'review', 'overview', 'archive', 'rules', 'settings'];
+  var VIEW_ICONS = { inbox: 'inbox', review: 'review', overview: 'chart', archive: 'archive', rules: 'rules', settings: 'settings' };
+  var app, main, nav = {}, sheetHost, search;
+
+  function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
+  function fail(e) { PF.toast(t('err') + (e && e.message ? ' (' + e.message + ')' : ''), null, null, 'err'); }
+
+  /* ------------------------------------------------------------------ shell */
+  function shell() {
+    var rootEl = document.getElementById('pf-root');
+    var tabs = h('nav', { class: 'pf-tabs', 'aria-label': 'Paperflow' });
+    VIEWS.forEach(function (v) {
+      var badge = h('span', { class: 'pf-badge', hidden: true });
+      var b = h('a', { href: '#' + v, class: 'pf-tab', dataset: { v: v } }, PF.icon(VIEW_ICONS[v], 17), h('span', { class: 'pf-tab-l', text: t('nav_' + v) }), badge);
+      nav[v] = { a: b, badge: badge };
+      tabs.appendChild(b);
+    });
+    search = h('input', { type: 'search', class: 'pf-search', placeholder: t('search_ph'), 'aria-label': t('search_ph') });
+    search.addEventListener('keydown', function (e) { if (e.key === 'Enter') { S.filters.q = search.value.trim(); go('archive'); } });
+    var head = h('header', { class: 'pf-head' },
+      h('div', { class: 'pf-brand' }, h('span', { class: 'pf-logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('b', { text: 'Paperflow' })),
+      tabs, h('label', { class: 'pf-search-wrap' }, PF.icon('search', 16), search));
+    main = h('main', { class: 'pf-main', id: 'pf-main', tabindex: '-1' });
+    sheetHost = h('div', { class: 'pf-sheet-host' });
+    app = h('div', { class: 'pf-app' }, head, main, sheetHost);
+    rootEl.innerHTML = '';
+    rootEl.appendChild(app);
+    setupDrop();
+    document.addEventListener('keydown', keys);
+    root.addEventListener('hashchange', route);
+  }
+
+  function badges() {
+    if (!nav.inbox) { return; }
+    var d = S.data || {};
+    var set = function (v, n, cls) { nav[v].badge.hidden = !n; nav[v].badge.textContent = String(n || ''); nav[v].badge.className = 'pf-badge' + (cls ? ' ' + cls : ''); };
+    set('inbox', (d.pending || []).length);
+    set('review', (d.review || []).length, 'warn');
+  }
+
+  function go(v) { if (location.hash !== '#' + v) { location.hash = '#' + v; } else { route(); } }
+
+  function route() {
+    var hash = (location.hash || '#inbox').slice(1);
+    var m = /^doc\/(\d+)$/.exec(hash);
+    if (m) { openDoc(+m[1]); if (!main.firstChild) { render('inbox'); } return; }
+    var v = VIEWS.indexOf(hash) >= 0 ? hash : 'inbox';
+    closeSheet(true);
+    render(v);
+  }
+
+  function render(v) {
+    S.view = v;
+    Object.keys(nav).forEach(function (k) { nav[k].a.classList.toggle('on', k === v); if (k === v) { nav[k].a.setAttribute('aria-current', 'page'); } else { nav[k].a.removeAttribute('aria-current'); } });
+    main.innerHTML = '';
+    main.className = 'pf-main view-' + v;
+    ({ inbox: viewInbox, review: viewReview, overview: viewOverview, archive: viewArchive, rules: viewRules, settings: viewSettings })[v]();
+    PF.animate(main, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  }
+
+  function load() {
+    return PF.api('GET', '/api/inbox').then(function (d) {
+      S.data = d;
+      PF.lang = (d.settings && d.settings.lang) || PF.lang;
+      badges();
+      return d;
+    });
+  }
+
+  function section(title, sub, actions) {
+    return h('div', { class: 'pf-sec-head' }, h('div', null, h('h2', { text: title }), sub ? h('p', { class: 'pf-sub', text: sub }) : null), actions ? h('div', { class: 'pf-actions' }, actions) : null);
+  }
+
+  function emptyArt(kind) {
+    var colors = ['#6d5bf4', '#22c3ee', '#f472b6', '#10b981'];
+    var s = PF.svg('svg', { viewBox: '0 0 220 150', class: 'pf-empty-art ' + kind, 'aria-hidden': 'true' });
+    s.appendChild(PF.svg('ellipse', { cx: 110, cy: 136, rx: 80, ry: 8, class: 'pf-ea-shadow' }));
+    [0, 1, 2].forEach(function (i) {
+      var g = PF.svg('g', { class: 'pf-ea-sheet s' + i, transform: 'translate(' + (52 + i * 30) + ' ' + (24 + (i % 2) * 8) + ') rotate(' + (i - 1) * 9 + ' 30 40)' });
+      g.appendChild(PF.svg('rect', { width: 60, height: 80, rx: 6, class: 'pf-ea-paper' }));
+      g.appendChild(PF.svg('rect', { x: 8, y: 10, width: 26, height: 6, rx: 3, fill: colors[i] }));
+      [24, 33, 42, 51].forEach(function (y, k) { g.appendChild(PF.svg('rect', { x: 8, y: y, width: 44 - k * 6, height: 4, rx: 2, class: 'pf-ea-line' })); });
+      s.appendChild(g);
+    });
+    s.appendChild(PF.svg('path', { d: 'M40 118 h140 l-10 18 h-120z', class: 'pf-ea-tray' }));
+    if (kind === 'done') { s.appendChild(PF.svg('path', { d: 'M150 30 l10 10 l22 -24', class: 'pf-ea-check' })); }
+    return s;
+  }
+
+  /* ------------------------------------------------------------------ upload / drop */
+  function uploadFiles(files) {
+    var d = S.data;
+    if (!d || !files || !files.length) { return; }
+    var list = Array.prototype.slice.call(files).filter(function (f) { return /\.(pdf|jpe?g|png|tiff?|webp|heic|heif)$/i.test(f.name); });
+    if (!list.length) { PF.toast(t('upload_unsupported'), null, null, 'err'); return; }
+    var bar = h('div', { class: 'pf-upbar' }, h('span', { style: { width: '0%' } }));
+    document.body.appendChild(bar);
+    var done = 0;
+    var next = function (i) {
+      if (i >= list.length) { return Promise.resolve(); }
+      return PF.upload(d.davRoot, d.settings.inbox, list[i], function (p) { bar.firstChild.style.width = Math.round(((done + p) / list.length) * 100) + '%'; })
+        .then(function () { done++; return next(i + 1); });
+    };
+    next(0).then(function () {
+      bar.remove();
+      PF.toast(t('uploaded', { n: list.length }));
+      return load();
+    }).then(function () {
+      if (S.view !== 'inbox') { go('inbox'); }
+      setTimeout(function () { render('inbox'); setTimeout(runMachine, 500); }, 50);
+    }).catch(function (e) { bar.remove(); fail(e); });
+  }
+
+  function setupDrop() {
+    var over = h('div', { class: 'pf-dropover', 'aria-hidden': 'true' }, h('div', { class: 'pf-drop-card' }, PF.icon('upload', 40), h('b', { text: t('drop_here') }), h('span', { text: t('drop_sub') })));
+    app.appendChild(over);
+    var depth = 0;
+    app.addEventListener('dragenter', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { depth++; over.classList.add('on'); e.preventDefault(); } });
+    app.addEventListener('dragleave', function () { depth = Math.max(0, depth - 1); if (!depth) { over.classList.remove('on'); } });
+    app.addEventListener('dragover', function (e) { e.preventDefault(); });
+    app.addEventListener('drop', function (e) { e.preventDefault(); depth = 0; over.classList.remove('on'); uploadFiles(e.dataTransfer.files); });
+  }
+
+  function pickFiles() {
+    var inp = h('input', { type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic,.heif,application/pdf,image/*', style: { display: 'none' } });
+    inp.addEventListener('change', function () { uploadFiles(inp.files); inp.remove(); });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+
+  /* ------------------------------------------------------------------ inbox */
+  var machine = null;
+  function runMachine() {
+    if (!machine || machine.busy || !S.data.pending.length) { return; }
+    var btn = main.querySelector('.pf-sort-btn');
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+    machine.run(function () { return PF.api('POST', '/api/process', { limit: 1 }); }, function (doc) {
+      if (doc.status === 'review') { S.data.review.push(doc); } else if (doc.status === 'filed') { S.data.recent.unshift(doc); S.data.drawers[doc.type] = (S.data.drawers[doc.type] || 0) + 1; }
+      S.data.pending = S.data.pending.filter(function (p) { return p.fileId !== doc.fileId; });
+      badges();
+      renderRecent();
+    }).then(function () { return load(); }).then(function () {
+      var filed = S.data.recent.length;
+      if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
+      updateSortBtn();
+      renderRecent();
+      renderHistory();
+      if (S.data.review.length) { PF.toast(t('review_waiting', { n: S.data.review.length }), t('open_review'), function () { go('review'); }); } else if (filed) { PF.toast(t('all_sorted')); }
+      maybeOnboard();
+    }).catch(fail);
+  }
+
+  function updateSortBtn() {
+    var btn = main.querySelector('.pf-sort-btn');
+    if (!btn) { return; }
+    var n = S.data.pending.length;
+    btn.querySelector('span').textContent = n ? t('sort_n', { n: n }) : t('sort_none');
+    btn.disabled = !n;
+  }
+
+  function viewInbox() {
+    var d = S.data;
+    var lvl = d.level === 'full' ? null : h('div', { class: 'pf-note' }, PF.icon('sparkle', 16), h('span', { text: t(d.level === 'text' ? 'level_text' : 'level_basic') }));
+    var sortBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-hero pf-sort-btn', onclick: runMachine }, PF.icon('bolt', 18), h('span'));
+    main.appendChild(section(t('inbox_title'), t('inbox_sub', { path: '/' + d.settings.inbox }), [
+      h('button', { type: 'button', class: 'pf-btn', onclick: pickFiles }, PF.icon('upload', 17), h('span', { text: t('upload') })), sortBtn]));
+    if (lvl) { main.appendChild(lvl); }
+    main.appendChild(h('div', { class: 'pf-onboard-host' }));
+    var mh = h('div', { class: 'pf-machine-host' });
+    main.appendChild(mh);
+    machine = new PF.Machine(mh, { onDrawer: function (type) { if (type === 'review') { go('review'); } else { S.filters = { type: type }; go('archive'); } } });
+    machine.setPending(d.pending);
+    machine.setCounts(d.drawers, d.review.length);
+    updateSortBtn();
+    var grid = h('div', { class: 'pf-inbox-grid' },
+      h('section', { class: 'pf-card pf-recent-card' }, h('h3', { text: t('recent') }), h('div', { class: 'pf-recent' })),
+      h('section', { class: 'pf-card pf-history-card' }, h('h3', { text: t('activity') }), h('ul', { class: 'pf-history' })));
+    main.appendChild(grid);
+    renderRecent();
+    renderHistory();
+    maybeOnboard();
+    // documents the background job sorted since the last visit fly in once
+    var key = 'pf-seen-' + d.uid, seen = 0;
+    try { seen = +(localStorage.getItem(key) || 0); } catch (e) { seen = 0; }
+    var fresh = d.recent.filter(function (x) { return x.filedAt > seen; });
+    try { localStorage.setItem(key, String(Math.floor(Date.now() / 1000))); } catch (e) { /* private mode */ }
+    if (seen && fresh.length && !PF.reduced()) {
+      var c = JSON.parse(JSON.stringify(d.drawers));
+      fresh.forEach(function (x) { c[x.type] = Math.max(0, (c[x.type] || 0) - 1); });
+      machine.setCounts(c, d.review.length);
+      setTimeout(function () { PF.toast(t('while_away', { n: fresh.length })); machine.replay(fresh); }, 500);
+    }
+    if (d.pending.length && root.sessionStorage && sessionStorage.getItem('pf-autorun') === '1') { setTimeout(runMachine, 600); }
+  }
+
+  function docCard(doc, opts) {
+    opts = opts || {};
+    var paper = PF.paper(doc, { small: true, lazy: true });
+    var c = h('button', { type: 'button', class: 'pf-doc', dataset: { flip: 'd' + doc.id, id: doc.id }, style: { '--c': PF.typeColor(doc.type) }, onclick: function () { location.hash = '#doc/' + doc.id; }, 'aria-label': (doc.correspondent || doc.name) + ', ' + PF.typeLabel(doc.type) },
+      h('div', { class: 'pf-doc-thumb' }, paper, doc.status === 'review' ? h('span', { class: 'pf-doc-flag', text: t('needs_look') }) : null,
+        doc.due && doc.urgency && doc.urgency !== 'later' && !doc.paid ? h('span', { class: 'pf-doc-due u-' + doc.urgency, text: PF.relDue(doc.due, today()) }) : null),
+      h('div', { class: 'pf-doc-meta' },
+        h('span', { class: 'pf-type-chip', text: PF.typeLabel(doc.type) }),
+        h('b', { class: 'pf-doc-corr', text: doc.correspondent || doc.original }),
+        h('span', { class: 'pf-doc-sub' }, h('span', { text: doc.date ? PF.date(doc.date) : '' }), doc.amount != null ? h('span', { class: 'pf-doc-amt', text: PF.money(doc.amount, doc.currency) }) : null)));
+    if (opts.compact) { c.classList.add('compact'); }
+    return c;
+  }
+
+  function renderRecent() {
+    var host = main.querySelector('.pf-recent');
+    if (!host) { return; }
+    host.innerHTML = '';
+    var list = S.data.recent.slice(0, 12);
+    if (!list.length) { host.appendChild(h('p', { class: 'pf-muted', text: t('recent_none') })); return; }
+    list.forEach(function (d) { host.appendChild(docCard(d, { compact: true })); });
+  }
+
+  function historyLabel(l) {
+    var name = l.doc ? (l.doc.correspondent || l.doc.name) : '#' + l.docId;
+    return t('log_' + l.kind, { name: name });
+  }
+
+  function renderHistory() {
+    var host = main.querySelector('.pf-history');
+    if (!host) { return; }
+    PF.api('GET', '/api/history').then(function (r) {
+      host.innerHTML = '';
+      var list = r.history.filter(function (l) { return l.kind !== 'ocr'; }).slice(0, 9);
+      if (!list.length) { host.appendChild(h('li', { class: 'pf-muted', text: t('activity_none') })); return; }
+      list.forEach(function (l) {
+        var move = (l.entries || []).filter(function (e) { return e.op === 'move'; })[0];
+        host.appendChild(h('li', { class: l.undone ? 'undone' : '' },
+          h('span', { class: 'pf-h-dot k-' + l.kind }),
+          h('span', { class: 'pf-h-main' }, h('b', { text: historyLabel(l) }), h('small', { text: (move ? move.to.split('/').slice(-2).join('/') + ' · ' : '') + PF.ago(l.created) })),
+          l.undone ? h('em', { text: t('undone') }) : (['file', 'accept', 'edit', 'ignore'].indexOf(l.kind) >= 0 ? h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')) : null)));
+      });
+    }).catch(function () {});
+  }
+
+  function undo(logId) {
+    return PF.api('POST', '/api/undo/' + logId).then(function (r) {
+      PF.toast(r.problems && r.problems.length ? t('undo_partial', { n: r.problems.length }) : t('undo_done'));
+      S.docs = null;
+      return load().then(function () { if (S.sheet) { openDoc(S.sheet, true); } render(S.view); });
+    }).catch(fail);
+  }
+
+  /* onboarding: drop the first document, watch it get sorted, set a rule */
+  function maybeOnboard() {
+    var host = main.querySelector('.pf-onboard-host');
+    if (!host) { return; }
+    var d = S.data;
+    host.innerHTML = '';
+    if (d.settings.onboarded) { return; }
+    var s1 = d.total > 0 || d.pending.length > 0, s2 = d.total > 0, s3 = false;
+    var step = function (n, done, title, text, action) {
+      return h('li', { class: 'pf-step' + (done ? ' done' : '') }, h('span', { class: 'pf-step-n' }, done ? PF.icon('check', 16) : String(n)), h('div', null, h('b', { text: title }), h('p', { text: text }), action || null));
+    };
+    var card = h('section', { class: 'pf-onboard' },
+      h('div', { class: 'pf-onb-art' }, emptyArt('hello')),
+      h('div', { class: 'pf-onb-body' },
+        h('h3', { text: t('onb_title') }), h('p', { class: 'pf-sub', text: t('onb_sub') }),
+        h('ol', { class: 'pf-steps' },
+          step(1, s1, t('onb_1'), t('onb_1_text', { path: '/' + d.settings.inbox }), s1 ? null : h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: pickFiles }, PF.icon('upload', 16), t('upload'))),
+          step(2, s2, t('onb_2'), t('onb_2_text'), s1 && !s2 ? h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: runMachine }, PF.icon('bolt', 16), t('sort_now')) : null),
+          step(3, s3, t('onb_3'), t('onb_3_text'), s2 ? h('button', { type: 'button', class: 'pf-btn', onclick: function () { go('rules'); setTimeout(function () { editRule(suggestRule()); }, 300); } }, PF.icon('rules', 16), t('onb_3_btn')) : null)),
+        h('button', { type: 'button', class: 'pf-link', text: t('onb_skip'), onclick: function () { PF.api('POST', '/api/settings', { onboarded: true }).then(function (s) { S.data.settings = s; maybeOnboard(); }); } })));
+    host.appendChild(card);
+  }
+
+  function suggestRule() {
+    var doc = S.data.recent[0];
+    return { name: '', match: 'all', enabled: true, conditions: [{ field: 'correspondent', op: 'is', value: doc ? doc.correspondent || '' : '' }], actions: [{ action: 'tag', value: '' }] };
+  }
+
+  /* ------------------------------------------------------------------ review */
+  function viewReview() {
+    var list = S.data.review;
+    main.appendChild(section(t('review_title'), list.length ? t('review_sub', { n: list.length }) : t('review_empty_sub'), list.length ? [h('span', { class: 'pf-kbd-hint' }, PF.icon('keyboard', 16), t('review_keys'))] : null));
+    if (!list.length) {
+      main.appendChild(h('div', { class: 'pf-empty' }, emptyArt('done'), h('h3', { text: t('review_empty') }), h('p', { class: 'pf-sub', text: t('review_empty_text') }), h('button', { type: 'button', class: 'pf-btn', onclick: function () { go('inbox'); } }, PF.icon('inbox', 16), t('nav_inbox'))));
+      return;
+    }
+    S.reviewIdx = Math.min(S.reviewIdx, list.length - 1);
+    var stack = h('div', { class: 'pf-stack' });
+    main.appendChild(stack);
+    drawStack(stack);
+  }
+
+  function drawStack(stack) {
+    var list = S.data.review;
+    stack.innerHTML = '';
+    if (!list.length) { render('review'); return; }
+    var order = list.slice(S.reviewIdx).concat(list.slice(0, S.reviewIdx));
+    order.slice(1, 3).reverse().forEach(function (d, i, arr) {
+      stack.appendChild(h('div', { class: 'pf-stack-back', style: { '--i': arr.length - i } }));
+    });
+    var card = reviewCard(order[0]);
+    stack.appendChild(card);
+    stack.appendChild(h('div', { class: 'pf-stack-count', text: t('n_of_m', { n: 1, m: list.length }) }));
+  }
+
+  function fieldRow(label, conf, input, color) {
+    var c = conf == null ? null : Math.round(conf * 100);
+    return h('label', { class: 'pf-field', style: { '--c': color || 'var(--pf-accent)' } },
+      h('span', { class: 'pf-field-l' }, label, c != null ? h('span', { class: 'pf-conf-num' + (c < 60 ? ' low' : ''), text: c + '%' }) : null),
+      input,
+      c != null ? h('span', { class: 'pf-conf', title: t('confidence') + ' ' + c + '%' }, h('span', { class: 'pf-conf-fill', style: { width: c + '%' } })) : null);
+  }
+
+  function typePicker(value, onChange) {
+    var wrap = h('div', { class: 'pf-typepick', role: 'radiogroup', 'aria-label': t('f_type') });
+    PF.TYPES.forEach(function (ty) {
+      var b = h('button', { type: 'button', role: 'radio', 'aria-checked': ty === value ? 'true' : 'false', class: 'pf-tp' + (ty === value ? ' on' : ''), style: { '--c': PF.typeColor(ty) }, text: PF.typeLabel(ty), onclick: function () {
+        wrap.querySelectorAll('.pf-tp').forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); });
+        b.classList.add('on'); b.setAttribute('aria-checked', 'true'); onChange(ty);
+      } });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+
+  function tagInput(tags, onChange) {
+    var list = tags.slice();
+    var wrap = h('div', { class: 'pf-tags-in' });
+    var inp = h('input', { type: 'text', placeholder: t('tag_add'), 'aria-label': t('f_tags'), list: 'pf-tag-list' });
+    var draw = function () {
+      wrap.querySelectorAll('.pf-tag').forEach(function (x) { x.remove(); });
+      list.forEach(function (tg, i) {
+        wrap.insertBefore(h('span', { class: 'pf-tag', style: { '--h': PF.hue(tg) } }, tg, h('button', { type: 'button', 'aria-label': t('remove') + ' ' + tg, onclick: function () { list.splice(i, 1); draw(); onChange(list.slice()); } }, '×')), inp);
+      });
+    };
+    inp.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ',') && inp.value.trim()) { e.preventDefault(); e.stopPropagation(); if (list.indexOf(inp.value.trim()) < 0) { list.push(inp.value.trim()); } inp.value = ''; draw(); onChange(list.slice()); }
+      if (e.key === 'Backspace' && !inp.value && list.length) { list.pop(); draw(); onChange(list.slice()); }
+    });
+    wrap.appendChild(inp);
+    draw();
+    return wrap;
+  }
+
+  /* editable fields of a document; returns {el, values()} */
+  function fieldForm(doc, onAny) {
+    var v = { type: doc.type, correspondent: doc.correspondent || '', date: doc.date || '', amount: doc.amount, currency: doc.currency || '', due: doc.due || '', dueKind: doc.dueKind || 'payment', iban: doc.iban || '', invoiceNo: doc.invoiceNo || '', tags: (doc.tags || []).slice() };
+    var c = (doc.fields && doc.fields.conf) || {};
+    var ch = function () { if (onAny) { onAny(v); } };
+    var inp = function (k, type, extra) {
+      var i = h('input', Object.assign({ type: type || 'text', value: v[k] == null ? '' : v[k] }, extra || {}));
+      i.addEventListener('input', function () { v[k] = i.value; ch(); });
+      return i;
+    };
+    var amount = h('input', { type: 'text', inputmode: 'decimal', value: PF.amountInput(v.amount), 'aria-label': t('f_amount') });
+    amount.addEventListener('input', function () { v.amount = PF.parseAmount(amount.value); amount.classList.toggle('bad', amount.value.trim() !== '' && v.amount == null); ch(); });
+    var cur = h('select', { 'aria-label': t('f_currency') }, ['', 'EUR', 'CHF', 'GBP', 'USD'].map(function (x) { return h('option', { value: x, selected: x === v.currency, text: x || '—' }); }));
+    cur.addEventListener('change', function () { v.currency = cur.value; ch(); });
+    var kind = h('select', { 'aria-label': t('f_due_kind') }, ['payment', 'cancellation', 'end', 'warranty'].map(function (x) { return h('option', { value: x, selected: x === v.dueKind, text: t('kind_' + x) }); }));
+    kind.addEventListener('change', function () { v.dueKind = kind.value; ch(); });
+    var corrs = Object.keys((S.overview && S.overview.correspondents) || {});
+    var dl = h('datalist', { id: 'pf-corr-list' }, corrs.map(function (x) { return h('option', { value: x }); }));
+    var el = h('div', { class: 'pf-form' },
+      fieldRow(t('f_type'), c.type, typePicker(v.type, function (ty) { v.type = ty; ch(); }), PF.typeColor(v.type)),
+      h('div', { class: 'pf-form-grid' },
+        fieldRow(t('f_correspondent'), c.correspondent, inp('correspondent', 'text', { list: 'pf-corr-list', autocomplete: 'off' }), PF.FIELD_COLORS.correspondent),
+        fieldRow(t('f_date'), c.date, inp('date', 'date'), PF.FIELD_COLORS.date),
+        fieldRow(t('f_amount'), c.amount, h('span', { class: 'pf-amt' }, amount, cur), PF.FIELD_COLORS.amount),
+        fieldRow(t('f_due'), doc.due ? 0.8 : null, h('span', { class: 'pf-amt' }, inp('due', 'date'), kind), PF.FIELD_COLORS.due),
+        fieldRow(t('f_iban'), doc.iban ? 0.99 : null, inp('iban', 'text', { spellcheck: 'false' }), PF.FIELD_COLORS.iban),
+        fieldRow(t('f_invoiceNo'), null, inp('invoiceNo'), PF.FIELD_COLORS.invoiceNo)),
+      fieldRow(t('f_tags'), null, tagInput(v.tags, function (l) { v.tags = l; ch(); })), dl);
+    return { el: el, values: function () {
+      return { type: v.type, correspondent: v.correspondent, date: v.date || null, amount: v.amount, currency: v.currency || null, due: v.due || null, dueKind: v.due ? v.dueKind : null,
+        iban: String(v.iban || '').replace(/\s+/g, ''), invoiceNo: v.invoiceNo, tags: v.tags };
+    } };
+  }
+
+  function targetPath(doc, vals) {
+    var st = S.data.settings, merged = Object.assign({}, doc, vals);
+    return '/' + PF.pattern(st.folderPattern, merged, true) + '/' + PF.pattern(st.namePattern, merged, false);
+  }
+
+  function reviewCard(doc) {
+    var dest = h('code', { class: 'pf-dest' });
+    var form = fieldForm(doc, function () { dest.textContent = targetPath(doc, form.values()); });
+    dest.textContent = targetPath(doc, form.values());
+    var paper = PF.paper(doc, {});
+    setTimeout(function () { PF.drawBoxes(paper, doc, true); }, 200);
+    var stampA = h('span', { class: 'pf-stamp ok', text: t('stamp_file') }), stampS = h('span', { class: 'pf-stamp skip', text: t('stamp_skip') });
+    var card = h('article', { class: 'pf-rcard', tabindex: '-1', 'aria-label': doc.original },
+      h('div', { class: 'pf-rcard-paper' }, paper, stampA, stampS),
+      h('div', { class: 'pf-rcard-body' },
+        h('div', { class: 'pf-rcard-top' }, h('b', { class: 'pf-rcard-name', text: doc.original }), h('span', { class: 'pf-overall', style: { '--p': Math.round(doc.confidence * 100) } }, h('span', { text: Math.round(doc.confidence * 100) + '%' })),
+          doc.error ? h('p', { class: 'pf-err', text: doc.error }) : null),
+        form.el,
+        h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
+        h('div', { class: 'pf-rcard-actions' },
+          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'S / ←', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip')),
+          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'X', onclick: function () { ignoreDoc(card, doc); } }, PF.icon('trash', 16), t('not_doc')),
+          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-accept', title: 'Enter / →', onclick: function () { accept(card, doc, form.values()); } }, PF.icon('check', 16), t('accept')))));
+    card._accept = function () { accept(card, doc, form.values()); };
+    card._skip = function () { skip(card); };
+    card._ignore = function () { ignoreDoc(card, doc); };
+    // swipe: right = file, left = skip
+    var sx = 0, sy = 0, dx = 0, dragging = false;
+    var grip = card.querySelector('.pf-rcard-paper');
+    grip.addEventListener('pointerdown', function (e) { dragging = true; sx = e.clientX; sy = e.clientY; dx = 0; grip.setPointerCapture(e.pointerId); card.classList.add('drag'); });
+    grip.addEventListener('pointermove', function (e) {
+      if (!dragging) { return; }
+      dx = e.clientX - sx;
+      var dy = (e.clientY - sy) * 0.2;
+      card.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + dx / 22 + 'deg)';
+      stampA.style.opacity = Math.max(0, Math.min(1, dx / 120));
+      stampS.style.opacity = Math.max(0, Math.min(1, -dx / 120));
+    });
+    var end = function () {
+      if (!dragging) { return; }
+      dragging = false; card.classList.remove('drag');
+      if (dx > 120) { card._accept(); } else if (dx < -120) { card._skip(); } else { card.style.transform = ''; stampA.style.opacity = 0; stampS.style.opacity = 0; }
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    return card;
+  }
+
+  function leave(card, dir) {
+    return PF.animate(card, [{ transform: card.style.transform || 'none', opacity: 1 }, { transform: 'translate(' + dir * 140 + '%, -4%) rotate(' + dir * 18 + 'deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
+  }
+
+  function accept(card, doc, vals) {
+    card.querySelector('.pf-accept').disabled = true;
+    card.querySelector('.pf-stamp.ok').style.opacity = 1;
+    PF.api('POST', '/api/doc/' + doc.id + '/accept', vals).then(function (r) {
+      return leave(card, 1).then(function () {
+        S.data.review = S.data.review.filter(function (x) { return x.id !== doc.id; });
+        S.data.drawers[r.type] = (S.data.drawers[r.type] || 0) + 1;
+        S.data.recent.unshift(r);
+        badges();
+        PF.toast(t('filed_to', { path: r.path }), t('undo'), function () { PF.api('GET', '/api/doc/' + r.id).then(function (d) { var l = (d.history || []).filter(function (x) { return !x.undone && (x.kind === 'accept' || x.kind === 'edit'); })[0]; if (l) { undo(l.id); } }); });
+        S.reviewIdx = 0;
+        drawStack(main.querySelector('.pf-stack'));
+      });
+    }).catch(function (e) { card.querySelector('.pf-accept').disabled = false; card.querySelector('.pf-stamp.ok').style.opacity = 0; if (e.data && e.data.fields) { PF.toast(t('invalid_fields', { f: e.data.fields.map(function (f) { return t('f_' + f); }).join(', ') }), null, null, 'err'); } else { fail(e); } });
+  }
+
+  function skip(card) {
+    card.querySelector('.pf-stamp.skip').style.opacity = 1;
+    leave(card, -1).then(function () { S.reviewIdx = (S.reviewIdx + 1) % Math.max(1, S.data.review.length); drawStack(main.querySelector('.pf-stack')); });
+  }
+
+  function ignoreDoc(card, doc) {
+    PF.api('POST', '/api/doc/' + doc.id + '/ignore').then(function () {
+      return PF.animate(card, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.8) translateY(40px)' }], { duration: 320, fill: 'forwards' });
+    }).then(function () {
+      S.data.review = S.data.review.filter(function (x) { return x.id !== doc.id; });
+      badges();
+      S.reviewIdx = 0;
+      drawStack(main.querySelector('.pf-stack'));
+    }).catch(fail);
+  }
+
+  /* ------------------------------------------------------------------ overview */
+  function loadOverview() { return PF.api('GET', '/api/overview').then(function (o) { S.overview = o; return o; }); }
+
+  function viewOverview() {
+    main.appendChild(section(t('overview_title'), t('overview_sub')));
+    var kpis = h('div', { class: 'pf-kpis' });
+    var grid = h('div', { class: 'pf-ov-grid' });
+    main.appendChild(kpis);
+    main.appendChild(grid);
+    loadOverview().then(function (o) {
+      if (!o.totals.docs) {
+        grid.appendChild(h('div', { class: 'pf-empty wide' }, emptyArt('hello'), h('h3', { text: t('overview_empty') }), h('p', { class: 'pf-sub', text: t('overview_empty_text') })));
+        return;
+      }
+      var kpi = function (label, value, fmt, icon, cls, onClick) {
+        var n = h('b', { class: 'pf-kpi-n', text: '0' });
+        var el = h(onClick ? 'button' : 'div', { class: 'pf-kpi ' + (cls || ''), type: onClick ? 'button' : null, onclick: onClick }, h('span', { class: 'pf-kpi-ico' }, PF.icon(icon, 18)), n, h('span', { class: 'pf-kpi-l', text: label }));
+        kpis.appendChild(el);
+        PF.countUp(n, value, fmt);
+      };
+      kpi(t('kpi_docs'), o.totals.docs, null, 'file', 'k1', function () { S.filters = {}; go('archive'); });
+      kpi(t('kpi_spent', { y: today().slice(0, 4) }), o.totals.spentYear, function (v) { return PF.moneyShort(v, o.currency); }, 'paid', 'k2');
+      kpi(t('kpi_due'), o.totals.dueSoon, null, 'bell', 'k3' + (o.totals.dueSoon ? ' hot' : ''), function () { document.querySelector('.pf-tl-card') && document.querySelector('.pf-tl-card').scrollIntoView({ behavior: 'smooth' }); });
+      kpi(t('kpi_overdue'), o.totals.overdue, null, 'calendar', 'k4' + (o.totals.overdue ? ' alarm' : ''), function () { document.querySelector('.pf-tl-card') && document.querySelector('.pf-tl-card').scrollIntoView({ behavior: 'smooth' }); });
+      kpi(t('kpi_review'), o.totals.review, null, 'review', 'k5', function () { go('review'); });
+      var card = function (cls, title, sub) { var body = h('div', { class: 'pf-card-body' }); var c = h('section', { class: 'pf-card ' + cls }, h('div', { class: 'pf-card-head' }, h('h3', { text: title }), sub ? h('span', { class: 'pf-muted', text: sub }) : null), body); grid.appendChild(c); return body; };
+      var sp = card('pf-sp-card', t('chart_spending'), t('chart_spending_sub', { c: o.currency }));
+      if (o.spending.length) {
+        PF.charts.stacked(sp, { months: o.months, series: o.spending, currency: o.currency }, { label: t('chart_spending'), onSelect: function (s) { S.filters = s.correspondent ? { correspondent: s.correspondent } : {}; S.filters.month = s.month; go('archive'); } });
+      } else { sp.appendChild(h('p', { class: 'pf-muted', text: t('chart_no_spending') })); }
+      PF.charts.donut(card('pf-donut-card', t('chart_types')), o.types, { label: t('chart_types'), onSelect: function (ty) { S.filters = { type: ty }; go('archive'); } });
+      var tl = card('pf-tl-card', t('chart_deadlines'), t('chart_deadlines_sub'));
+      if (o.deadlines.length) {
+        var lg = h('div', { class: 'pf-tl-legend' }, ['overdue', 'urgent', 'soon', 'later'].map(function (u) { return h('span', null, h('i', { style: { background: PF.URGENCY[u] } }), t('u_' + u)); }));
+        tl.appendChild(lg);
+        var tlh = h('div');
+        tl.appendChild(tlh);
+        PF.charts.timeline(tlh, o.deadlines, today(), { label: t('chart_deadlines'), onSelect: function (d) { location.hash = '#doc/' + d.id; } });
+      } else { tl.appendChild(h('p', { class: 'pf-muted', text: t('no_deadlines') })); }
+      PF.charts.ranked(card('pf-top-card', t('chart_top')), o.top, o.currency, { onSelect: function (n) { S.filters = { correspondent: n }; go('archive'); } });
+    }).catch(fail);
+  }
+
+  /* ------------------------------------------------------------------ archive */
+  function loadDocs() { return PF.api('GET', '/api/docs?status=filed,review').then(function (r) { S.docs = r.docs; return r.docs; }); }
+
+  function viewArchive() {
+    var f = S.filters;
+    var q = h('input', { type: 'search', class: 'pf-input', placeholder: t('fulltext_ph'), value: f.q || '', 'aria-label': t('fulltext_ph') });
+    var typeRow = h('div', { class: 'pf-chips', role: 'group', 'aria-label': t('f_type') });
+    var corrSel = h('select', { class: 'pf-input', 'aria-label': t('f_correspondent') });
+    var tagSel = h('select', { class: 'pf-input', 'aria-label': t('f_tags') });
+    var min = h('input', { type: 'text', inputmode: 'decimal', class: 'pf-input pf-num', placeholder: t('min'), 'aria-label': t('min'), value: f.min != null ? PF.amountInput(f.min) : '' });
+    var max = h('input', { type: 'text', inputmode: 'decimal', class: 'pf-input pf-num', placeholder: t('max'), 'aria-label': t('max'), value: f.max != null ? PF.amountInput(f.max) : '' });
+    var scrub = h('div');
+    var count = h('span', { class: 'pf-muted pf-count' });
+    var grid = h('div', { class: 'pf-grid', 'aria-live': 'polite' });
+    main.appendChild(section(t('archive_title'), t('archive_sub'), [count]));
+    main.appendChild(h('div', { class: 'pf-filters pf-card' },
+      h('div', { class: 'pf-filter-row' }, h('label', { class: 'pf-search-big' }, PF.icon('search', 18), q), corrSel, tagSel, h('span', { class: 'pf-range' }, min, '–', max)),
+      typeRow, scrub));
+    main.appendChild(grid);
+    var hits = null;
+    var apply = function () {
+      var list = (S.docs || []).filter(function (d) {
+        if (f.type && d.type !== f.type) { return false; }
+        if (f.correspondent && d.correspondent !== f.correspondent) { return false; }
+        if (f.tag && (d.tags || []).indexOf(f.tag) < 0) { return false; }
+        if (f.min != null && (d.amount == null || d.amount < f.min)) { return false; }
+        if (f.max != null && (d.amount == null || d.amount > f.max)) { return false; }
+        if (f.month && (!d.date || d.date.slice(0, 7) !== f.month)) { return false; }
+        if (f.range && (!d.date || d.date.slice(0, 7) < f.range[0] || d.date.slice(0, 7) > f.range[1])) { return false; }
+        if (hits && hits.indexOf(d.id) < 0) { return false; }
+        return true;
+      });
+      count.textContent = t('n_docs', { n: list.length });
+      PF.flip(grid, function () {
+        grid.innerHTML = '';
+        if (!list.length) { grid.appendChild(h('div', { class: 'pf-empty' }, emptyArt('search'), h('h3', { text: S.docs.length ? t('no_match') : t('archive_empty') }), h('p', { class: 'pf-sub', text: S.docs.length ? t('no_match_text') : t('archive_empty_text') }))); return; }
+        list.slice(0, 400).forEach(function (d) { grid.appendChild(docCard(d)); });
+      });
+      typeRow.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (b.dataset.t || '') === (f.type || '')); b.setAttribute('aria-pressed', (b.dataset.t || '') === (f.type || '') ? 'true' : 'false'); });
+    };
+    var runQuery = PF.debounce(function () {
+      f.q = q.value.trim();
+      if (!f.q) { hits = null; apply(); return; }
+      PF.api('GET', '/api/docs?status=filed,review&q=' + encodeURIComponent(f.q)).then(function (r) { hits = r.docs.map(function (d) { return d.id; }); apply(); }).catch(fail);
+    }, 250);
+    q.addEventListener('input', runQuery);
+    corrSel.addEventListener('change', function () { f.correspondent = corrSel.value || null; apply(); });
+    tagSel.addEventListener('change', function () { f.tag = tagSel.value || null; apply(); });
+    var amt = PF.debounce(function () { f.min = PF.parseAmount(min.value); f.max = PF.parseAmount(max.value); apply(); }, 300);
+    min.addEventListener('input', amt); max.addEventListener('input', amt);
+    loadDocs().then(function (docs) {
+      var counts = {}, corrs = {}, tags = {}, tl = {};
+      docs.forEach(function (d) { counts[d.type] = (counts[d.type] || 0) + 1; if (d.correspondent) { corrs[d.correspondent] = (corrs[d.correspondent] || 0) + 1; } (d.tags || []).forEach(function (x) { tags[x] = (tags[x] || 0) + 1; }); if (d.date) { tl[d.date.slice(0, 7)] = (tl[d.date.slice(0, 7)] || 0) + 1; } });
+      typeRow.appendChild(h('button', { type: 'button', class: 'pf-chip', dataset: { t: '' }, onclick: function () { f.type = null; apply(); } }, t('all_types'), h('b', { text: String(docs.length) })));
+      PF.TYPES.filter(function (ty) { return counts[ty]; }).forEach(function (ty) {
+        typeRow.appendChild(h('button', { type: 'button', class: 'pf-chip', dataset: { t: ty }, style: { '--c': PF.typeColor(ty) }, onclick: function () { f.type = f.type === ty ? null : ty; apply(); } }, h('i'), PF.typeLabel(ty, true), h('b', { text: String(counts[ty]) })));
+      });
+      corrSel.appendChild(h('option', { value: '', text: t('all_correspondents') }));
+      Object.keys(corrs).sort().forEach(function (c) { corrSel.appendChild(h('option', { value: c, selected: c === f.correspondent, text: c + ' (' + corrs[c] + ')' })); });
+      tagSel.appendChild(h('option', { value: '', text: t('all_tags') }));
+      Object.keys(tags).sort().forEach(function (c) { tagSel.appendChild(h('option', { value: c, selected: c === f.tag, text: c })); });
+      if (f.month) { f.range = [f.month, f.month]; delete f.month; }
+      PF.charts.scrubber(scrub, tl, f.range || null, function (sel) { f.range = sel; apply(); });
+      if (f.q) { runQuery(); } else { apply(); }
+    }).catch(fail);
+  }
+
+  /* ------------------------------------------------------------------ document sheet */
+  function closeSheet(silent) {
+    if (!S.sheet) { return; }
+    var el = sheetHost.firstChild;
+    S.sheet = null;
+    if (el) { PF.animate(el.querySelector('.pf-sheet'), [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 240, easing: 'ease-in' }).then(function () { el.remove(); }); }
+    if (!silent && /^#doc\//.test(location.hash)) { history.replaceState(null, '', '#' + S.view); }
+  }
+
+  function openDoc(id, refresh) {
+    PF.api('GET', '/api/doc/' + id).then(function (doc) {
+      S.sheet = id;
+      var existing = sheetHost.firstChild;
+      var paper = PF.paper(doc, {});
+      var form = fieldForm(doc, function () { save.disabled = false; });
+      var save = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', disabled: true, onclick: function () {
+        save.disabled = true;
+        PF.api('PUT', '/api/doc/' + id, form.values()).then(function (r) { PF.toast(r.status === 'filed' ? t('saved_moved', { path: r.path }) : t('saved')); S.docs = null; return load().then(function () { openDoc(id, true); if (['inbox', 'archive', 'overview'].indexOf(S.view) >= 0) { render(S.view); } }); })
+          .catch(function (e) { save.disabled = false; if (e.data && e.data.fields) { PF.toast(t('invalid_fields', { f: e.data.fields.map(function (f) { return t('f_' + f); }).join(', ') }), null, null, 'err'); } else { fail(e); } });
+      } }, PF.icon('check', 16), doc.status === 'filed' ? t('save_refile') : t('save'));
+      var textBox = h('pre', { class: 'pf-fulltext', text: doc.text || t('no_text') });
+      var hist = h('ul', { class: 'pf-history' }, (doc.history || []).filter(function (l) { return l.kind !== 'ocr'; }).map(function (l) {
+        return h('li', { class: l.undone ? 'undone' : '' }, h('span', { class: 'pf-h-dot k-' + l.kind }), h('span', { class: 'pf-h-main' }, h('b', { text: t('log_' + l.kind, { name: '' }).trim() }), h('small', { text: PF.ago(l.created) })),
+          l.undone ? h('em', { text: t('undone') }) : h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')));
+      }));
+      var deadlines = (doc.deadlines || []).map(function (d) { var u = PF.urgency(d.date, today()); return h('li', { class: 'u-' + u }, h('i', { style: { background: PF.URGENCY[u] } }), h('b', { text: t('kind_' + d.kind) }), h('span', { text: PF.date(d.date) + ' · ' + PF.relDue(d.date, today()) })); });
+      var statusChip = h('span', { class: 'pf-status s-' + doc.status, text: t('st_' + doc.status) });
+      var sheet = h('aside', { class: 'pf-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': doc.name },
+        h('div', { class: 'pf-sheet-head', style: { '--c': PF.typeColor(doc.type) } },
+          h('span', { class: 'pf-type-chip', text: PF.typeLabel(doc.type) }), statusChip,
+          h('h2', { text: doc.correspondent || doc.name }), h('p', { class: 'pf-sub pf-path', text: doc.path }),
+          h('button', { type: 'button', class: 'pf-icon-btn pf-sheet-close', 'aria-label': t('close'), onclick: function () { closeSheet(); } }, PF.icon('close', 20))),
+        h('div', { class: 'pf-sheet-body' },
+          h('div', { class: 'pf-sheet-paper' }, paper,
+            h('div', { class: 'pf-sheet-tools' },
+              h('a', { class: 'pf-btn pf-btn-s', href: doc.fileUrl }, PF.icon('open', 15), t('open_files')),
+              h('a', { class: 'pf-btn pf-btn-s', href: doc.davUrl, download: doc.name }, PF.icon('download', 15), t('download')),
+              h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/reprocess').then(function () { PF.toast(t('reprocessed')); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('refresh', 15), t('reprocess')))),
+          h('div', { class: 'pf-sheet-side' },
+            doc.status === 'review' ? h('div', { class: 'pf-note warn' }, PF.icon('review', 16), h('span', { text: t('sheet_review') }), h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/accept', form.values()).then(function (r) { PF.toast(t('filed_to', { path: r.path })); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('check', 15), t('accept'))) : null,
+            form.el,
+            h('div', { class: 'pf-sheet-actions' }, save,
+              doc.due ? h('button', { type: 'button', class: 'pf-btn' + (doc.paid ? ' on' : ''), 'aria-pressed': doc.paid ? 'true' : 'false', onclick: function () { PF.api('PUT', '/api/doc/' + id, { paid: !doc.paid }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('paid', 15), doc.paid ? t('paid_yes') : t('mark_paid')) : null),
+            deadlines.length ? h('section', null, h('h3', { text: t('deadlines') }), h('ul', { class: 'pf-dl-list' }, deadlines)) : null,
+            h('section', null, h('h3', { text: t('history') }), hist),
+            h('details', { class: 'pf-details' }, h('summary', { text: t('full_text') + ' · ' + (doc.engine || '-') }), textBox),
+            h('p', { class: 'pf-muted pf-meta-line', text: [doc.original, PF.size(doc.size), doc.pages + ' ' + t('pages'), doc.engine].filter(Boolean).join(' · ') }))));
+      var wrap = h('div', { class: 'pf-sheet-wrap' }, h('div', { class: 'pf-scrim', onclick: function () { closeSheet(); } }), sheet);
+      if (existing) { existing.remove(); }
+      sheetHost.appendChild(wrap);
+      if (!refresh) { PF.animate(sheet, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      setTimeout(function () { PF.drawBoxes(paper, doc, !refresh); }, refresh ? 0 : 350);
+      sheet.querySelector('.pf-sheet-close').focus();
+    }).catch(function (e) { if (e.status === 404) { PF.toast(t('doc_gone')); history.replaceState(null, '', '#' + S.view); } else { fail(e); } });
+  }
+
+  /* ------------------------------------------------------------------ rules */
+  function ruleSentence(r) {
+    var c = r.conditions.map(function (x) { return t('rf_' + x.field) + ' ' + t('op_' + x.op) + ' “' + (x.field === 'type' ? PF.typeLabel(x.value) : x.value) + '”'; }).join(r.match === 'any' ? ' ' + t('or') + ' ' : ' ' + t('and') + ' ');
+    var a = r.actions.map(function (x) { return t('ra_' + x.action, { v: x.action === 'type' ? PF.typeLabel(x.value) : x.value }); }).join(', ');
+    return [c, a];
+  }
+
+  function viewRules() {
+    main.appendChild(section(t('rules_title'), t('rules_sub'), [h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () { editRule(suggestRule()); } }, PF.icon('plus', 16), t('rule_new'))]));
+    var list = h('div', { class: 'pf-rules' });
+    main.appendChild(list);
+    PF.api('GET', '/api/rules').then(function (r) {
+      S.rules = r.rules;
+      if (!r.rules.length) {
+        list.appendChild(h('div', { class: 'pf-empty' }, emptyArt('rules'), h('h3', { text: t('rules_empty') }), h('p', { class: 'pf-sub', text: t('rules_empty_text') })));
+        return;
+      }
+      r.rules.forEach(function (rule, i) {
+        var s = ruleSentence(rule);
+        var tog = h('input', { type: 'checkbox', class: 'pf-switch', checked: rule.enabled !== false, 'aria-label': t('enabled') });
+        tog.addEventListener('change', function () { var x = Object.assign({}, rule, { enabled: tog.checked }); PF.api('POST', '/api/rules', x).catch(fail); });
+        list.appendChild(h('article', { class: 'pf-rule pf-card' + (rule.enabled === false ? ' off' : ''), style: { animationDelay: i * 50 + 'ms' } },
+          h('span', { class: 'pf-rule-n', text: String(i + 1) }),
+          h('div', { class: 'pf-rule-body' }, rule.name ? h('b', { text: rule.name }) : null, h('p', null, h('span', { class: 'pf-if', text: t('if') }), ' ' + s[0]), h('p', null, h('span', { class: 'pf-then', text: t('then') }), ' ' + s[1])),
+          h('div', { class: 'pf-rule-actions' }, tog,
+            h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('edit'), onclick: function () { editRule(rule); } }, PF.icon('edit', 17)),
+            h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('delete'), onclick: function () { if (confirm(t('rule_delete_q'))) { PF.api('DELETE', '/api/rules/' + rule.id).then(function () { render('rules'); }).catch(fail); } } }, PF.icon('trash', 17)))));
+      });
+    }).catch(fail);
+  }
+
+  function editRule(rule) {
+    rule = JSON.parse(JSON.stringify(rule));
+    var FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title'], OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'], ACTS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review'];
+    var preview = h('p', { class: 'pf-rule-preview' });
+    var test = PF.debounce(function () { PF.api('POST', '/api/rules/test', { conditions: rule.conditions, match: rule.match }).then(function (r) { preview.textContent = t('rule_matches', { n: r.count }) + (r.sample.length ? ': ' + r.sample.slice(0, 3).join(', ') : ''); }).catch(function () {}); }, 300);
+    var valueInput = function (obj, isAction) {
+      var key = isAction ? obj.action : obj.field;
+      if (key === 'type') {
+        var s = h('select', { class: 'pf-input' }, PF.TYPES.map(function (ty) { return h('option', { value: ty, selected: obj.value === ty, text: PF.typeLabel(ty) }); }));
+        if (!obj.value) { obj.value = PF.TYPES[0]; }
+        s.addEventListener('change', function () { obj.value = s.value; test(); });
+        return s;
+      }
+      if (key === 'autofile' || key === 'review') { obj.value = ''; return h('span'); }
+      var i = h('input', { type: 'text', class: 'pf-input', value: obj.value || '', list: key === 'correspondent' ? 'pf-corr-list2' : null, placeholder: key === 'folder' ? 'Haus/Strom/{year}' : (key === 'name' ? '{date} {correspondent}' : '') });
+      i.addEventListener('input', function () { obj.value = i.value; test(); });
+      return i;
+    };
+    var condsHost = h('div', { class: 'pf-rule-rows' }), actsHost = h('div', { class: 'pf-rule-rows' });
+    var drawRows = function () {
+      condsHost.innerHTML = ''; actsHost.innerHTML = '';
+      rule.conditions.forEach(function (c, i) {
+        var fs = h('select', { class: 'pf-input', 'aria-label': t('field') }, FIELDS.map(function (f) { return h('option', { value: f, selected: c.field === f, text: t('rf_' + f) }); }));
+        var os = h('select', { class: 'pf-input', 'aria-label': t('operator') }, OPS.map(function (o) { return h('option', { value: o, selected: c.op === o, text: t('op_' + o) }); }));
+        fs.addEventListener('change', function () { c.field = fs.value; c.value = ''; drawRows(); test(); });
+        os.addEventListener('change', function () { c.op = os.value; test(); });
+        condsHost.appendChild(h('div', { class: 'pf-rule-row' }, fs, os, valueInput(c, false), h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('remove'), onclick: function () { rule.conditions.splice(i, 1); drawRows(); test(); } }, PF.icon('close', 16))));
+      });
+      rule.actions.forEach(function (a, i) {
+        var as = h('select', { class: 'pf-input', 'aria-label': t('action') }, ACTS.map(function (x) { return h('option', { value: x, selected: a.action === x, text: t('ra_' + x, { v: '…' }) }); }));
+        as.addEventListener('change', function () { a.action = as.value; a.value = ''; drawRows(); });
+        actsHost.appendChild(h('div', { class: 'pf-rule-row' }, as, valueInput(a, true), h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('remove'), onclick: function () { rule.actions.splice(i, 1); drawRows(); } }, PF.icon('close', 16))));
+      });
+    };
+    drawRows();
+    test();
+    var name = h('input', { type: 'text', class: 'pf-input', value: rule.name || '', placeholder: t('rule_name_ph'), 'aria-label': t('rule_name') });
+    name.addEventListener('input', function () { rule.name = name.value; });
+    var match = h('select', { class: 'pf-input pf-inline' }, h('option', { value: 'all', selected: rule.match !== 'any', text: t('match_all') }), h('option', { value: 'any', selected: rule.match === 'any', text: t('match_any') }));
+    match.addEventListener('change', function () { rule.match = match.value; test(); });
+    var corrs = Object.keys((S.overview && S.overview.correspondents) || {});
+    var dlg = h('div', { class: 'pf-modal-wrap' }, h('div', { class: 'pf-scrim' }), h('div', { class: 'pf-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('rule_edit') },
+      h('h2', { text: rule.id ? t('rule_edit') : t('rule_new') }), name,
+      h('h3', null, t('if'), ' ', match), condsHost, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.conditions.push({ field: 'text', op: 'contains', value: '' }); drawRows(); } }, '+ ' + t('add_condition')),
+      h('h3', { text: t('then') }), actsHost, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.actions.push({ action: 'tag', value: '' }); drawRows(); } }, '+ ' + t('add_action')),
+      preview, h('datalist', { id: 'pf-corr-list2' }, corrs.map(function (c) { return h('option', { value: c }); })),
+      h('div', { class: 'pf-modal-actions' },
+        h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', text: t('cancel'), onclick: function () { dlg.remove(); } }),
+        h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () {
+          PF.api('POST', '/api/rules', rule).then(function () { dlg.remove(); PF.toast(t('rule_saved')); S.data.settings.onboarded || PF.api('POST', '/api/settings', { onboarded: true }).then(function (s) { S.data.settings = s; }); if (S.view === 'rules') { render('rules'); } else { go('rules'); } })
+            .catch(function () { PF.toast(t('rule_invalid'), null, null, 'err'); });
+        } }, PF.icon('check', 16), t('save')))));
+    dlg.querySelector('.pf-scrim').addEventListener('click', function () { dlg.remove(); });
+    dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { dlg.remove(); } });
+    document.body.appendChild(dlg);
+    if (!S.overview) { loadOverview().catch(function () {}); }
+    name.focus();
+  }
+
+  /* ------------------------------------------------------------------ settings */
+  function viewSettings() {
+    var st = Object.assign({}, S.data.settings);
+    var sample = { date: '2026-11-03', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177', original: 'IMG_20261103_scan.pdf', tags: ['Strom'] };
+    var prev = h('code', { class: 'pf-dest' });
+    var upd = function () { prev.textContent = '/' + PF.pattern(st.folderPattern, sample, true) + '/' + PF.pattern(st.namePattern, sample, false); };
+    var text = function (k, label, help) {
+      var i = h('input', { type: 'text', class: 'pf-input', value: st[k] || '', spellcheck: 'false' });
+      i.addEventListener('input', function () { st[k] = i.value; upd(); });
+      return h('label', { class: 'pf-set' }, h('b', { text: label }), i, help ? h('small', { class: 'pf-muted', text: help }) : null);
+    };
+    var toggle = function (k, label, help) {
+      var i = h('input', { type: 'checkbox', class: 'pf-switch', checked: !!st[k] });
+      i.addEventListener('change', function () { st[k] = i.checked; });
+      return h('label', { class: 'pf-set pf-set-row' }, h('span', null, h('b', { text: label }), help ? h('small', { class: 'pf-muted', text: help }) : null), i);
+    };
+    var th = h('input', { type: 'range', min: 30, max: 99, value: st.threshold, class: 'pf-range-in', 'aria-label': t('set_threshold') });
+    var thv = h('b', { class: 'pf-th-v', text: st.threshold + '%' });
+    th.addEventListener('input', function () { st.threshold = +th.value; thv.textContent = th.value + '%'; });
+    var days = h('input', { type: 'number', min: 0, max: 90, class: 'pf-input pf-num', value: st.remindDays });
+    days.addEventListener('input', function () { st.remindDays = days.value; });
+    main.appendChild(section(t('settings_title'), t('settings_sub')));
+    main.appendChild(h('div', { class: 'pf-settings' },
+      h('section', { class: 'pf-card' }, h('h3', { text: t('set_filing') }),
+        text('inbox', t('set_inbox'), t('set_inbox_help')),
+        text('namePattern', t('set_name'), t('set_placeholders') + ' {date} {year} {month} {correspondent} {type} {amount} {currency} {invoice} {title} {original} {tag}'),
+        text('folderPattern', t('set_folder')),
+        h('div', { class: 'pf-set' }, h('b', { text: t('set_preview') }), prev)),
+      h('section', { class: 'pf-card' }, h('h3', { text: t('set_auto') }),
+        toggle('autofile', t('set_autofile'), t('set_autofile_help')),
+        h('label', { class: 'pf-set' }, h('b', null, t('set_threshold'), ' ', thv), th, h('small', { class: 'pf-muted', text: t('set_threshold_help') })),
+        toggle('typeTag', t('set_typetag'), t('set_typetag_help')),
+        toggle('notifyReview', t('set_notify_review'))),
+      h('section', { class: 'pf-card' }, h('h3', { text: t('set_reminders') }),
+        h('label', { class: 'pf-set pf-set-row' }, h('b', { text: t('set_days') }), days),
+        toggle('calendar', t('set_calendar'), t('set_calendar_help'))),
+      h('div', { class: 'pf-settings-save' }, h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () {
+        PF.api('POST', '/api/settings', { inbox: st.inbox, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview })
+          .then(function (s) { S.data.settings = s; PF.toast(t('saved')); }).catch(function (e) { PF.toast(t('invalid_fields', { f: ((e.data && e.data.fields) || []).join(', ') }), null, null, 'err'); });
+      } }, PF.icon('check', 16), t('save')))));
+    upd();
+  }
+
+  /* ------------------------------------------------------------------ keys */
+  function keys(e) {
+    var tag = (e.target && e.target.tagName) || '';
+    var typing = /INPUT|TEXTAREA|SELECT/.test(tag) || (e.target && e.target.isContentEditable);
+    if (e.key === 'Escape') { if (document.querySelector('.pf-modal-wrap')) { return; } if (S.sheet) { closeSheet(); } return; }
+    if (typing) { return; }
+    if (e.key === '/') { e.preventDefault(); search.focus(); return; }
+    if (S.view === 'review' && !S.sheet) {
+      var card = main.querySelector('.pf-rcard');
+      if (!card) { return; }
+      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === 'a') { e.preventDefault(); card._accept(); }
+      if (e.key === 'ArrowLeft' || e.key === 's') { e.preventDefault(); card._skip(); }
+      if (e.key === 'x') { e.preventDefault(); card._ignore(); }
+      if (e.key === 'e') { e.preventDefault(); var f = card.querySelector('input'); if (f) { f.focus(); } }
+    }
+  }
+
+  /* ------------------------------------------------------------------ boot */
+  function boot() {
+    var el = document.getElementById('pf-root');
+    if (!el) { return; }
+    PF.lang = (document.documentElement.lang || 'en').slice(0, 2);
+    if (!PF.S[PF.lang]) { PF.lang = 'en'; }
+    el.innerHTML = '<div class="pf-loading"><span class="pf-logo"><i></i><i></i><i></i></span></div>';
+    load().then(function () { shell(); badges(); route(); loadOverview().catch(function () {}); }).catch(function (e) {
+      if (root.console) { console.error('Paperflow:', e); }
+      el.innerHTML = '';
+      el.appendChild(h('div', { class: 'pf-empty' }, emptyArt('hello'), h('h3', { text: e.status === 403 ? t('forbidden') : t('err') })));
+    });
+  }
+
+  PF.app = { state: S, go: go, openDoc: openDoc, runMachine: runMachine, render: render, load: load };
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})(window);

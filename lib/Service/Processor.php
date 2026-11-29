@@ -1,0 +1,659 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Paperflow\Service;
+
+use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Db\Store;
+use OCA\Paperflow\Domain\Analyzer;
+use OCA\Paperflow\Domain\Deadlines;
+use OCA\Paperflow\Domain\DocTypes;
+use OCA\Paperflow\Domain\Highlights;
+use OCA\Paperflow\Domain\Identifiers;
+use OCA\Paperflow\Domain\Learner;
+use OCA\Paperflow\Domain\Pattern;
+use OCA\Paperflow\Domain\Rules;
+use OCA\Paperflow\Domain\UndoPlanner;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\DB\Exception as DbException;
+use OCP\Files\AppData\IAppDataFactory;
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\IAppData;
+use OCP\Files\IRootFolder;
+use OCP\Files\Node;
+use OCP\Files\NotFoundException;
+use OCP\IURLGenerator;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The pipeline: inbox -> text -> understanding -> rules -> file (rename, move, tag, calendar) or review.
+ * Every automatic or manual change is written to the undo log as one batch.
+ */
+class Processor {
+	private IAppData $appData;
+
+	public function __construct(
+		private IRootFolder $root,
+		private Store $store,
+		private Settings $settings,
+		private Extractor $extractor,
+		private Tags $tags,
+		private Calendar $calendar,
+		private Ai $ai,
+		private ITimeFactory $time,
+		private IURLGenerator $urls,
+		private LoggerInterface $logger,
+		IAppDataFactory $appDataFactory,
+	) {
+		$this->appData = $appDataFactory->get(Application::APP_ID);
+	}
+
+	private function now(): int {
+		return $this->time->getTime();
+	}
+
+	private function today(): string {
+		return date('Y-m-d', $this->now());
+	}
+
+	public function userFolder(string $uid): Folder {
+		return $this->root->getUserFolder($uid);
+	}
+
+	/** creates the folder path below the user's root; returns it and the paths that were created (for undo) */
+	private function ensureFolder(string $uid, string $rel, array &$created = []): Folder {
+		$cur = $this->userFolder($uid);
+		$path = '';
+		foreach (array_filter(explode('/', $rel), fn ($s) => $s !== '') as $part) {
+			$path .= '/' . $part;
+			try {
+				$n = $cur->get($part);
+				if (!$n instanceof Folder) {
+					throw new \RuntimeException('not_a_folder: ' . $path);
+				}
+				$cur = $n;
+			} catch (NotFoundException) {
+				$cur = $cur->newFolder($part);
+				$created[] = $path;
+			}
+		}
+		return $cur;
+	}
+
+	public function ensureInbox(string $uid): Folder {
+		return $this->ensureFolder($uid, $this->settings->inbox($uid));
+	}
+
+	private function rel(string $uid, Node $n): string {
+		return (string)$this->userFolder($uid)->getRelativePath($n->getPath());
+	}
+
+	public function nodeById(string $uid, int $fileId): ?Node {
+		$f = $this->userFolder($uid);
+		try {
+			if (method_exists($f, 'getFirstNodeById')) {
+				return $f->getFirstNodeById($fileId);
+			}
+			return $f->getById($fileId)[0] ?? null;
+		} catch (\Throwable) {
+			return null;
+		}
+	}
+
+	/** files waiting in the inbox (not yet known, or known with an error and changed since) @return list<File> */
+	public function pendingFiles(string $uid): array {
+		try {
+			$inbox = $this->userFolder($uid)->get($this->settings->inbox($uid));
+		} catch (NotFoundException) {
+			return [];
+		}
+		if (!$inbox instanceof Folder) {
+			return [];
+		}
+		$out = [];
+		$maxBytes = (int)$this->settings->admin('max_mb') * 1024 * 1024;
+		foreach ($inbox->getDirectoryListing() as $n) {
+			if (!$n instanceof File || str_starts_with($n->getName(), '.') || !Extractor::supported($n->getMimetype(), $n->getName()) || $n->getSize() > $maxBytes) {
+				continue;
+			}
+			$doc = $this->store->byFileId($uid, (int)$n->getId());
+			if ($doc === null || ($doc['status'] === 'error' && $n->getMTime() > $doc['updated'])) {
+				$out[] = $n;
+			}
+		}
+		usort($out, fn (File $a, File $b) => $a->getMTime() <=> $b->getMTime() ?: strcmp($a->getName(), $b->getName()));
+		return $out;
+	}
+
+	public function pendingInfo(string $uid): array {
+		return array_map(fn (File $f) => ['fileId' => (int)$f->getId(), 'name' => $f->getName(), 'size' => $f->getSize(), 'mtime' => $f->getMTime(), 'mime' => $f->getMimetype()], $this->pendingFiles($uid));
+	}
+
+	public function memory(string $uid): array {
+		return $this->store->memory($uid) ?? Learner::empty();
+	}
+
+	/** IBANs on the user's own bank statements and payslips: never a sender */
+	private function ownIbans(array $mem): array {
+		return array_slice($mem['ownIbans'] ?? [], 0, 10);
+	}
+
+	/**
+	 * processes up to $limit waiting files
+	 * @return array{docs:list<array>,remaining:int}
+	 */
+	public function processPending(string $uid, int $limit = 20, bool $interactive = false): array {
+		$this->settings->activate($uid);
+		$this->ensureInbox($uid);
+		$files = $this->pendingFiles($uid);
+		$docs = [];
+		$deadline = microtime(true) + ($interactive ? 50 : 240);
+		foreach ($files as $i => $f) {
+			if ($i >= $limit || microtime(true) > $deadline) {
+				break;
+			}
+			$d = $this->processFile($uid, $f);
+			if ($d !== null) {
+				$docs[] = $d;
+			}
+		}
+		return ['docs' => $docs, 'remaining' => max(0, count($this->pendingFiles($uid)))];
+	}
+
+	public function processFile(string $uid, File $file, ?array $existing = null): ?array {
+		$now = $this->now();
+		$fileId = (int)$file->getId();
+		if ($existing === null) {
+			$existing = $this->store->byFileId($uid, $fileId);
+		}
+		try {
+			if ($existing === null) {
+				$id = $this->store->insertDoc($uid, ['fileId' => $fileId, 'name' => $file->getName(), 'original' => $file->getName(), 'path' => $this->rel($uid, $file),
+					'mime' => $file->getMimetype(), 'size' => $file->getSize(), 'status' => 'processing', 'created' => $now, 'updated' => $now]);
+			} else {
+				$id = $existing['id'];
+				$this->store->updateDoc($uid, $id, ['status' => 'processing', 'updated' => $now, 'error' => null]);
+			}
+		} catch (DbException $e) {
+			if ($e->getReason() === DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				return null; // another process took this file
+			}
+			throw $e;
+		}
+		$tmp = null;
+		try {
+			$local = $file->getStorage()->getLocalFile($file->getInternalPath());
+			if (!is_string($local) || !is_file($local)) {
+				$tmp = tempnam(sys_get_temp_dir(), 'pfsrc');
+				file_put_contents($tmp, $file->fopen('r'));
+				$local = $tmp;
+			}
+			$ex = $this->extractor->extract($local, $file->getMimetype(), $file->getName());
+			if ($ex['text'] === '' && !in_array($file->getMimetype(), ['application/pdf'], true)) {
+				$t = $this->ai->ocr($uid, $fileId);
+				if ($t !== '') {
+					$ex['text'] = $t;
+					$ex['engine'] = 'nextcloud-ai';
+					$ex['ocr'] = true;
+				}
+			}
+			$entries = [];
+			if ($ex['searchable'] !== null && $this->settings->adminBool('searchable_pdf') && $file->getMimetype() === 'application/pdf') {
+				// the scan becomes a searchable PDF; the previous content stays as a file version
+				$file->putContent(fopen($ex['searchable'], 'r'));
+				$entries[] = ['op' => 'ocr', 'note' => 'searchable_pdf'];
+			}
+			if ($ex['searchable'] !== null) {
+				@unlink($ex['searchable']);
+			}
+			$this->store->setText($uid, $id, $ex['text']);
+			if ($ex['thumb'] !== null) {
+				$this->saveThumb($id, $ex['thumb']);
+			}
+			$mem = $this->memory($uid);
+			$a = Analyzer::analyze($ex['text'], $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem)]);
+			if ($a['confidence'] < 0.6 && $ex['text'] !== '') {
+				$a = $this->refineWithAi($uid, $ex['text'], $a);
+			}
+			$doc = $this->store->getDoc($uid, $id);
+			$fields = [
+				'conf' => ['type' => $a['typeConfidence'], 'correspondent' => $a['correspondentConfidence'], 'date' => $a['dateConfidence'], 'amount' => $a['amountConfidence']],
+				'sources' => ['type' => $a['typeSource'], 'correspondent' => $a['correspondentSource']],
+				'deadlines' => $a['deadlines'], 'highlights' => $a['highlights'], 'boxes' => Highlights::locate($ex['words'], $a['highlights']),
+				'title' => $a['title'], 'vat' => $a['vat'], 'typeScores' => $a['typeScores'], 'thumb' => $ex['thumb'] !== null, 'ocr' => $ex['ocr'],
+				'suggestion' => ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'tags' => $a['tags']], 'ai' => $a['ai'] ?? false,
+			];
+			$view = ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'], 'currency' => $a['currency'],
+				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $file->getName(), 'text' => $ex['text']];
+			$rules = Rules::apply($this->store->rules($uid), $view);
+			$fields['rules'] = $rules['matched'];
+			$fields['ruleFolder'] = $rules['folder'];
+			$fields['ruleName'] = $rules['name'];
+			$tags = array_values(array_unique(array_merge($a['tags'], $rules['tags'])));
+			$upd = [
+				'type' => $rules['type'] ?? $a['type'], 'correspondent' => $rules['correspondent'] ?? $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'],
+				'currency' => $a['currency'], 'invoiceNo' => $a['invoiceNo'] === null ? null : mb_substr($a['invoiceNo'], 0, 64), 'iban' => $a['iban'], 'due' => $a['due'], 'dueKind' => $a['dueKind'],
+				'tags' => $tags, 'fields' => $fields, 'confidence' => (float)$a['confidence'], 'engine' => $ex['engine'], 'pages' => $ex['pages'], 'updated' => $this->now(),
+				'name' => $file->getName(), 'path' => $this->rel($uid, $file), 'size' => $file->getSize(),
+			];
+			// bank statements and payslips name the user's own account: remember it, it never identifies a sender
+			if (in_array($upd['type'], ['bank', 'payslip'], true)) {
+				$own = array_column(Identifiers::ibans($ex['text']), 'iban');
+				if ($own !== []) {
+					$mem['ownIbans'] = array_values(array_unique(array_merge($mem['ownIbans'] ?? [], $own)));
+					$this->store->saveMemory($uid, $mem, $this->now());
+				}
+				$upd['iban'] = null;
+			}
+			$autofile = $rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== '');
+			$upd['status'] = 'review';
+			$this->store->updateDoc($uid, $id, $upd);
+			if ($entries !== []) {
+				$this->store->addLog($uid, $id, 'ocr', $entries, $this->now());
+			}
+			if ($autofile) {
+				$this->file($uid, $id, 'auto');
+			}
+			return $this->present($this->store->getDoc($uid, $id));
+		} catch (\Throwable $e) {
+			$this->logger->warning('Paperflow: processing ' . $file->getName() . ' failed: ' . $e->getMessage(), ['app' => 'paperflow', 'exception' => $e]);
+			$this->store->updateDoc($uid, $id, ['status' => 'error', 'error' => mb_substr($e->getMessage(), 0, 250), 'updated' => $this->now()]);
+			return $this->present($this->store->getDoc($uid, $id));
+		} finally {
+			if ($tmp !== null) {
+				@unlink($tmp);
+			}
+		}
+	}
+
+	private function refineWithAi(string $uid, string $text, array $a): array {
+		$r = $this->ai->refine($uid, $text);
+		if ($r === []) {
+			return $a;
+		}
+		$a['ai'] = true;
+		if (isset($r['type']) && $a['typeConfidence'] < 0.6) {
+			$a['type'] = $r['type'];
+			$a['typeConfidence'] = 0.7;
+			$a['typeSource'] = 'ai';
+		}
+		if (isset($r['correspondent']) && $a['correspondentConfidence'] < 0.6) {
+			$a['correspondent'] = $r['correspondent'];
+			$a['correspondentConfidence'] = 0.7;
+			$a['correspondentSource'] = 'ai';
+		}
+		foreach (['date' => 'date', 'amount' => 'amount', 'currency' => 'currency', 'due' => 'due'] as $k => $f) {
+			if (($a[$f] ?? null) === null && isset($r[$k])) {
+				$a[$f] = $r[$k];
+			}
+		}
+		if ($a['due'] !== null && $a['dueKind'] === null) {
+			$a['dueKind'] = 'payment';
+		}
+		$a['confidence'] = round(0.45 * $a['typeConfidence'] + 0.35 * $a['correspondentConfidence'] + 0.2 * ($a['date'] === null ? 0.3 : 0.85), 3);
+		return $a;
+	}
+
+	// ---- filing ------------------------------------------------------------------------------------------------
+
+	/**
+	 * renames, moves, tags and schedules a document according to the patterns (or the folder/name of a rule).
+	 * $kind: auto | accept | refile
+	 */
+	public function file(string $uid, int $id, string $kind = 'accept', array $entries = []): array {
+		$doc = $this->store->getDoc($uid, $id);
+		if ($doc === null) {
+			throw new NotFoundException('doc');
+		}
+		$node = $this->nodeById($uid, $doc['fileId']);
+		if (!$node instanceof File) {
+			throw new NotFoundException('file');
+		}
+		$lang = $this->settings->lang($uid);
+		$before = $this->snapshot($doc);
+		$f = $doc['fields'];
+		$folderPattern = !empty($f['ruleFolder']) ? $f['ruleFolder'] : $this->settings->folderPattern($uid);
+		$namePattern = !empty($f['ruleName']) ? $f['ruleName'] : $this->settings->namePattern($uid);
+		$pdoc = $doc + ['title' => $f['title'] ?? null, 'fallbackYear' => date('Y', $doc['created'] ?: $this->now())];
+		$folderRel = Pattern::folder($folderPattern, $pdoc, $lang);
+		$ext = pathinfo($node->getName(), PATHINFO_EXTENSION);
+		$name = Pattern::fileName($namePattern, $pdoc, $lang, $ext);
+		$created = [];
+		$target = $this->ensureFolder($uid, $folderRel, $created);
+		foreach ($created as $p) {
+			$entries[] = ['op' => 'mkdir', 'path' => $p];
+		}
+		$from = $this->rel($uid, $node);
+		$same = $node->getParent()->getId() === $target->getId() && $node->getName() === $name;
+		if (!$same) {
+			$name = Pattern::unique($name, fn ($n) => $target->nodeExists($n) && !($node->getParent()->getId() === $target->getId() && $n === $node->getName()));
+			$node = $node->move($target->getPath() . '/' . $name);
+			$entries[] = ['op' => 'move', 'from' => $from, 'to' => $this->rel($uid, $node), 'fileId' => $doc['fileId']];
+		}
+		$tagNames = $doc['tags'];
+		if ($this->settings->get($uid, 'type_tag') === '1' && $doc['type'] !== 'other') {
+			$tagNames[] = DocTypes::label($doc['type'], $lang);
+		}
+		foreach (array_unique($tagNames) as $t) {
+			$tid = $this->tags->assign($doc['fileId'], $t);
+			if ($tid !== null) {
+				$entries[] = ['op' => 'tag', 'tag' => $t, 'tagId' => $tid];
+			}
+		}
+		$upd = ['status' => 'filed', 'name' => $node->getName(), 'path' => $this->rel($uid, $node), 'filedAt' => $this->now(), 'updated' => $this->now()];
+		if (!empty($doc['due']) && $this->settings->get($uid, 'calendar') === '1') {
+			$uri = $this->calendar->put($uid, $doc, $lang, (int)$this->settings->get($uid, 'remind_days'), $this->link($id));
+			if ($uri !== null) {
+				$upd['calUri'] = $uri;
+				if ($doc['calUri'] !== $uri) {
+					$entries[] = ['op' => 'calendar', 'uri' => $uri];
+				}
+			}
+		}
+		$entries[] = ['op' => 'status', 'before' => $doc['status'], 'after' => 'filed'];
+		$this->store->updateDoc($uid, $id, $upd);
+		// learn from the confirmed document
+		$text = $this->store->getText($uid, $id);
+		$mem = $this->memory($uid);
+		$train = $kind !== 'auto' || ($doc['learned']['trained'] ?? false) === true;
+		$snap = $before + ['trained' => $train];
+		$after = $snap + ['detectedCorrespondent' => $doc['fields']['suggestion']['correspondent'] ?? null];
+		$mem = Learner::learn($mem, $text, $doc['learned'], $after, $this->ownIbans($mem), $train);
+		$this->store->saveMemory($uid, $mem, $this->now());
+		$this->store->updateDoc($uid, $id, ['learned' => $snap]);
+		$entries[] = ['op' => 'learn', 'before' => $doc['learned'], 'after' => $snap];
+		$this->store->addLog($uid, $id, $kind === 'auto' ? 'file' : $kind, $entries, $this->now());
+		return $this->present($this->store->getDoc($uid, $id));
+	}
+
+	private function snapshot(array $doc): array {
+		return ['type' => $doc['type'], 'correspondent' => $doc['correspondent'], 'tags' => $doc['tags']];
+	}
+
+	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid'];
+
+	/** validates user input for the editable fields @return array{0:array,1:list<string>} [values, invalid keys] */
+	public static function cleanFields(array $in): array {
+		$out = [];
+		$bad = [];
+		foreach (self::EDITABLE as $k) {
+			if (!array_key_exists($k, $in)) {
+				continue;
+			}
+			$v = $in[$k];
+			switch ($k) {
+				case 'type':
+					DocTypes::valid((string)$v) ? $out[$k] = (string)$v : $bad[] = $k;
+					break;
+				case 'date':
+				case 'due':
+					if ($v === null || $v === '') {
+						$out[$k] = null;
+					} elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) === 1 && checkdate((int)substr($v, 5, 2), (int)substr($v, 8, 2), (int)substr($v, 0, 4))) {
+						$out[$k] = (string)$v;
+					} else {
+						$bad[] = $k;
+					}
+					break;
+				case 'amount':
+					if ($v === null || $v === '') {
+						$out[$k] = null;
+					} elseif (is_int($v) || (is_string($v) && preg_match('/^-?\d+$/', $v) === 1)) {
+						$out[$k] = (int)$v;
+					} else {
+						$bad[] = $k;
+					}
+					break;
+				case 'currency':
+					$v === null || $v === '' ? $out[$k] = null : (preg_match('/^[A-Z]{3}$/', (string)$v) === 1 ? $out[$k] = (string)$v : $bad[] = $k);
+					break;
+				case 'iban':
+					$c = strtoupper((string)preg_replace('/\s+/', '', (string)$v));
+					$c === '' ? $out[$k] = null : (Identifiers::ibanValid($c) ? $out[$k] = $c : $bad[] = $k);
+					break;
+				case 'dueKind':
+					$v === null || $v === '' ? $out[$k] = null : (in_array($v, ['payment', 'cancellation', 'end', 'warranty'], true) ? $out[$k] = $v : $bad[] = $k);
+					break;
+				case 'tags':
+					$out[$k] = is_array($v) ? array_values(array_unique(array_filter(array_map(fn ($t) => Tags::clean((string)$t), $v)))) : [];
+					break;
+				case 'paid':
+					$out[$k] = (bool)$v;
+					break;
+				default:
+					$s = trim((string)$v);
+					$out[$k] = $s === '' ? null : mb_substr($s, 0, $k === 'invoiceNo' ? 64 : 190);
+			}
+		}
+		if (isset($out['due']) && $out['due'] !== null && !isset($out['dueKind']) && !array_key_exists('dueKind', $out)) {
+			$out['dueKind'] = 'payment';
+		}
+		return [$out, $bad];
+	}
+
+	/** user edit of the fields; a filed document is renamed/moved again when the name parts changed */
+	public function update(string $uid, int $id, array $in): array {
+		$doc = $this->store->getDoc($uid, $id);
+		if ($doc === null) {
+			throw new NotFoundException('doc');
+		}
+		[$vals, $bad] = self::cleanFields($in);
+		if ($bad !== []) {
+			throw new \InvalidArgumentException(implode(',', $bad));
+		}
+		$before = [];
+		foreach ($vals as $k => $v) {
+			$before[$k] = $doc[$k];
+		}
+		$changed = array_filter($vals, fn ($v, $k) => $doc[$k] !== $v, ARRAY_FILTER_USE_BOTH);
+		if ($changed === []) {
+			return $this->present($doc);
+		}
+		$this->store->updateDoc($uid, $id, $changed + ['updated' => $this->now()]);
+		$entries = [['op' => 'fields', 'before' => array_intersect_key($before, $changed), 'after' => $changed]];
+		if ($doc['status'] === 'filed') {
+			// tags on the file follow the edit
+			if (isset($changed['tags'])) {
+				foreach (array_diff($changed['tags'], $doc['tags']) as $t) {
+					if (($tid = $this->tags->assign($doc['fileId'], $t)) !== null) {
+						$entries[] = ['op' => 'tag', 'tag' => $t, 'tagId' => $tid];
+					}
+				}
+				foreach (array_diff($doc['tags'], $changed['tags']) as $t) {
+					if ($this->tags->unassign($doc['fileId'], null, $t)) {
+						$entries[] = ['op' => 'untag', 'tag' => $t];
+					}
+				}
+			}
+			if (array_key_exists('due', $changed) || array_key_exists('paid', $changed)) {
+				$this->store->updateDoc($uid, $id, ['reminded' => null]);
+			}
+		}
+		$learnKeys = array_intersect(array_keys($changed), ['type', 'correspondent', 'tags']);
+		if ($doc['status'] === 'filed') {
+			$parts = array_intersect(array_keys($changed), ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'tags']);
+			if ($parts !== []) {
+				// one batch: the edit and the new name/folder are undone together
+				return $this->file($uid, $id, 'edit', $entries);
+			}
+		}
+		$this->store->addLog($uid, $id, 'edit', $entries, $this->now());
+		if ($doc['status'] === 'filed' && $learnKeys !== []) {
+			$this->relearn($uid, $id);
+		}
+		return $this->present($this->store->getDoc($uid, $id));
+	}
+
+	private function relearn(string $uid, int $id): void {
+		$doc = $this->store->getDoc($uid, $id);
+		$snap = $this->snapshot($doc) + ['trained' => true];
+		$mem = Learner::learn($this->memory($uid), $this->store->getText($uid, $id), $doc['learned'], $snap);
+		$this->store->saveMemory($uid, $mem, $this->now());
+		$this->store->updateDoc($uid, $id, ['learned' => $snap]);
+	}
+
+	public function accept(string $uid, int $id, array $in): array {
+		if ($in !== []) {
+			$this->update($uid, $id, $in);
+		}
+		return $this->file($uid, $id, 'accept');
+	}
+
+	public function ignore(string $uid, int $id): array {
+		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
+		$this->store->updateDoc($uid, $id, ['status' => 'ignored', 'updated' => $this->now()]);
+		$this->store->addLog($uid, $id, 'ignore', [['op' => 'status', 'before' => $doc['status'], 'after' => 'ignored']], $this->now());
+		return $this->present($this->store->getDoc($uid, $id));
+	}
+
+	public function reprocess(string $uid, int $id): ?array {
+		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
+		$node = $this->nodeById($uid, $doc['fileId']);
+		if (!$node instanceof File) {
+			throw new NotFoundException('file');
+		}
+		if ($doc['learned'] !== null) {
+			$mem = Learner::forget($this->memory($uid), $this->store->getText($uid, $id), $doc['learned']);
+			$this->store->saveMemory($uid, $mem, $this->now());
+			$this->store->updateDoc($uid, $id, ['learned' => null]);
+		}
+		$doc['learned'] = null;
+		return $this->processFile($uid, $node, $doc);
+	}
+
+	// ---- undo --------------------------------------------------------------------------------------------------
+
+	/** @return array{doc:?array,problems:list<array>,steps:int} */
+	public function undo(string $uid, int $logId): array {
+		$log = $this->store->getLog($uid, $logId);
+		if ($log === null || $log['undone'] !== null) {
+			throw new NotFoundException('log');
+		}
+		$doc = $this->store->getDoc($uid, $log['docId']);
+		$home = $this->userFolder($uid);
+		$plan = UndoPlanner::plan($log['entries'], fn (string $p) => $home->nodeExists(ltrim($p, '/')));
+		$upd = [];
+		foreach ($plan['steps'] as $s) {
+			try {
+				switch ($s['op']) {
+					case 'move':
+						$n = $home->get(ltrim($s['from'], '/'));
+						$parent = dirname($s['to']);
+						$dest = $this->ensureFolder($uid, ltrim($parent, '/'));
+						$n = $n->move($dest->getPath() . '/' . basename($s['to']));
+						$upd['name'] = $n->getName();
+						$upd['path'] = $this->rel($uid, $n);
+						break;
+					case 'untag':
+						$this->tags->unassign((int)$doc['fileId'], $s['tagId'] ?? null, (string)$s['tag']);
+						break;
+					case 'tag':
+						$this->tags->assign((int)$doc['fileId'], (string)$s['tag']);
+						break;
+					case 'fields':
+						foreach ($s['set'] as $k => $v) {
+							$upd[$k] = $v;
+						}
+						break;
+					case 'status':
+						$upd['status'] = $s['set'] === 'filed' ? 'filed' : ($s['set'] === 'processing' ? 'review' : $s['set']);
+						if ($upd['status'] !== 'filed') {
+							$upd['filedAt'] = null;
+						}
+						break;
+					case 'rmdir':
+						$n = $home->get(ltrim($s['path'], '/'));
+						if ($n instanceof Folder && $n->getDirectoryListing() === []) {
+							$n->delete();
+						}
+						break;
+					case 'calendar_delete':
+						$this->calendar->delete($uid, (string)$s['uri']);
+						$upd['calUri'] = null;
+						break;
+				}
+			} catch (\Throwable $e) {
+				$plan['problems'][] = ['op' => $s['op'], 'reason' => $e->getMessage()];
+			}
+		}
+		// what was learned with this batch is forgotten again
+		foreach ($log['entries'] as $e) {
+			if (($e['op'] ?? '') === 'learn' && $doc !== null) {
+				$text = $this->store->getText($uid, $doc['id']);
+				$mem = $this->memory($uid);
+				if (!empty($e['after'])) {
+					$mem = Learner::forget($mem, $text, $e['after']);
+				}
+				if (!empty($e['before'])) {
+					$mem = Learner::learn($mem, $text, null, $e['before'], [], ($e['before']['trained'] ?? true) === true);
+				}
+				$this->store->saveMemory($uid, $mem, $this->now());
+				$upd['learned'] = $e['before'];
+			}
+		}
+		if ($doc !== null && $upd !== []) {
+			$upd['updated'] = $this->now();
+			$this->store->updateDoc($uid, $doc['id'], $upd);
+		}
+		$this->store->markUndone($uid, $logId, $this->now());
+		return ['doc' => $doc === null ? null : $this->present($this->store->getDoc($uid, $doc['id'])), 'problems' => $plan['problems'], 'steps' => count($plan['steps'])];
+	}
+
+	// ---- presentation ------------------------------------------------------------------------------------------
+
+	public function link(int $id): string {
+		return $this->urls->linkToRouteAbsolute('paperflow.page.index') . '#doc/' . $id;
+	}
+
+	public function present(?array $doc): ?array {
+		if ($doc === null) {
+			return null;
+		}
+		unset($doc['learned']);
+		$f = $doc['fields'];
+		$doc['thumbUrl'] = !empty($f['thumb']) ? $this->urls->linkToRoute('paperflow.api.thumb', ['id' => $doc['id']]) . '?v=' . $doc['updated'] : null;
+		$doc['deadlines'] = $f['deadlines'] ?? [];
+		$doc['urgency'] = !empty($doc['due']) ? Deadlines::urgency($doc['due'], $this->today()) : null;
+		unset($doc['fields']['typeScores'], $doc['fields']['ruleFolder'], $doc['fields']['ruleName']);
+		return $doc;
+	}
+
+	private function thumbFolder(): \OCP\Files\SimpleFS\ISimpleFolder {
+		try {
+			return $this->appData->getFolder('thumbs');
+		} catch (NotFoundException) {
+			return $this->appData->newFolder('thumbs');
+		}
+	}
+
+	private function saveThumb(int $id, string $jpeg): void {
+		try {
+			$this->thumbFolder()->newFile($id . '.jpg', $jpeg);
+		} catch (\Throwable $e) {
+			$this->logger->info('Paperflow: thumbnail not stored: ' . $e->getMessage(), ['app' => 'paperflow']);
+		}
+	}
+
+	public function thumb(string $uid, int $id): ?string {
+		if ($this->store->getDoc($uid, $id) === null) {
+			return null;
+		}
+		try {
+			return $this->thumbFolder()->getFile($id . '.jpg')->getContent();
+		} catch (\Throwable) {
+			return null;
+		}
+	}
+
+	public function deleteThumb(int $id): void {
+		try {
+			$this->thumbFolder()->getFile($id . '.jpg')->delete();
+		} catch (\Throwable) {
+		}
+	}
+}

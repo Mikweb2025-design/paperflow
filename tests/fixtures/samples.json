@@ -1,0 +1,436 @@
+[
+ {
+  "file": "Scan_2026_06.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Stadtwerke Nordhafen GmbH\nHafenstraße 12\n24103 Nordhafen\nwww.stadtwerke-nordhafen.example\nStadtwerke Nordhafen GmbH · Hafenstraße 12 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: SW-2026-04142\nRechnungsdatum: 03.06.2026\nKundennummer: 770487\nRechnung Strom Mai 2026\nSehr geehrte Frau Fischer,\nfür den Abrechnungszeitraum stellen wir Ihnen folgende Leistungen in Rechnung:\nStrom Mai 2026  1  53,95\nNettobetrag 53,95 €\nMwSt. 19 % 10,25\nGesamtbetrag 64,20 €\nBitte überweisen Sie den Betrag bis zum 17.06.2026 auf das Konto IBAN DE34 2005 0550 1234 5678 90.\nMit freundlichen Grüßen\nStadtwerke Nordhafen GmbH\nStadtwerke Nordhafen GmbH | Hafenstraße 12 | 24103 Nordhafen\nUSt-IdNr. DE298765431 | IBAN DE34 2005 0550 1234 5678 90 | service@stadtwerke-nordhafen.de",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Stadtwerke Nordhafen GmbH",
+   "date": "2026-06-03",
+   "amount": 6420,
+   "currency": "EUR",
+   "iban": "DE34200505501234567890",
+   "invoiceNo": "SW-2026-04142",
+   "due": "2026-06-17",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Scan_2026_07.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Stadtwerke Nordhafen GmbH\nHafenstraße 12\n24103 Nordhafen\nwww.stadtwerke-nordhafen.example\nStadtwerke Nordhafen GmbH · Hafenstraße 12 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: SW-2026-04149\nRechnungsdatum: 03.07.2026\nKundennummer: 216739\nRechnung Strom Juni 2026\nSehr geehrte Frau Fischer,\nfür den Abrechnungszeitraum stellen wir Ihnen folgende Leistungen in Rechnung:\nStrom Juni 2026  1  50,25\nNettobetrag 50,25 €\nMwSt. 19 % 9,55\nGesamtbetrag 59,80 €\nBitte überweisen Sie den Betrag bis zum 17.07.2026 auf das Konto IBAN DE34 2005 0550 1234 5678 90.\nMit freundlichen Grüßen\nStadtwerke Nordhafen GmbH\nStadtwerke Nordhafen GmbH | Hafenstraße 12 | 24103 Nordhafen\nUSt-IdNr. DE298765431 | IBAN DE34 2005 0550 1234 5678 90 | service@stadtwerke-nordhafen.de",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Stadtwerke Nordhafen GmbH",
+   "date": "2026-07-03",
+   "amount": 5980,
+   "currency": "EUR",
+   "iban": "DE34200505501234567890",
+   "invoiceNo": "SW-2026-04149",
+   "due": "2026-07-17",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Scan_2026_08.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Stadtwerke Nordhafen GmbH\nHafenstraße 12\n24103 Nordhafen\nwww.stadtwerke-nordhafen.example\nStadtwerke Nordhafen GmbH · Hafenstraße 12 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: SW-2026-04156\nRechnungsdatum: 03.08.2026\nKundennummer: 126225\nRechnung Strom Juli 2026\nSehr geehrte Frau Fischer,\nfür den Abrechnungszeitraum stellen wir Ihnen folgende Leistungen in Rechnung:\nStrom Juli 2026  1  46,30\nNettobetrag 46,30 €\nMwSt. 19 % 8,80\nGesamtbetrag 55,10 €\nBitte überweisen Sie den Betrag bis zum 17.08.2026 auf das Konto IBAN DE34 2005 0550 1234 5678 90.\nMit freundlichen Grüßen\nStadtwerke Nordhafen GmbH\nStadtwerke Nordhafen GmbH | Hafenstraße 12 | 24103 Nordhafen\nUSt-IdNr. DE298765431 | IBAN DE34 2005 0550 1234 5678 90 | service@stadtwerke-nordhafen.de",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Stadtwerke Nordhafen GmbH",
+   "date": "2026-08-03",
+   "amount": 5510,
+   "currency": "EUR",
+   "iban": "DE34200505501234567890",
+   "invoiceNo": "SW-2026-04156",
+   "due": "2026-08-17",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Scan_2026_09.pdf",
+  "kind": "scan",
+  "lang": "de",
+  "text": "Stadtwerke Nordhafen GmbH\nHafenstraße 12\n24103 Nordhafen\nwww.stadtwerke-nordhafen.example\nStadtwerke Nordhafen GmbH · Hafenstraße 12 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: SW-2026-04163\nRechnungsdatum: 03.09.2026\nKundennummer: 877572\nRechnung Strom August 2026\nSehr geehrte Frau Fischer,\nfür den Abrechnungszeitraum stellen wir Ihnen folgende Leistungen in Rechnung:\nStrom August 2026  1  49,50\nNettobetrag 49,50 €\nMwSt. 19 % 9,40\nGesamtbetrag 58,90 €\nBitte überweisen Sie den Betrag bis zum 17.09.2026 auf das Konto IBAN DE34 2005 0550 1234 5678 90.\nMit freundlichen Grüßen\nStadtwerke Nordhafen GmbH\nStadtwerke Nordhafen GmbH | Hafenstraße 12 | 24103 Nordhafen\nUSt-IdNr. DE298765431 | IBAN DE34 2005 0550 1234 5678 90 | service@stadtwerke-nordhafen.de",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Stadtwerke Nordhafen GmbH",
+   "date": "2026-09-03",
+   "amount": 5890,
+   "currency": "EUR",
+   "iban": "DE34200505501234567890",
+   "invoiceNo": "SW-2026-04163",
+   "due": "2026-09-17",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Scan_2026_10.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Stadtwerke Nordhafen GmbH\nHafenstraße 12\n24103 Nordhafen\nwww.stadtwerke-nordhafen.example\nStadtwerke Nordhafen GmbH · Hafenstraße 12 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: SW-2026-04170\nRechnungsdatum: 03.10.2026\nKundennummer: 388389\nRechnung Strom September 2026\nSehr geehrte Frau Fischer,\nfür den Abrechnungszeitraum stellen wir Ihnen folgende Leistungen in Rechnung:\nStrom September 2026  1  60,84\nNettobetrag 60,84 €\nMwSt. 19 % 11,56\nGesamtbetrag 72,40 €\nBitte überweisen Sie den Betrag bis zum 17.10.2026 auf das Konto IBAN DE34 2005 0550 1234 5678 90.\nMit freundlichen Grüßen\nStadtwerke Nordhafen GmbH\nStadtwerke Nordhafen GmbH | Hafenstraße 12 | 24103 Nordhafen\nUSt-IdNr. DE298765431 | IBAN DE34 2005 0550 1234 5678 90 | service@stadtwerke-nordhafen.de",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Stadtwerke Nordhafen GmbH",
+   "date": "2026-10-03",
+   "amount": 7240,
+   "currency": "EUR",
+   "iban": "DE34200505501234567890",
+   "invoiceNo": "SW-2026-04170",
+   "due": "2026-10-17",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "IMG_20261103_scan.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Stadtwerke Nordhafen GmbH\nHafenstraße 12\n24103 Nordhafen\nwww.stadtwerke-nordhafen.example\nStadtwerke Nordhafen GmbH · Hafenstraße 12 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: SW-2026-04177\nRechnungsdatum: 03.11.2026\nKundennummer: 356787\nRechnung Strom Oktober 2026\nSehr geehrte Frau Fischer,\nfür den Abrechnungszeitraum stellen wir Ihnen folgende Leistungen in Rechnung:\nStrom Oktober 2026  1  72,56\nNettobetrag 72,56 €\nMwSt. 19 % 13,79\nGesamtbetrag 86,35 €\nBitte überweisen Sie den Betrag bis zum 10.12.2026 auf das Konto IBAN DE34 2005 0550 1234 5678 90.\nMit freundlichen Grüßen\nStadtwerke Nordhafen GmbH\nStadtwerke Nordhafen GmbH | Hafenstraße 12 | 24103 Nordhafen\nUSt-IdNr. DE298765431 | IBAN DE34 2005 0550 1234 5678 90 | service@stadtwerke-nordhafen.de",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Stadtwerke Nordhafen GmbH",
+   "date": "2026-11-03",
+   "amount": 8635,
+   "currency": "EUR",
+   "iban": "DE34200505501234567890",
+   "invoiceNo": "SW-2026-04177",
+   "due": "2026-12-10",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "fattura_lumenia_08.pdf",
+  "kind": "pdf",
+  "lang": "it",
+  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8904/2026\nData fattura: 12/08/2026\nCodice cliente: 334053\nFattura gas luglio 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas luglio 2026  1  35,33\nImponibile 35,33 €\nIVA 22% 7,77\nTotale da pagare 43,10 €\nScadenza pagamento: 02/09/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Lumenia Energia S.p.A.",
+   "date": "2026-08-12",
+   "amount": 4310,
+   "currency": "EUR",
+   "iban": "IT61X0306909606100000012345",
+   "invoiceNo": "FT/8904/2026",
+   "due": "2026-09-02",
+   "dueKind": "payment"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "fattura_lumenia_10.pdf",
+  "kind": "scan",
+  "lang": "it",
+  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8930/2026\nData fattura: 12/10/2026\nCodice cliente: 246316\nFattura gas settembre 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas settembre 2026  1  50,20\nImponibile 50,20 €\nIVA 22% 11,05\nTotale da pagare 61,25 €\nScadenza pagamento: 02/11/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Lumenia Energia S.p.A.",
+   "date": "2026-10-12",
+   "amount": 6125,
+   "currency": "EUR",
+   "iban": "IT61X0306909606100000012345",
+   "invoiceNo": "FT/8930/2026",
+   "due": "2026-11-02",
+   "dueKind": "payment"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "fattura_lumenia_11.pdf",
+  "kind": "pdf",
+  "lang": "it",
+  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8943/2026\nData fattura: 12/11/2026\nCodice cliente: 872246\nFattura gas ottobre 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas ottobre 2026  1  80,90\nImponibile 80,90 €\nIVA 22% 17,80\nTotale da pagare 98,70 €\nScadenza pagamento: 06/12/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Lumenia Energia S.p.A.",
+   "date": "2026-11-12",
+   "amount": 9870,
+   "currency": "EUR",
+   "iban": "IT61X0306909606100000012345",
+   "invoiceNo": "FT/8943/2026",
+   "due": "2026-12-06",
+   "dueKind": "payment"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "brightwave_09.pdf",
+  "kind": "pdf",
+  "lang": "en",
+  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0309\nInvoice date: 20/09/2026\nCustomer number: 207473\nInvoice Fibre 500 broadband, September 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, September 2026  1  29.16\nSubtotal 29.16 £\nVAT 20% 5.83\nAmount due 34.99 GBP\nDue date: 04/10/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Brightwave Internet Ltd",
+   "date": "2026-09-20",
+   "amount": 3499,
+   "currency": "GBP",
+   "iban": "GB29NWBK60161331926819",
+   "invoiceNo": "BW-2026-0309",
+   "due": "2026-10-04",
+   "dueKind": "payment"
+  },
+  "ownIban": "GB15MIDL40051512345678"
+ },
+ {
+  "file": "brightwave_10.pdf",
+  "kind": "pdf",
+  "lang": "en",
+  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0310\nInvoice date: 20/10/2026\nCustomer number: 809570\nInvoice Fibre 500 broadband, October 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, October 2026  1  29.16\nSubtotal 29.16 £\nVAT 20% 5.83\nAmount due 34.99 GBP\nDue date: 03/11/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Brightwave Internet Ltd",
+   "date": "2026-10-20",
+   "amount": 3499,
+   "currency": "GBP",
+   "iban": "GB29NWBK60161331926819",
+   "invoiceNo": "BW-2026-0310",
+   "due": "2026-11-03",
+   "dueKind": "payment"
+  },
+  "ownIban": "GB15MIDL40051512345678"
+ },
+ {
+  "file": "brightwave_11.pdf",
+  "kind": "pdf",
+  "lang": "en",
+  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0311\nInvoice date: 20/11/2026\nCustomer number: 876646\nInvoice Fibre 500 broadband, November 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, November 2026  1  33.32\nSubtotal 33.32 £\nVAT 20% 6.67\nAmount due 39.99 GBP\nDue date: 02/12/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Brightwave Internet Ltd",
+   "date": "2026-11-20",
+   "amount": 3999,
+   "currency": "GBP",
+   "iban": "GB29NWBK60161331926819",
+   "invoiceNo": "BW-2026-0311",
+   "due": "2026-12-02",
+   "dueKind": "payment"
+  },
+  "ownIban": "GB15MIDL40051512345678"
+ },
+ {
+  "file": "Bescheid_ESt_2025.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Finanzamt Lindenberg\nAm Schlossgarten 3\n88161 Lindenberg\nFinanzamt Lindenberg · Am Schlossgarten 3 · 88161 Lindenberg\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nSteuernummer: 127/456/78901\nDatum: 09.11.2026\nBescheid für 2025 über Einkommensteuer\nSehr geehrte Frau Fischer,\ndie Einkommensteuer für 2025 wird festgesetzt auf 6.912,00 EUR.\nBereits gezahlt: 6.500,00 EUR.\nNachzahlung 412,00 EUR\nDer Betrag ist fällig am 14.12.2026. Bitte überweisen Sie unter Angabe der Steuernummer.\nMit freundlichen Grüßen\nIhr Finanzamt Lindenberg\nBankverbindung: Bundesbank, IBAN DE97 6005 0000 0001 0203 04\nFinanzamt Lindenberg | Am Schlossgarten 3 | 88161 Lindenberg\nIBAN DE97 6005 0000 0001 0203 04",
+  "expect": {
+   "type": "tax",
+   "correspondent": "Finanzamt Lindenberg",
+   "date": "2026-11-09",
+   "amount": 41200,
+   "currency": "EUR",
+   "due": "2026-12-14",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Versicherungsschein_Hausrat.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Helvara Versicherung AG\nLindenallee 40\n50667 Köln\nwww.helvara-versicherung.de\nHelvara Versicherung AG · Lindenallee 40 · 50667 Köln\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nVersicherungsnummer: HR-55120-88\nDatum: 15.01.2026\nVersicherungsnehmer: Lena Fischer\nVersicherungsschein Hausratversicherung\nSehr geehrte Frau Fischer,\nwir freuen uns, Sie als Kundin begrüßen zu dürfen. Ihr Versicherungsschutz beginnt am 01.02.2026.\nVersicherungssumme: 65.000,00 EUR, Selbstbeteiligung: 150,00 EUR.\nJahresbeitrag 189,40 EUR (Abbuchung per Lastschrift).\nVertragsende: 31.01.2028. Kündigungsfrist: 3 Monate zum Ablauf des Vertrages.\nMit freundlichen Grüßen\nHelvara Versicherung AG\nHelvara Versicherung AG | Lindenallee 40 | 50667 Köln\nUSt-IdNr. DE311122233 | kundenservice@helvara-versicherung.de",
+  "expect": {
+   "type": "insurance",
+   "correspondent": "Helvara Versicherung AG",
+   "date": "2026-01-15",
+   "amount": 18940,
+   "currency": "EUR",
+   "due": "2027-10-31",
+   "dueKind": "cancellation"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "IMG_4821.jpg",
+  "kind": "photo",
+  "lang": "de",
+  "text": "Brotzeit Bäckerei Wendt\nMarktplatz 7\n24103 Nordhafen\nBrotzeit Bäckerei Wendt · Marktplatz 7 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nBon-Nr: 0815\nDatum: 21.11.2026 08:42\nKassenbon\n2x Roggenbrötchen  1,60\n1x Bauernbrot 750g  4,95\n2x Franzbrötchen  4,40\n1x Kaffee groß  1,90\nSumme EUR 12,85\nGegeben Bar 20,00\nRückgeld 7,15\nVielen Dank für Ihren Einkauf!\nMwSt 7 %: 0,84\nBrotzeit Bäckerei Wendt | Marktplatz 7 | 24103 Nordhafen\nUSt-IdNr. DE145678912",
+  "expect": {
+   "type": "receipt",
+   "correspondent": "Brotzeit Bäckerei Wendt",
+   "date": "2026-11-21",
+   "amount": 1285,
+   "currency": "EUR"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Arztrechnung_Roth.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Praxis Dr. med. Anna Roth\nLindenweg 2\n24105 Nordhafen\nPraxis Dr. med. Anna Roth · Lindenweg 2 · 24105 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: PR-2026-1184\nDatum: 18.11.2026\nPatient: Lena Fischer\nPrivatrechnung nach GOÄ\nSehr geehrte Frau Fischer,\nfür die ärztliche Behandlung (Diagnose: J06.9) berechne ich Ihnen:\nBeratung, Ziff. 1  1  10,72\nUntersuchung, Ziff. 5  1  10,72\nLaborbefund  1  64,99\nRechnungsbetrag 86,43 €\nZahlbar innerhalb von 30 Tagen ohne Abzug auf IBAN DE37 2105 0170 0099 8877 66.\nMit freundlichen Grüßen\nDr. med. Anna Roth\nPraxis Dr. med. Anna Roth | Lindenweg 2 | 24105 Nordhafen\nIBAN DE37 2105 0170 0099 8877 66 | praxis@dr-roth-nordhafen.de",
+  "expect": {
+   "type": "medical",
+   "correspondent": "Praxis Dr. med. Anna Roth",
+   "date": "2026-11-18",
+   "amount": 8643,
+   "currency": "EUR",
+   "due": "2026-12-18",
+   "dueKind": "payment"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Kontoauszug_2026_11.pdf",
+  "kind": "scan",
+  "lang": "de",
+  "text": "Kontor Bank AG\nBörsenplatz 1\n20095 Hamburg\nwww.kontorbank.example\nKontor Bank AG · Börsenplatz 1 · 20095 Hamburg\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nKonto: DE29 1001 0010 0987 6543 21\nDatum: 01.11.2026\nKontoauszug Nr. 11/2026\nAlter Saldo per 30.09.2026: 2.418,22 EUR\n02.10. Lastschrift Stadtwerke Nordhafen  -58,90\n05.10. Gehalt Nordlicht Software  3.112,40\n14.10. Kartenzahlung Bäckerei  -12,85\n20.10. Dauerauftrag Miete  -950,00\nNeuer Saldo per 31.10.2026 4.508,87 EUR\nBitte prüfen Sie Ihren Kontoauszug.\nKontor Bank AG | Börsenplatz 1 | 20095 Hamburg\nUSt-IdNr. DE812345678",
+  "expect": {
+   "type": "bank",
+   "correspondent": "Kontor Bank AG",
+   "date": "2026-11-01"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Gehaltsabrechnung_10_2026.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Nordlicht Software GmbH\nSpeicherstadt 21\n20457 Hamburg\nNordlicht Software GmbH · Speicherstadt 21 · 20457 Hamburg\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nPersonalnummer: 00421\nDatum: 30.10.2026\nGehaltsabrechnung Oktober 2026\nAbrechnungszeitraum 01.10.2026 - 31.10.2026\nBruttolohn  4.850,00\nLohnsteuer  -712,33\nSozialversicherung  -1.025,27\nAuszahlungsbetrag 3.112,40 EUR\nÜberweisung auf IBAN DE29 1001 0010 0987 6543 21\nNordlicht Software GmbH | Speicherstadt 21 | 20457 Hamburg\nUSt-IdNr. DE276543219 | personal@nordlicht-software.de",
+  "expect": {
+   "type": "payslip",
+   "correspondent": "Nordlicht Software GmbH",
+   "date": "2026-10-30",
+   "amount": 311240,
+   "currency": "EUR"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Vertrag_Mobilfunk.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "FunkNetz Mobil GmbH\nAntennenring 5\n40210 Düsseldorf\nwww.funknetz-mobil.de\nFunkNetz Mobil GmbH · Antennenring 5 · 40210 Düsseldorf\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nVertragsnummer: FN-7781-2025\nDatum: 10.03.2025\nIhr Mobilfunkvertrag\nSehr geehrte Frau Fischer,\nvielen Dank für Ihren Auftrag. Vertragsbeginn: 15.03.2025, Mindestlaufzeit 24 Monate.\nTarif FunkNetz Flex 20 GB, monatlicher Grundpreis 19,99 EUR.\nVertragsende: 14.03.2027. Kündigungsfrist: 1 Monat zum Ende der Laufzeit.\nMit freundlichen Grüßen\nFunkNetz Mobil GmbH\nFunkNetz Mobil GmbH | Antennenring 5 | 40210 Düsseldorf\nUSt-IdNr. DE264837591",
+  "expect": {
+   "type": "contract",
+   "correspondent": "FunkNetz Mobil GmbH",
+   "date": "2025-03-10",
+   "due": "2027-02-14",
+   "dueKind": "cancellation"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "polizza_auto_2026.pdf",
+  "kind": "pdf",
+  "lang": "it",
+  "text": "Assicurazioni Fortezza S.p.A.\nCorso Vittorio Emanuele 55\n10121 Torino (TO)\nwww.fortezza-assicurazioni.it\nAssicurazioni Fortezza S.p.A. · Corso Vittorio Emanuele 55 · 10121 Torino (TO)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero polizza: RCA-449102\nData emissione: 02/03/2026\nContraente: Giulia Ricci\nPolizza di assicurazione RC Auto\nGentile Sig.ra Ricci,\nLe confermiamo la copertura assicurativa per il veicolo targato AB123CD.\nPremio annuo: 612,00 EUR (franchigia 250,00 EUR).\nLa polizza scade il 15/03/2027. Disdetta entro il 15/02/2027 tramite PEC.\nCordiali saluti\nAssicurazioni Fortezza S.p.A.\nAssicurazioni Fortezza S.p.A. | Corso Vittorio Emanuele 55 | 10121 Torino (TO)\nP.IVA IT09876543217",
+  "expect": {
+   "type": "insurance",
+   "correspondent": "Assicurazioni Fortezza S.p.A.",
+   "date": "2026-03-02",
+   "amount": 61200,
+   "currency": "EUR",
+   "due": "2027-02-15",
+   "dueKind": "cancellation"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "garanzia_occhiali.pdf",
+  "kind": "pdf",
+  "lang": "it",
+  "text": "Ottica Belvedere S.r.l.\nPiazza Garibaldi 4\n40121 Bologna (BO)\nOttica Belvedere S.r.l. · Piazza Garibaldi 4 · 40121 Bologna (BO)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nDocumento n: GA-2026-0331\nData: 20/05/2026\nCertificato di garanzia\nProdotto: occhiali da vista, montatura titanio, numero di serie TX-99812.\nImporto pagato: 349,00 €\nGaranzia valida fino al 20/05/2028 per difetti di fabbricazione.\nOttica Belvedere S.r.l.\nOttica Belvedere S.r.l. | Piazza Garibaldi 4 | 40121 Bologna (BO)\nP.IVA IT02468135799 | info@otticabelvedere.it",
+  "expect": {
+   "type": "warranty",
+   "correspondent": "Ottica Belvedere S.r.l.",
+   "date": "2026-05-20",
+   "amount": 34900,
+   "currency": "EUR",
+   "due": "2028-05-20",
+   "dueKind": "warranty"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "referto_analisi.pdf",
+  "kind": "scan",
+  "lang": "it",
+  "text": "Studio Medico Ferri\nViale Mazzini 9\n50132 Firenze (FI)\nStudio Medico Ferri · Viale Mazzini 9 · 50132 Firenze (FI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nPaziente: Giulia Ricci\nData: 07/10/2026\nReferto esami di laboratorio\nGentile paziente,\nsi trasmette il referto degli esami del sangue. Emocromo nei limiti. Colesterolo totale 182 mg/dl.\nDiagnosi: nessuna alterazione significativa.\nIl medico\nDott. Marco Ferri\nStudio Medico Ferri | Viale Mazzini 9 | 50132 Firenze (FI)",
+  "expect": {
+   "type": "medical",
+   "correspondent": "Studio Medico Ferri",
+   "date": "2026-10-07"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "comunicazione_F24.pdf",
+  "kind": "pdf",
+  "lang": "it",
+  "text": "Agenzia delle Entrate\nDirezione Provinciale\n00144 Roma (RM)\nAgenzia delle Entrate · Direzione Provinciale · 00144 Roma (RM)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nProtocollo: 2026-RM-77120\nData: 16/11/2026\nComunicazione di irregolarità - modello F24\nGentile contribuente,\ndal controllo della dichiarazione dei redditi risulta un importo IRPEF da versare.\nCodice tributo 4001, anno 2025.\nImporto totale 230,00 €\nDa pagare entro il 16/12/2026 con modello F24.\nIl Direttore Provinciale\nAgenzia delle Entrate | Direzione Provinciale | 00144 Roma (RM)",
+  "expect": {
+   "type": "tax",
+   "correspondent": "Agenzia delle Entrate",
+   "date": "2026-11-16",
+   "amount": 23000,
+   "currency": "EUR",
+   "due": "2026-12-16",
+   "dueKind": "payment"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "IMG_20261114_2051.png",
+  "kind": "photo",
+  "lang": "it",
+  "text": "Ristorante Da Lucia\nVia del Porto 3\n16128 Genova (GE)\nRistorante Da Lucia · Via del Porto 3 · 16128 Genova (GE)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\ndi vendita o prestazione\nData: 14/11/2026 20:51\nDOCUMENTO COMMERCIALE\nTrofie al pesto  14,00\nFritto misto  18,50\nAcqua minerale  3,00\nVino della casa 0,5l  9,00\nCoperto x2  4,00\nTOTALE COMPLESSIVO 48,50\ndi cui IVA 4,41\nPagamento elettronico 48,50\nGrazie e arrivederci\nRistorante Da Lucia | Via del Porto 3 | 16128 Genova (GE)\nP.IVA IT01357924685",
+  "expect": {
+   "type": "receipt",
+   "correspondent": "Ristorante Da Lucia",
+   "date": "2026-11-14",
+   "amount": 4850,
+   "currency": "EUR"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
+  "file": "warranty_kestrel.pdf",
+  "kind": "pdf",
+  "lang": "en",
+  "text": "Kestrel Electronics Ltd\nUnit 7, Riverside Park\nLeeds LS1 4AP\nwww.kestrel-electronics.co.uk\nKestrel Electronics Ltd · Unit 7, Riverside Park · Leeds LS1 4AP\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nSerial number: KX-4K-77120\nDate of purchase: 20 May 2026\nWarranty certificate\nThank you for buying the Kestrel KX-4K monitor.\nPrice paid: £ 299.00\nWarranty valid until 20 May 2028. Keep this certificate together with your receipt.\nKestrel Electronics Ltd\nKestrel Electronics Ltd | Unit 7, Riverside Park | Leeds LS1 4AP\nVAT No. GB987654321",
+  "expect": {
+   "type": "warranty",
+   "correspondent": "Kestrel Electronics Ltd",
+   "date": "2026-05-20",
+   "amount": 29900,
+   "currency": "GBP",
+   "due": "2028-05-20",
+   "dueKind": "warranty"
+  },
+  "ownIban": "GB15MIDL40051512345678"
+ },
+ {
+  "file": "letter_harbor_pine.pdf",
+  "kind": "pdf",
+  "lang": "en",
+  "text": "Harbor & Pine Property Management\n88 Elm Street\nBristol BS2 8QD\nHarbor & Pine Property Management · 88 Elm Street · Bristol BS2 8QD\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nDate: 24 November 2026\nSubject: Annual building inspection\nDear Sam Taylor,\nwe would like to inform you that the annual inspection of the heating system will take place in your building next month.\nPlease make sure the radiators in your flat are accessible. No action is required otherwise.\nYours sincerely\nHarbor & Pine Property Management\nHarbor & Pine Property Management | 88 Elm Street | Bristol BS2 8QD\noffice@harborpine.co.uk",
+  "expect": {
+   "type": "letter",
+   "correspondent": "Harbor & Pine Property Management",
+   "date": "2026-11-24"
+  },
+  "ownIban": "GB15MIDL40051512345678"
+ },
+ {
+  "file": "cloudnest_invoice_nov.pdf",
+  "kind": "pdf",
+  "lang": "en",
+  "text": "Cloudnest Hosting Inc.\n500 Market St\nSan Francisco, CA 94105\nwww.cloudnest-hosting.com\nCloudnest Hosting Inc. · 500 Market St · San Francisco, CA 94105\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: CN-88412\nInvoice date: November 2, 2026\nInvoice\nHosting plan Starter, November 2026.\nStarter plan  1  24.00\nTotal $ 24.00\nPaid by credit card. Thank you for your business.\nCloudnest Hosting Inc. | 500 Market St | San Francisco, CA 94105\nbilling@cloudnest-hosting.com",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Cloudnest Hosting Inc.",
+   "date": "2026-11-02",
+   "amount": 2400,
+   "currency": "USD"
+  },
+  "ownIban": "GB15MIDL40051512345678"
+ }
+]

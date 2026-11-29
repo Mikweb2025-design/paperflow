@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Paperflow\Service;
+
+use OCA\Paperflow\Db\Store;
+use OCA\Paperflow\Domain\Dates;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Notification\IManager;
+
+/** Sends one notification per document and due date, "remind_days" before the date (also when the date is close already). */
+class Reminders {
+	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time) {
+	}
+
+	/** @return int notifications sent */
+	public function run(?string $today = null): int {
+		$today ??= date('Y-m-d', $this->time->getTime());
+		$sent = 0;
+		$days = [];
+		foreach ($this->store->dueForReminder($today, Dates::addDays($today, 90)) as $d) {
+			$uid = $d['uid'];
+			if (!isset($days[$uid])) {
+				$days[$uid] = $this->settings->allowed($uid) ? (int)$this->settings->get($uid, 'remind_days') : -1;
+			}
+			if ($days[$uid] < 0 || $d['reminded'] === $d['due'] || Dates::diffDays($today, $d['due']) > $days[$uid]) {
+				continue;
+			}
+			$n = $this->notifications->createNotification();
+			$n->setApp('paperflow')->setUser($uid)->setObject('doc', (string)$d['id']);
+			$this->notifications->markProcessed($n);
+			$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('due', [
+				'kind' => $d['dueKind'] ?? 'payment', 'due' => $d['due'], 'correspondent' => $d['correspondent'], 'type' => $d['type'],
+				'amount' => $d['amount'], 'currency' => $d['currency'], 'name' => $d['name'],
+			]);
+			$this->notifications->notify($n);
+			$this->store->updateDoc($uid, $d['id'], ['reminded' => $d['due']]);
+			$sent++;
+		}
+		return $sent;
+	}
+}

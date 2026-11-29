@@ -1,0 +1,325 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Paperflow\Db;
+
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
+
+/** All database access of the app. Every query is filtered by the user id: no cross-user reads. */
+class Store {
+	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
+		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error'];
+	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at'];
+
+	public function __construct(private IDBConnection $db) {
+	}
+
+	/** DB row -> API shape */
+	public static function doc(array $r): array {
+		$fields = json_decode((string)($r['fields'] ?? ''), true) ?: [];
+		return [
+			'id' => (int)$r['id'], 'fileId' => (int)$r['file_id'], 'name' => (string)$r['name'], 'path' => (string)$r['path'], 'original' => (string)$r['original'],
+			'mime' => (string)$r['mime'], 'size' => (int)$r['size'], 'status' => (string)$r['status'], 'type' => (string)$r['type'],
+			'correspondent' => $r['correspondent'] === null ? null : (string)$r['correspondent'], 'date' => $r['doc_date'] === null ? null : (string)$r['doc_date'],
+			'amount' => $r['amount'] === null ? null : (int)$r['amount'], 'currency' => $r['currency'] === null ? null : (string)$r['currency'],
+			'invoiceNo' => $r['invoice_no'] === null ? null : (string)$r['invoice_no'], 'iban' => $r['iban'] === null ? null : (string)$r['iban'],
+			'due' => $r['due_date'] === null ? null : (string)$r['due_date'], 'dueKind' => $r['due_kind'] === null ? null : (string)$r['due_kind'], 'paid' => (int)$r['paid'] === 1,
+			'tags' => json_decode((string)($r['tags'] ?? '[]'), true) ?: [], 'fields' => $fields, 'confidence' => round((int)$r['confidence'] / 1000, 3),
+			'engine' => (string)$r['engine'], 'pages' => (int)$r['pages'], 'created' => (int)$r['created'], 'updated' => (int)$r['updated'],
+			'filedAt' => $r['filed_at'] === null ? null : (int)$r['filed_at'], 'reminded' => $r['reminded'], 'calUri' => $r['cal_uri'], 'error' => $r['error'],
+			'learned' => json_decode((string)($r['learned'] ?? ''), true) ?: null,
+		];
+	}
+
+	/** API-ish values -> DB columns */
+	public static function row(array $d): array {
+		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri'];
+		$out = [];
+		foreach ($d as $k => $v) {
+			$col = $map[$k] ?? $k;
+			if (!in_array($col, self::COLS, true)) {
+				continue;
+			}
+			if (in_array($col, ['tags', 'fields', 'learned'], true) && is_array($v)) {
+				$v = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			}
+			if ($col === 'confidence' && is_float($v)) {
+				$v = (int)round($v * 1000);
+			}
+			if ($col === 'paid') {
+				$v = $v ? 1 : 0;
+			}
+			if (is_string($v) && in_array($col, ['name', 'original', 'correspondent', 'error'], true)) {
+				$v = mb_substr($v, 0, $col === 'correspondent' ? 190 : 255);
+			}
+			$out[$col] = $v;
+		}
+		return $out;
+	}
+
+	private function bind(IQueryBuilder $q, string $col, mixed $v): mixed {
+		if ($v === null) {
+			return $q->createNamedParameter(null, IQueryBuilder::PARAM_NULL);
+		}
+		return $q->createNamedParameter($v, in_array($col, self::INTS, true) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR);
+	}
+
+	public function insertDoc(string $uid, array $d): int {
+		$q = $this->db->getQueryBuilder();
+		$q->insert('pf_docs')->setValue('uid', $q->createNamedParameter($uid));
+		foreach (self::row($d) as $c => $v) {
+			$q->setValue($c, $this->bind($q, $c, $v));
+		}
+		$q->executeStatement();
+		return $q->getLastInsertId();
+	}
+
+	public function updateDoc(string $uid, int $id, array $d): void {
+		$row = self::row($d);
+		if ($row === []) {
+			return;
+		}
+		$q = $this->db->getQueryBuilder();
+		$q->update('pf_docs');
+		foreach ($row as $c => $v) {
+			$q->set($c, $this->bind($q, $c, $v));
+		}
+		$q->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+			->executeStatement();
+	}
+
+	public function getDoc(string $uid, int $id): ?array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_docs')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? null : self::doc($r);
+	}
+
+	public function byFileId(string $uid, int $fileId): ?array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_docs')->where($q->expr()->eq('file_id', $q->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? null : self::doc($r);
+	}
+
+	/** documents of any user for a file id (file events do not always know the owner) @return list<array> */
+	public function allByFileId(int $fileId): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('id', 'uid', 'file_id', 'path', 'name')->from('pf_docs')->where($q->expr()->eq('file_id', $q->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)));
+		return $q->executeQuery()->fetchAll();
+	}
+
+	public function deleteDoc(string $uid, int $id): void {
+		foreach (['pf_docs' => 'id', 'pf_text' => 'doc_id', 'pf_log' => 'doc_id'] as $t => $col) {
+			$q = $this->db->getQueryBuilder();
+			$q->delete($t)->where($q->expr()->eq($col, $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+				->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+		}
+	}
+
+	/**
+	 * @param array{status?:string|list<string>,type?:string,correspondent?:string,year?:string,min?:int,max?:int,q?:string,ids?:list<int>,tag?:string,dueFrom?:string,dueTo?:string} $f
+	 * @return list<array>
+	 */
+	public function docs(string $uid, array $f = [], int $limit = 1000): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('d.*')->from('pf_docs', 'd')->where($q->expr()->eq('d.uid', $q->createNamedParameter($uid)));
+		if (isset($f['status'])) {
+			$st = (array)$f['status'];
+			$q->andWhere($q->expr()->in('d.status', $q->createNamedParameter($st, IQueryBuilder::PARAM_STR_ARRAY)));
+		}
+		if (!empty($f['type'])) {
+			$q->andWhere($q->expr()->eq('d.type', $q->createNamedParameter($f['type'])));
+		}
+		if (!empty($f['correspondent'])) {
+			$q->andWhere($q->expr()->eq('d.correspondent', $q->createNamedParameter($f['correspondent'])));
+		}
+		if (!empty($f['year'])) {
+			$q->andWhere($q->expr()->like('d.doc_date', $q->createNamedParameter($this->db->escapeLikeParameter((string)$f['year']) . '%')));
+		}
+		if (isset($f['min'])) {
+			$q->andWhere($q->expr()->gte('d.amount', $q->createNamedParameter((int)$f['min'], IQueryBuilder::PARAM_INT)));
+		}
+		if (isset($f['max'])) {
+			$q->andWhere($q->expr()->lte('d.amount', $q->createNamedParameter((int)$f['max'], IQueryBuilder::PARAM_INT)));
+		}
+		if (!empty($f['dueFrom'])) {
+			$q->andWhere($q->expr()->gte('d.due_date', $q->createNamedParameter($f['dueFrom'])));
+		}
+		if (!empty($f['dueTo'])) {
+			$q->andWhere($q->expr()->lte('d.due_date', $q->createNamedParameter($f['dueTo'])));
+		}
+		if (!empty($f['tag'])) {
+			$q->andWhere($q->expr()->like('d.tags', $q->createNamedParameter('%' . $this->db->escapeLikeParameter(json_encode((string)$f['tag'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '%')));
+		}
+		if (isset($f['ids'])) {
+			$q->andWhere($q->expr()->in('d.id', $q->createNamedParameter(array_map('intval', $f['ids']) ?: [0], IQueryBuilder::PARAM_INT_ARRAY)));
+		}
+		if (!empty($f['q'])) {
+			$term = '%' . $this->db->escapeLikeParameter(trim((string)$f['q'])) . '%';
+			$q->leftJoin('d', 'pf_text', 't', $q->expr()->eq('t.doc_id', 'd.id'));
+			$q->andWhere($q->expr()->orX(
+				$q->expr()->iLike('t.content', $q->createNamedParameter($term)),
+				$q->expr()->iLike('d.name', $q->createNamedParameter($term)),
+				$q->expr()->iLike('d.correspondent', $q->createNamedParameter($term)),
+				$q->expr()->iLike('d.invoice_no', $q->createNamedParameter($term)),
+				$q->expr()->iLike('d.tags', $q->createNamedParameter($term)),
+			));
+		}
+		$q->orderBy('d.doc_date', 'DESC')->addOrderBy('d.id', 'DESC')->setMaxResults($limit);
+		return array_map([self::class, 'doc'], $q->executeQuery()->fetchAll());
+	}
+
+	public function setText(string $uid, int $docId, string $text): void {
+		$q = $this->db->getQueryBuilder();
+		$q->delete('pf_text')->where($q->expr()->eq('doc_id', $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT)))->executeStatement();
+		$q = $this->db->getQueryBuilder();
+		$q->insert('pf_text')->values(['doc_id' => $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT), 'uid' => $q->createNamedParameter($uid), 'content' => $q->createNamedParameter($text)])->executeStatement();
+	}
+
+	public function getText(string $uid, int $docId): string {
+		$q = $this->db->getQueryBuilder();
+		$q->select('content')->from('pf_text')->where($q->expr()->eq('doc_id', $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? '' : (string)$r['content'];
+	}
+
+	/** search snippets for the unified search: matching documents with the text around the hit @return list<array> */
+	public function search(string $uid, string $term, int $limit, int $offset): array {
+		$docs = $this->docs($uid, ['q' => $term, 'status' => ['filed', 'review']], $limit + $offset);
+		return array_slice($docs, $offset, $limit);
+	}
+
+	// ---- undo log ----------------------------------------------------------------------------------------------
+
+	public function addLog(string $uid, int $docId, string $kind, array $entries, int $now): int {
+		$q = $this->db->getQueryBuilder();
+		$q->insert('pf_log')->values([
+			'uid' => $q->createNamedParameter($uid), 'doc_id' => $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT), 'kind' => $q->createNamedParameter($kind),
+			'entries' => $q->createNamedParameter(json_encode($entries, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'created' => $q->createNamedParameter($now, IQueryBuilder::PARAM_INT),
+		])->executeStatement();
+		return $q->getLastInsertId();
+	}
+
+	private static function log(array $r): array {
+		return ['id' => (int)$r['id'], 'docId' => (int)$r['doc_id'], 'kind' => (string)$r['kind'], 'entries' => json_decode((string)$r['entries'], true) ?: [],
+			'created' => (int)$r['created'], 'undone' => $r['undone'] === null ? null : (int)$r['undone']];
+	}
+
+	public function getLog(string $uid, int $id): ?array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_log')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? null : self::log($r);
+	}
+
+	/** @return list<array> newest first */
+	public function logs(string $uid, ?int $docId = null, int $limit = 50): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_log')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		if ($docId !== null) {
+			$q->andWhere($q->expr()->eq('doc_id', $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT)));
+		}
+		$q->orderBy('id', 'DESC')->setMaxResults($limit);
+		return array_map([self::class, 'log'], $q->executeQuery()->fetchAll());
+	}
+
+	public function markUndone(string $uid, int $id, int $now): void {
+		$q = $this->db->getQueryBuilder();
+		$q->update('pf_log')->set('undone', $q->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+			->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+	}
+
+	// ---- rules -------------------------------------------------------------------------------------------------
+
+	/** @return list<array> in order */
+	public function rules(string $uid): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_rules')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->orderBy('position')->addOrderBy('id');
+		$out = [];
+		foreach ($q->executeQuery()->fetchAll() as $r) {
+			$d = json_decode((string)$r['data'], true) ?: [];
+			$d['id'] = (int)$r['id'];
+			$d['position'] = (int)$r['position'];
+			$out[] = $d;
+		}
+		return $out;
+	}
+
+	public function saveRule(string $uid, array $rule): int {
+		$data = json_encode(array_diff_key($rule, ['id' => 1, 'position' => 1]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		$pos = (int)($rule['position'] ?? 0);
+		if (!empty($rule['id'])) {
+			$q = $this->db->getQueryBuilder();
+			$q->update('pf_rules')->set('data', $q->createNamedParameter($data))->set('position', $q->createNamedParameter($pos, IQueryBuilder::PARAM_INT))
+				->where($q->expr()->eq('id', $q->createNamedParameter((int)$rule['id'], IQueryBuilder::PARAM_INT)))
+				->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+			return (int)$rule['id'];
+		}
+		$q = $this->db->getQueryBuilder();
+		$q->insert('pf_rules')->values(['uid' => $q->createNamedParameter($uid), 'position' => $q->createNamedParameter($pos, IQueryBuilder::PARAM_INT), 'data' => $q->createNamedParameter($data)])->executeStatement();
+		return $q->getLastInsertId();
+	}
+
+	public function deleteRule(string $uid, int $id): void {
+		$q = $this->db->getQueryBuilder();
+		$q->delete('pf_rules')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+	}
+
+	// ---- learned memory ----------------------------------------------------------------------------------------
+
+	public function memory(string $uid): ?array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('data')->from('pf_memory')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? null : (json_decode((string)$r['data'], true) ?: null);
+	}
+
+	public function saveMemory(string $uid, array $mem, int $now): void {
+		$data = json_encode($mem, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		$q = $this->db->getQueryBuilder();
+		$n = $q->update('pf_memory')->set('data', $q->createNamedParameter($data))->set('updated', $q->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+			->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+		if ($n === 0) {
+			$q = $this->db->getQueryBuilder();
+			$q->insert('pf_memory')->values(['uid' => $q->createNamedParameter($uid), 'data' => $q->createNamedParameter($data), 'updated' => $q->createNamedParameter($now, IQueryBuilder::PARAM_INT)])->executeStatement();
+		}
+	}
+
+	/** removes everything of a user (account deleted) */
+	public function purgeUser(string $uid): void {
+		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory'] as $t) {
+			$q = $this->db->getQueryBuilder();
+			$q->delete($t)->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+		}
+	}
+
+	/** documents with a due date between from and to that have not been reminded for that date, all users @return list<array> */
+	public function dueForReminder(string $from, string $to): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_docs')->where($q->expr()->gte('due_date', $q->createNamedParameter($from)))
+			->andWhere($q->expr()->lte('due_date', $q->createNamedParameter($to)))
+			->andWhere($q->expr()->eq('paid', $q->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->in('status', $q->createNamedParameter(['filed', 'review'], IQueryBuilder::PARAM_STR_ARRAY)))
+			->setMaxResults(2000);
+		$out = [];
+		foreach ($q->executeQuery()->fetchAll() as $r) {
+			$d = self::doc($r);
+			$d['uid'] = (string)$r['uid'];
+			$out[] = $d;
+		}
+		return $out;
+	}
+}

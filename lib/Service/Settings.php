@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Paperflow\Service;
+
+use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Domain\Pattern;
+use OCP\IAppConfig;
+use OCP\IConfig;
+use OCP\IGroupManager;
+use OCP\IUserManager;
+
+/** Per-user preferences (user values) and app-wide administrator values (app config). */
+class Settings {
+	public const ADMIN_DEFAULTS = [
+		'ocr' => '1',                 // use local OCR tools when installed
+		'searchable_pdf' => '1',      // replace scanned PDFs with the OCR'd version (a file version keeps the original)
+		'tp_ocr' => '0',              // Nextcloud TaskProcessing as OCR fallback
+		'ai_refine' => '0',           // TaskProcessing text generation to refine uncertain fields
+		'langs' => 'deu+ita+eng',
+		'max_mb' => '40',
+		'max_pages' => '20',
+		'groups' => '',               // comma separated; empty = everybody
+		'default_name' => Pattern::DEFAULT_NAME,
+		'default_folder' => Pattern::DEFAULT_FOLDER,
+		'default_inbox' => 'Paperflow/Inbox',
+		'default_threshold' => '65',
+		'path_pdftotext' => '', 'path_pdftoppm' => '', 'path_ocrmypdf' => '', 'path_tesseract' => '',
+	];
+
+	public const USER_DEFAULTS = [
+		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
+		'notify_review' => '1', 'onboarded' => '0', 'lang' => '',
+	];
+
+	public function __construct(
+		private IConfig $config,
+		private IAppConfig $appConfig,
+		private IGroupManager $groups,
+		private IUserManager $users,
+	) {
+	}
+
+	public function admin(string $key): string {
+		return $this->appConfig->getValueString(Application::APP_ID, $key, self::ADMIN_DEFAULTS[$key] ?? '');
+	}
+
+	public function adminBool(string $key): bool {
+		return $this->admin($key) === '1';
+	}
+
+	public function adminAll(): array {
+		$out = [];
+		foreach (array_keys(self::ADMIN_DEFAULTS) as $k) {
+			$out[$k] = $this->admin($k);
+		}
+		return $out;
+	}
+
+	/** @return list<string> invalid keys */
+	public function saveAdmin(array $in): array {
+		$bad = [];
+		foreach ($in as $k => $v) {
+			if (!array_key_exists($k, self::ADMIN_DEFAULTS)) {
+				continue;
+			}
+			$v = trim((string)$v);
+			$ok = match (true) {
+				in_array($k, ['ocr', 'searchable_pdf', 'tp_ocr', 'ai_refine'], true) => in_array($v, ['0', '1'], true),
+				$k === 'langs' => preg_match('/^[a-z]{3}(_[a-z]+)?(\+[a-z]{3}(_[a-z]+)?)*$/', $v) === 1,
+				in_array($k, ['max_mb', 'max_pages', 'default_threshold'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'max_mb' ? 500 : ($k === 'max_pages' ? 500 : 100)),
+				str_starts_with($k, 'path_') => $v === '' || (str_starts_with($v, '/') && preg_match('/^[\w\/.\-]+$/', $v) === 1),
+				$k === 'groups' => mb_strlen($v) < 1000,
+				default => mb_strlen($v) > 0 && mb_strlen($v) < 300 && Pattern::unknown($v) === [],
+			};
+			if (!$ok) {
+				$bad[] = $k;
+				continue;
+			}
+			$this->appConfig->setValueString(Application::APP_ID, $k, $v);
+		}
+		return $bad;
+	}
+
+	public function get(string $uid, string $key): string {
+		return (string)$this->config->getUserValue($uid, Application::APP_ID, $key, self::USER_DEFAULTS[$key] ?? '');
+	}
+
+	public function set(string $uid, string $key, string $value): void {
+		$this->config->setUserValue($uid, Application::APP_ID, $key, $value);
+	}
+
+	public function activate(string $uid): void {
+		if ($this->config->getUserValue($uid, Application::APP_ID, 'active', '') !== '1') {
+			$this->config->setUserValue($uid, Application::APP_ID, 'active', '1');
+		}
+	}
+
+	/** @return list<string> */
+	public function activeUsers(): array {
+		$all = array_map('strval', $this->config->getUsersForUserValue(Application::APP_ID, 'active', '1'));
+		return array_values(array_filter($all, fn ($u) => $this->allowed($u)));
+	}
+
+	public function allowed(string $uid): bool {
+		$user = $this->users->get($uid);
+		if ($user === null || !$user->isEnabled()) {
+			return false;
+		}
+		$groups = array_filter(array_map('trim', explode(',', $this->admin('groups'))));
+		if ($groups === []) {
+			return true;
+		}
+		foreach ($groups as $g) {
+			if ($this->groups->isInGroup($uid, $g)) {
+				return true;
+			}
+		}
+		return $this->groups->isAdmin($uid);
+	}
+
+	public function lang(string $uid): string {
+		$own = $this->get($uid, 'lang');
+		if (in_array($own, ['en', 'de', 'it'], true)) {
+			return $own;
+		}
+		$core = strtolower(substr((string)$this->config->getUserValue($uid, 'core', 'lang', (string)$this->config->getSystemValue('default_language', 'en')), 0, 2));
+		return in_array($core, ['de', 'it'], true) ? $core : 'en';
+	}
+
+	public static function cleanPath(string $p): string {
+		$parts = array_filter(array_map([Pattern::class, 'segment'], explode('/', $p)), fn ($s) => $s !== '' && $s !== '..' && $s !== '.');
+		return implode('/', $parts);
+	}
+
+	public function inbox(string $uid): string {
+		$p = self::cleanPath($this->get($uid, 'inbox'));
+		return $p !== '' ? $p : (self::cleanPath($this->admin('default_inbox')) ?: 'Paperflow/Inbox');
+	}
+
+	public function namePattern(string $uid): string {
+		return $this->get($uid, 'name_pattern') ?: $this->admin('default_name');
+	}
+
+	public function folderPattern(string $uid): string {
+		return $this->get($uid, 'folder_pattern') ?: $this->admin('default_folder');
+	}
+
+	public function threshold(string $uid): float {
+		$t = $this->get($uid, 'threshold');
+		$v = $t !== '' && ctype_digit($t) ? (int)$t : (int)$this->admin('default_threshold');
+		return max(0, min(100, $v)) / 100;
+	}
+
+	public function forUser(string $uid): array {
+		return [
+			'inbox' => $this->inbox($uid),
+			'namePattern' => $this->namePattern($uid),
+			'folderPattern' => $this->folderPattern($uid),
+			'threshold' => (int)round($this->threshold($uid) * 100),
+			'autofile' => $this->get($uid, 'autofile') === '1',
+			'remindDays' => (int)$this->get($uid, 'remind_days'),
+			'calendar' => $this->get($uid, 'calendar') === '1',
+			'typeTag' => $this->get($uid, 'type_tag') === '1',
+			'notifyReview' => $this->get($uid, 'notify_review') === '1',
+			'onboarded' => $this->get($uid, 'onboarded') === '1',
+			'lang' => $this->lang($uid),
+		];
+	}
+
+	/** @return list<string> invalid fields */
+	public function saveUser(string $uid, array $in): array {
+		$bad = [];
+		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
+			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'onboarded' => 'onboarded'];
+		foreach ($map as $k => $key) {
+			if (!array_key_exists($k, $in)) {
+				continue;
+			}
+			$v = $in[$k];
+			if (is_bool($v)) {
+				$this->set($uid, $key, $v ? '1' : '0');
+				continue;
+			}
+			$v = trim((string)$v);
+			switch ($k) {
+				case 'inbox':
+					$v = self::cleanPath($v);
+					$v === '' ? $bad[] = $k : $this->set($uid, $key, $v);
+					break;
+				case 'namePattern':
+				case 'folderPattern':
+					(mb_strlen($v) > 200 || Pattern::unknown($v) !== []) ? $bad[] = $k : $this->set($uid, $key, $v);
+					break;
+				case 'threshold':
+				case 'remindDays':
+					(!ctype_digit($v) || (int)$v > ($k === 'threshold' ? 100 : 90)) ? $bad[] = $k : $this->set($uid, $key, (string)(int)$v);
+					break;
+				default:
+					$this->set($uid, $key, in_array($v, ['1', 'true'], true) ? '1' : '0');
+			}
+		}
+		return $bad;
+	}
+}

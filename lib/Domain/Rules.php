@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Paperflow\Domain;
+
+/**
+ * User rules: "if correspondent is X (and/or text contains Y …) then tag Z, folder F, type T, file directly / always review".
+ * Rules run in order; later scalar actions override earlier ones, tags add up.
+ */
+final class Rules {
+	public const FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title'];
+	public const OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'];
+	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review'];
+
+	/** cleans user input; returns null when nothing usable is left */
+	public static function sanitize(array $r): ?array {
+		$conds = [];
+		foreach (($r['conditions'] ?? []) as $c) {
+			$f = (string)($c['field'] ?? '');
+			$op = (string)($c['op'] ?? '');
+			$v = trim((string)($c['value'] ?? ''));
+			if (in_array($f, self::FIELDS, true) && in_array($op, self::OPS, true) && $v !== '') {
+				$conds[] = ['field' => $f, 'op' => $op, 'value' => mb_substr($v, 0, 200)];
+			}
+		}
+		$acts = [];
+		foreach (($r['actions'] ?? []) as $a) {
+			$k = (string)($a['action'] ?? '');
+			$v = trim((string)($a['value'] ?? ''));
+			if (!in_array($k, self::ACTIONS, true)) {
+				continue;
+			}
+			if ($k === 'type' && !DocTypes::valid($v)) {
+				continue;
+			}
+			if (in_array($k, ['tag', 'correspondent', 'folder', 'name'], true) && $v === '') {
+				continue;
+			}
+			if ($k === 'folder') {
+				$v = implode('/', array_filter(array_map([Pattern::class, 'segment'], explode('/', $v)), fn ($s) => $s !== '' && $s !== '..'));
+			}
+			$acts[] = ['action' => $k, 'value' => mb_substr($v, 0, 200)];
+		}
+		if ($conds === [] || $acts === []) {
+			return null;
+		}
+		return [
+			'id' => isset($r['id']) ? (int)$r['id'] : null,
+			'name' => mb_substr(trim((string)($r['name'] ?? '')), 0, 80),
+			'enabled' => ($r['enabled'] ?? true) !== false,
+			'match' => ($r['match'] ?? 'all') === 'any' ? 'any' : 'all',
+			'conditions' => $conds,
+			'actions' => $acts,
+		];
+	}
+
+	private static function value(array $doc, string $field): string {
+		return match ($field) {
+			'amount' => isset($doc['amount']) && $doc['amount'] !== null ? (string)((int)$doc['amount'] / 100) : '',
+			'filename' => (string)($doc['original'] ?? ''),
+			'text' => (string)($doc['text'] ?? ''),
+			default => (string)($doc[$field] ?? ''),
+		};
+	}
+
+	public static function test(array $cond, array $doc): bool {
+		$raw = self::value($doc, $cond['field']);
+		$a = Text::fold($raw);
+		$b = Text::fold((string)$cond['value']);
+		if ($cond['field'] === 'iban') {
+			$a = str_replace(' ', '', $a);
+			$b = str_replace(' ', '', $b);
+		}
+		return match ($cond['op']) {
+			'is' => $a === $b || ($cond['field'] === 'correspondent' && $a !== '' && Text::nameKey($raw) === Text::nameKey((string)$cond['value'])),
+			'is_not' => $a !== $b,
+			'contains' => $b !== '' && str_contains($a, $b),
+			'not_contains' => !str_contains($a, $b),
+			'starts' => $b !== '' && str_starts_with($a, $b),
+			'gt' => $raw !== '' && is_numeric(str_replace(',', '.', (string)$cond['value'])) && (float)$raw > (float)str_replace(',', '.', (string)$cond['value']),
+			'lt' => $raw !== '' && is_numeric(str_replace(',', '.', (string)$cond['value'])) && (float)$raw < (float)str_replace(',', '.', (string)$cond['value']),
+			default => false,
+		};
+	}
+
+	public static function matches(array $rule, array $doc): bool {
+		if (($rule['enabled'] ?? true) === false || ($rule['conditions'] ?? []) === []) {
+			return false;
+		}
+		$any = ($rule['match'] ?? 'all') === 'any';
+		foreach ($rule['conditions'] as $c) {
+			$ok = self::test($c, $doc);
+			if ($any && $ok) {
+				return true;
+			}
+			if (!$any && !$ok) {
+				return false;
+			}
+		}
+		return !$any;
+	}
+
+	/**
+	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,autofile:?bool,matched:list<int|string>}
+	 */
+	public static function apply(array $rules, array $doc): array {
+		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'autofile' => null, 'matched' => []];
+		foreach ($rules as $i => $r) {
+			// a rule that sets the correspondent can make a later rule on that correspondent match
+			$view = $doc;
+			if ($out['correspondent'] !== null) {
+				$view['correspondent'] = $out['correspondent'];
+			}
+			if ($out['type'] !== null) {
+				$view['type'] = $out['type'];
+			}
+			if (!self::matches($r, $view)) {
+				continue;
+			}
+			$out['matched'][] = $r['id'] ?? $i;
+			foreach ($r['actions'] as $a) {
+				switch ($a['action']) {
+					case 'tag':
+						if (!in_array($a['value'], $out['tags'], true)) {
+							$out['tags'][] = $a['value'];
+						}
+						break;
+					case 'autofile':
+						$out['autofile'] = true;
+						break;
+					case 'review':
+						$out['autofile'] = false;
+						break;
+					default:
+						$out[$a['action']] = $a['value'];
+				}
+			}
+		}
+		return $out;
+	}
+}

@@ -1,0 +1,306 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\Paperflow\Controller;
+
+use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Db\Store;
+use OCA\Paperflow\Domain\DocTypes;
+use OCA\Paperflow\Domain\Pattern;
+use OCA\Paperflow\Domain\Rules;
+use OCA\Paperflow\Domain\Stats;
+use OCA\Paperflow\Service\Processor;
+use OCA\Paperflow\Service\Settings;
+use OCA\Paperflow\Service\ToolBox;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\DataDisplayResponse;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Files\NotFoundException;
+use OCP\IRequest;
+use OCP\IURLGenerator;
+use OCP\IUserSession;
+use Psr\Log\LoggerInterface;
+
+class ApiController extends Controller {
+	public function __construct(
+		IRequest $request,
+		private IUserSession $session,
+		private Processor $processor,
+		private Store $store,
+		private Settings $settings,
+		private ToolBox $tools,
+		private ITimeFactory $time,
+		private IURLGenerator $urls,
+		private LoggerInterface $logger,
+	) {
+		parent::__construct(Application::APP_ID, $request);
+	}
+
+	private function uid(): string {
+		return (string)$this->session->getUser()?->getUID();
+	}
+
+	/** runs $fn for an allowed user; maps errors to JSON */
+	private function guard(callable $fn): Response {
+		$uid = $this->uid();
+		if ($uid === '' || !$this->settings->allowed($uid)) {
+			return new JSONResponse(['error' => 'forbidden'], Http::STATUS_FORBIDDEN);
+		}
+		try {
+			$r = $fn($uid);
+			return $r instanceof Response ? $r : new JSONResponse($r);
+		} catch (NotFoundException) {
+			return new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
+		} catch (\InvalidArgumentException $e) {
+			return new JSONResponse(['error' => 'invalid', 'fields' => explode(',', $e->getMessage())], Http::STATUS_BAD_REQUEST);
+		} catch (\Throwable $e) {
+			$this->logger->error('Paperflow API: ' . $e->getMessage(), ['app' => 'paperflow', 'exception' => $e]);
+			return new JSONResponse(['error' => 'server'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	private function body(): array {
+		$p = $this->request->getParams();
+		unset($p['_route'], $p['id'], $p['logId']);
+		return $p;
+	}
+
+	private function today(): string {
+		return date('Y-m-d', $this->time->getTime());
+	}
+
+	#[NoAdminRequired]
+	public function inbox(): Response {
+		return $this->guard(function (string $uid) {
+			$this->settings->activate($uid);
+			$this->processor->ensureInbox($uid);
+			$all = $this->store->docs($uid, ['status' => ['filed', 'review', 'error', 'processing']], 3000);
+			$drawers = array_fill_keys(DocTypes::ALL, 0);
+			$review = [];
+			$recent = [];
+			$errors = [];
+			$since = $this->time->getTime() - 7 * 86400;
+			foreach ($all as $d) {
+				if ($d['status'] === 'filed') {
+					$drawers[$d['type']]++;
+					if (($d['filedAt'] ?? 0) >= $since) {
+						$recent[] = $d;
+					}
+				} elseif ($d['status'] === 'review') {
+					$review[] = $this->processor->present($d);
+				} elseif ($d['status'] === 'error') {
+					$errors[] = $this->processor->present($d);
+				}
+			}
+			usort($recent, fn ($a, $b) => $b['filedAt'] <=> $a['filedAt']);
+			return [
+				'uid' => $uid,
+				'pending' => $this->processor->pendingInfo($uid),
+				'review' => $review,
+				'errors' => $errors,
+				'recent' => array_map([$this->processor, 'present'], array_slice($recent, 0, 24)),
+				'drawers' => $drawers,
+				'total' => count($all),
+				'settings' => $this->settings->forUser($uid),
+				'level' => $this->tools->level(),
+				'today' => $this->today(),
+				'davRoot' => $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid),
+			];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function process(int $limit = 1): Response {
+		return $this->guard(function (string $uid) use ($limit) {
+			$r = $this->processor->processPending($uid, max(1, min(10, $limit)), true);
+			foreach ($r['docs'] as &$d) {
+				$d['snippet'] = mb_substr($this->store->getText($uid, $d['id']), 0, 1400);
+			}
+			return $r;
+		});
+	}
+
+	#[NoAdminRequired]
+	public function docs(string $q = '', string $type = '', string $correspondent = '', string $tag = '', string $year = '', string $min = '', string $max = '', string $status = ''): Response {
+		return $this->guard(function (string $uid) use ($q, $type, $correspondent, $tag, $year, $min, $max, $status) {
+			$f = ['status' => $status !== '' ? explode(',', $status) : ['filed', 'review']];
+			foreach (['q' => $q, 'type' => $type, 'correspondent' => $correspondent, 'tag' => $tag, 'year' => $year] as $k => $v) {
+				if ($v !== '') {
+					$f[$k] = $v;
+				}
+			}
+			if ($min !== '' && is_numeric($min)) {
+				$f['min'] = (int)$min;
+			}
+			if ($max !== '' && is_numeric($max)) {
+				$f['max'] = (int)$max;
+			}
+			$docs = $this->store->docs($uid, $f, 2000);
+			return ['docs' => array_map([$this->processor, 'present'], $docs), 'q' => $q];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function doc(int $id): Response {
+		return $this->guard(function (string $uid) use ($id) {
+			$d = $this->store->getDoc($uid, $id) ?? throw new NotFoundException();
+			$out = $this->processor->present($d);
+			$out['text'] = mb_substr($this->store->getText($uid, $id), 0, 20000);
+			$out['history'] = $this->store->logs($uid, $id, 30);
+			$out['fileUrl'] = $this->urls->linkToRoute('files.View.showFile', ['fileid' => $d['fileId']]);
+			$out['davUrl'] = $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid) . implode('/', array_map('rawurlencode', explode('/', $d['path'])));
+			return $out;
+		});
+	}
+
+	#[NoAdminRequired]
+	public function update(int $id): Response {
+		return $this->guard(fn (string $uid) => $this->processor->update($uid, $id, $this->body()));
+	}
+
+	#[NoAdminRequired]
+	public function accept(int $id): Response {
+		return $this->guard(fn (string $uid) => $this->processor->accept($uid, $id, $this->body()));
+	}
+
+	#[NoAdminRequired]
+	public function ignore(int $id): Response {
+		return $this->guard(fn (string $uid) => $this->processor->ignore($uid, $id));
+	}
+
+	#[NoAdminRequired]
+	public function reprocess(int $id): Response {
+		return $this->guard(fn (string $uid) => $this->processor->reprocess($uid, $id));
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function thumb(int $id): Response {
+		$uid = $this->uid();
+		if ($uid === '' || !$this->settings->allowed($uid)) {
+			return new Response(Http::STATUS_FORBIDDEN);
+		}
+		$jpeg = $this->processor->thumb($uid, $id);
+		if ($jpeg === null) {
+			return new Response(Http::STATUS_NOT_FOUND);
+		}
+		$r = new DataDisplayResponse($jpeg, Http::STATUS_OK, ['Content-Type' => 'image/jpeg']);
+		$r->cacheFor(86400, false, true);
+		return $r;
+	}
+
+	#[NoAdminRequired]
+	public function undo(int $logId): Response {
+		return $this->guard(fn (string $uid) => $this->processor->undo($uid, $logId));
+	}
+
+	#[NoAdminRequired]
+	public function history(): Response {
+		return $this->guard(function (string $uid) {
+			$logs = $this->store->logs($uid, null, 60);
+			$ids = array_values(array_unique(array_column($logs, 'docId')));
+			$docs = [];
+			foreach ($this->store->docs($uid, ['ids' => $ids, 'status' => ['filed', 'review', 'ignored', 'error', 'processing']], 200) as $d) {
+				$docs[$d['id']] = ['name' => $d['name'], 'type' => $d['type'], 'correspondent' => $d['correspondent']];
+			}
+			foreach ($logs as &$l) {
+				$l['doc'] = $docs[$l['docId']] ?? null;
+			}
+			return ['history' => $logs];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function overview(): Response {
+		return $this->guard(function (string $uid) {
+			$docs = $this->store->docs($uid, ['status' => ['filed', 'review']], 5000);
+			$s = Stats::overview($docs, $this->today());
+			$tags = [];
+			$corrs = [];
+			foreach ($docs as $d) {
+				foreach ($d['tags'] as $t) {
+					$tags[$t] = ($tags[$t] ?? 0) + 1;
+				}
+				if ($d['correspondent'] !== null) {
+					$corrs[$d['correspondent']] = ($corrs[$d['correspondent']] ?? 0) + 1;
+				}
+			}
+			arsort($tags);
+			arsort($corrs);
+			$s['tags'] = $tags;
+			$s['correspondents'] = $corrs;
+			return $s;
+		});
+	}
+
+	#[NoAdminRequired]
+	public function rules(): Response {
+		return $this->guard(fn (string $uid) => ['rules' => $this->store->rules($uid), 'fields' => Rules::FIELDS, 'ops' => Rules::OPS, 'actions' => Rules::ACTIONS, 'types' => DocTypes::ALL]);
+	}
+
+	#[NoAdminRequired]
+	public function saveRule(): Response {
+		return $this->guard(function (string $uid) {
+			$r = Rules::sanitize($this->body());
+			if ($r === null) {
+				throw new \InvalidArgumentException('rule');
+			}
+			$r['position'] = (int)($this->request->getParam('position', 0));
+			$id = $this->store->saveRule($uid, $r);
+			return ['id' => $id, 'rules' => $this->store->rules($uid)];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function deleteRule(int $id): Response {
+		return $this->guard(function (string $uid) use ($id) {
+			$this->store->deleteRule($uid, $id);
+			return ['rules' => $this->store->rules($uid)];
+		});
+	}
+
+	/** how many existing documents a rule would match (live preview in the editor) */
+	#[NoAdminRequired]
+	public function testRule(): Response {
+		return $this->guard(function (string $uid) {
+			$r = Rules::sanitize($this->body() + ['actions' => [['action' => 'review']]]);
+			if ($r === null) {
+				return ['count' => 0, 'sample' => []];
+			}
+			$hits = [];
+			foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 3000) as $d) {
+				$view = $d + ['text' => in_array('text', array_column($r['conditions'], 'field'), true) ? $this->store->getText($uid, $d['id']) : '', 'title' => $d['fields']['title'] ?? ''];
+				if (Rules::matches($r, $view)) {
+					$hits[] = $d['name'];
+				}
+			}
+			return ['count' => count($hits), 'sample' => array_slice($hits, 0, 5)];
+		});
+	}
+
+	#[NoAdminRequired]
+	public function settings(): Response {
+		return $this->guard(fn (string $uid) => $this->settings->forUser($uid) + ['placeholders' => Pattern::PLACEHOLDERS]);
+	}
+
+	#[NoAdminRequired]
+	public function saveSettings(): Response {
+		return $this->guard(function (string $uid) {
+			$bad = $this->settings->saveUser($uid, $this->body());
+			if ($bad !== []) {
+				throw new \InvalidArgumentException(implode(',', $bad));
+			}
+			$this->processor->ensureInbox($uid);
+			return $this->settings->forUser($uid);
+		});
+	}
+}

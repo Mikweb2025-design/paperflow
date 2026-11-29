@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+return [
+	'routes' => [
+		['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
+		['name' => 'api#inbox', 'url' => '/api/inbox', 'verb' => 'GET'],
+		['name' => 'api#process', 'url' => '/api/process', 'verb' => 'POST'],
+		['name' => 'api#docs', 'url' => '/api/docs', 'verb' => 'GET'],
+		['name' => 'api#doc', 'url' => '/api/doc/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#update', 'url' => '/api/doc/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#accept', 'url' => '/api/doc/{id}/accept', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#ignore', 'url' => '/api/doc/{id}/ignore', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#reprocess', 'url' => '/api/doc/{id}/reprocess', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#thumb', 'url' => '/api/doc/{id}/thumb', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#undo', 'url' => '/api/undo/{logId}', 'verb' => 'POST', 'requirements' => ['logId' => '\d+']],
+		['name' => 'api#history', 'url' => '/api/history', 'verb' => 'GET'],
+		['name' => 'api#overview', 'url' => '/api/overview', 'verb' => 'GET'],
+		['name' => 'api#rules', 'url' => '/api/rules', 'verb' => 'GET'],
+		['name' => 'api#saveRule', 'url' => '/api/rules', 'verb' => 'POST'],
+		['name' => 'api#deleteRule', 'url' => '/api/rules/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#testRule', 'url' => '/api/rules/test', 'verb' => 'POST'],
+		['name' => 'api#settings', 'url' => '/api/settings', 'verb' => 'GET'],
+		['name' => 'api#saveSettings', 'url' => '/api/settings', 'verb' => 'POST'],
+		['name' => 'admin#get', 'url' => '/admin/config', 'verb' => 'GET'],
+		['name' => 'admin#save', 'url' => '/admin/config', 'verb' => 'POST'],
+		['name' => 'admin#tools', 'url' => '/admin/tools', 'verb' => 'GET'],
+	],
+];
