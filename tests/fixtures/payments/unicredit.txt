@@ -1,0 +1,10 @@
+UniCredit S.p.A.                                      Estratto conto dal 01/11/2026 al 30/11/2026
+Intestatario: Mario Rossi    IBAN: IT06 K020 0801 6000 0010 1234 567
+
+DATA        VALUTA      DESCRIZIONE                                          USCITE        ENTRATE
+03/11/2026  03/11/2026  PAGAMENTO POS SUPERMERCATO CENTRALE                    42,18
+                        CARTA *1234 DEL 02/11/2026
+05/11/2026  05/11/2026  SDD ENERGIA VERDE S.P.A.                               86,35
+                        FATT. EV-2026-778812
+27/11/2026  27/11/2026  BONIFICO SEPA DA STUDIO BIANCHI                                      1.900,00
+                        STIPENDIO NOVEMBRE 2026

@@ -1,0 +1,10 @@
+Commerzbank AG                                         Kontoauszug vom 30.11.2026
+IBAN DE81 2004 1155 0000 5554 44     BIC COBADEFFXXX
+
+Buchungsdatum  Vorgang                                     Valuta          Betrag
+               Kontostand in EUR am 31.10.2026                             512,00+
+04.11.2026     Lastschrift Stadtwerke Nordhafen GmbH       04.11            86,35-
+               SW-2026-04177 Strom 11/2026
+               End-to-End-Ref.: SW-2026-04177
+18.11.2026     Gutschrift Energia Verde S.p.A.             19.11            19,99
+               Rimborso conguaglio

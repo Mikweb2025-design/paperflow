@@ -1,0 +1,13 @@
+ING                                                          Girokonto Nummer 5400001111
+Kontoauszug November 2026                                    IBAN DE51 5001 0517 5400 0011 11
+
+Buchung / Valuta   Auftraggeber/Empfänger   Buchungstext                       Betrag (EUR)
+                                            Alter Saldo                           3.112,40
+03.11.2026         Lastschrift Stadtwerke Nordhafen GmbH                             -86,35
+03.11.2026         Mandat: SWN-000417 Referenz: SW-2026-04177 Strom 11/2026
+12.11.2026         Gutschrift Muster Logistik GmbH                                 2.850,00
+12.11.2026         Gehalt November 2026
+20.11.2026         Überweisung Alpen Versicherung AG                                -312,40
+20.11.2026         Referenz: POL-AT-998877 Jahresbeitrag 2027
+                   IBAN AT05 1100 0001 2345 6789
+                                            Neuer Saldo                           5.563,65

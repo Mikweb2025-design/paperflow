@@ -227,8 +227,11 @@
   /* ---------------- pay with one scan (EPC / GiroCode) ---------------- */
   PF.epcBlock = function (doc, onPaid) {
     if (!doc.epc || !doc.epc.svg) { return null; }
-    var qr = h('div', { class: 'pf-qr', 'aria-label': t('epc_title') });
+    var qr = h('div', { class: 'pf-qr', role: 'img', 'aria-label': t('epc_title') });
     qr.innerHTML = doc.epc.svg; // generated on the server from validated fields only (QrEncoder::toSvg)
+    if (root.PFQR && doc.epc.payload && !PF.reduced()) {
+      try { qr.innerHTML = ''; root.PFQR.render(qr, root.PFQR.encode(doc.epc.payload, 'M'), { scale: 5, duration: 900, animate: true }).catch(function () { qr.innerHTML = doc.epc.svg; }); } catch (e) { qr.innerHTML = doc.epc.svg; }
+    }
     var f = doc.epc.fields || {};
     return h('section', { class: 'pf-epc' + (doc.urgency === 'overdue' ? ' overdue' : '') },
       h('div', { class: 'pf-epc-qr' }, qr, h('span', { class: 'pf-epc-scan', 'aria-hidden': 'true' })),
@@ -242,5 +245,60 @@
           f.reference || f.text ? h('dt', { text: t('epc_ref') }) : null, f.reference || f.text ? h('dd', { text: f.reference || f.text }) : null),
         doc.due ? h('p', { class: 'pf-epc-due u-' + doc.urgency, text: t('kind_payment') + ': ' + PF.date(doc.due) + ' · ' + PF.relDue(doc.due, doc.today || new Date().toISOString().slice(0, 10)) }) : null,
         h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: onPaid }, PF.icon('check', 16), t('mark_paid'))));
+  };
+
+  /* ---------------- bank statement: bookings click into place on the bills they pay ---------------- */
+  PF.statementBlock = function (doc, onChange) {
+    var box = h('section', { class: 'pf-stmt' }, h('h3', null, PF.icon('link', 16), ' ', t('stmt_title')), h('p', { class: 'pf-muted', text: t('stmt_loading') }));
+    PF.api('GET', '/api/statement/' + doc.id).then(function (r) {
+      box.innerHTML = '';
+      var debits = r.transactions.filter(function (x) { return x.amount < 0; }).length;
+      box.appendChild(h('h3', null, PF.icon('link', 16), ' ', t('stmt_title')));
+      box.appendChild(h('p', { class: 'pf-muted', text: t('stmt_sub', { n: r.transactions.length, d: debits, m: r.paid.length }) }));
+      var rows = h('div', { class: 'pf-stmt-rows' });
+      var row = function (tx, docInfo, state, onAccept) {
+        var booking = h('div', { class: 'pf-tx' }, h('span', { class: 'pf-tx-date', text: tx.date ? PF.date(tx.date, 'short') : '' }), h('span', { class: 'pf-tx-text', text: tx.counterparty || tx.text || '' }), h('b', { class: 'pf-tx-amt', text: PF.money(tx.amount, tx.currency || 'EUR') }));
+        var bill = docInfo ? h('button', { type: 'button', class: 'pf-bill', onclick: function () { location.hash = '#doc/' + docInfo.id; } }, h('span', { class: 'pf-type-chip', style: { '--c': PF.typeColor(docInfo.type) }, text: PF.typeLabel(docInfo.type) }), h('b', { text: docInfo.correspondent || docInfo.name }), h('span', { class: 'pf-muted', text: (docInfo.invoiceNo || '') + (docInfo.date ? ' · ' + PF.date(docInfo.date) : '') }), h('b', { class: 'pf-tx-amt', text: PF.money(docInfo.amount, docInfo.currency) })) : h('div', { class: 'pf-bill none', text: t('stmt_none') });
+        var btn = onAccept ? h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { onAccept(el, booking, bill, btn); } }, PF.icon('check', 14), t('stmt_accept')) : null;
+        var el = h('div', { class: 'pf-stmt-row ' + state }, booking, h('span', { class: 'pf-stmt-link', 'aria-hidden': 'true' }, PF.icon(state === 'paid' ? 'check' : 'link', 14)), bill, btn);
+        rows.appendChild(el);
+        return el;
+      };
+      r.paid.forEach(function (p) { row(p.transaction, p.doc, 'paid'); });
+      r.matches.forEach(function (m) {
+        var d = r.docs[m.invoiceId];
+        row(m.transaction, d, 'proposal c-' + m.confidence, function (el, booking, bill, btn) {
+          btn.disabled = true;
+          PF.api('POST', '/api/statement/' + doc.id + '/confirm', { docId: m.invoiceId, tx: m.tx }).then(function () {
+            // the booking slides onto the bill and clicks into place
+            var a = booking.getBoundingClientRect(), b = bill.getBoundingClientRect();
+            return PF.animate(booking, [{ transform: 'none' }, { transform: 'translate(' + (b.left - a.left) * 0.85 + 'px, 0) scale(.96)', offset: 0.7 }, { transform: 'translate(' + (b.left - a.left) + 'px, 0) scale(1.04)', offset: 0.85 }, { transform: 'translate(' + (b.left - a.left) + 'px, 0) scale(1)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+          }).then(function () {
+            el.className = 'pf-stmt-row paid clicked';
+            booking.style.transform = ''; booking.style.opacity = '';
+            booking.getAnimations && booking.getAnimations().forEach(function (an) { an.cancel(); });
+            btn.remove();
+            var rr = el.getBoundingClientRect();
+            PF.confetti(rr.left + rr.width * 0.75, rr.top + rr.height / 2, 30);
+            PF.toast(t('stmt_paid'));
+            if (onChange) { onChange(); }
+          }).catch(function () { btn.disabled = false; });
+        });
+      });
+      r.ambiguous.forEach(function (a) {
+        var tx = r.transactions[a.tx];
+        var el = row(tx, null, 'ambiguous');
+        var pick = h('div', { class: 'pf-stmt-pick' }, h('span', { class: 'pf-muted', text: t('stmt_which') }), a.candidates.map(function (id) {
+          var d = r.docs[id];
+          return h('button', { type: 'button', class: 'pf-chip', text: (d ? (d.correspondent || d.name) + ' ' + PF.date(d.date, 'short') : '#' + id), onclick: function () {
+            PF.api('POST', '/api/statement/' + doc.id + '/confirm', { docId: id, tx: a.tx }).then(function () { PF.toast(t('stmt_paid')); el.className = 'pf-stmt-row paid clicked'; pick.remove(); if (onChange) { onChange(); } });
+          } });
+        }));
+        el.appendChild(pick);
+      });
+      if (!r.paid.length && !r.matches.length && !r.ambiguous.length) { rows.appendChild(h('p', { class: 'pf-muted', text: t('stmt_nothing') })); }
+      box.appendChild(rows);
+    }).catch(function () { box.querySelector('p').textContent = t('err'); });
+    return box;
   };
 })(window);

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>STMT-2026-11</MsgId><CreDtTm>2026-11-30T18:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>2026-11</Id>
+      <Acct><Id><IBAN>DE46100500001234567890</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Ntry>
+        <Amt Ccy="EUR">86.35</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-11-03</Dt></BookgDt>
+        <ValDt><Dt>2026-11-03</Dt></ValDt>
+        <NtryDtls><TxDtls>
+          <Refs><EndToEndId>SW-2026-04177</EndToEndId><MndtId>SWN-000417</MndtId></Refs>
+          <RltdPties>
+            <Cdtr><Pty><Nm>Stadtwerke Nordhafen GmbH</Nm></Pty></Cdtr>
+            <CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct>
+          </RltdPties>
+          <RmtInf><Ustrd>SW-2026-04177 Strom 11/2026</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+        <AddtlNtryInf>SEPA Lastschrift</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">2850.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <BookgDt><Dt>2026-11-05</Dt></BookgDt>
+        <ValDt><Dt>2026-11-05</Dt></ValDt>
+        <NtryDtls><TxDtls>
+          <RltdPties><Dbtr><Pty><Nm>Muster Logistik GmbH</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></DbtrAcct></RltdPties>
+          <RmtInf><Ustrd>Gehalt November</Ustrd><Ustrd>2026</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">1562.40</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <BookgDt><DtTm>2026-11-20T09:12:00</DtTm></BookgDt>
+        <ValDt><Dt>2026-11-20</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">1250.00</Amt></TxAmt></AmtDtls>
+            <RltdPties><Cdtr><Nm>Hausverwaltung Lindenhof</Nm></Cdtr><CdtrAcct><Id><IBAN>DE23700202700015151515</IBAN></Id></CdtrAcct></RltdPties>
+            <RmtInf><Ustrd>Miete Dezember 2026 Whg 4</Ustrd></RmtInf>
+          </TxDtls>
+          <TxDtls>
+            <Amt Ccy="EUR">312.40</Amt>
+            <RltdPties><Cdtr><Nm>Alpen Versicherung AG</Nm></Cdtr><CdtrAcct><Id><IBAN>AT051100000123456789</IBAN></Id></CdtrAcct></RltdPties>
+            <RmtInf><Strd><CdtrRefInf><Ref>RF18539007547034</Ref></CdtrRefInf></Strd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>Sammelüberweisung</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

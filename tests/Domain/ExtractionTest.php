@@ -109,6 +109,9 @@ class ExtractionTest extends TestCase {
 		$this->assertSame('DE89370400440532013000', $i[0]['iban']);
 		$this->assertSame('DE89 3704 0044 0532 0130 00', $i[0]['raw']);
 		$this->assertSame('IT60X0542811101000000123456', Identifiers::ibans('IBAN: IT60 X054 2811 1010 0000 0123 456.')[0]['iban']);
+		$i = Identifiers::ibans('IBAN DE89370400440532013000 BIC COBADEFFXXX');
+		$this->assertSame('DE89370400440532013000', $i[0]['iban'] ?? null, 'unspaced IBAN followed by a word');
+		$this->assertSame('DE89370400440532013000', $i[0]['raw']);
 	}
 
 	public function testVatIds(): void {

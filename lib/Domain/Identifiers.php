@@ -49,8 +49,21 @@ final class Identifiers {
 					array_pop($parts);
 					$cand = implode('', $parts);
 				}
+				$rawLen = strlen(implode(' ', $parts));
+				if (!self::ibanValid($cand)) {
+					// "DE89370400440532013000 BIC": cut the compact form at the country's IBAN length
+					$compact = (string)preg_replace('/\s+/', '', $raw);
+					$len = self::IBAN_LEN[substr($compact, 0, 2)] ?? 0;
+					if ($len > 0 && strlen($compact) > $len && self::ibanValid(substr($compact, 0, $len))) {
+						$cand = substr($compact, 0, $len);
+						for ($i = 0, $n = 0; $i < strlen($raw) && $n < $len; $i++) {
+							$n += ctype_space($raw[$i]) ? 0 : 1;
+						}
+						$rawLen = $i;
+					}
+				}
 				if (self::ibanValid($cand) && !in_array($cand, array_column($out, 'iban'), true)) {
-					$out[] = ['iban' => $cand, 'raw' => substr($text, $pos, strlen(implode(' ', $parts)))];
+					$out[] = ['iban' => $cand, 'raw' => substr($text, $pos, $rawLen)];
 				}
 			}
 		}

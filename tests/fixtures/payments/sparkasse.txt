@@ -1,0 +1,21 @@
+Sparkasse Nordhafen                                              Kontoauszug 11/2026
+Girokonto  IBAN DE46 1005 0000 1234 5678 90                          Blatt 1 von 1
+Max Mustermann, Hafenstraße 1, 20000 Nordhafen
+
+Datum      Wert       Erläuterung                                                  Betrag EUR
+                      Kontostand am 31.10.2026                                       2.431,17
+03.11.2026 03.11.2026 Lastschrift                                                      -86,35
+                      Stadtwerke Nordhafen GmbH
+                      SW-2026-04177 Strom 11/2026
+                      IBAN DE89 3704 0044 0532 0130 00
+                      Mandatsref. SWN-000417
+05.11.2026 05.11.2026 Gutschrift                                                     2.850,00
+                      Muster Logistik GmbH
+                      Gehalt November 2026
+10.11.2026 10.11.2026 Überweisung                                                    -1.250,00
+                      Hausverwaltung Lindenhof
+                      Miete Dezember 2026 Whg 4
+                      IBAN DE23 7002 0270 0015 1515 15
+                      Kontostand am 30.11.2026                                       3.944,82
+
+Sparkasse Nordhafen · Anstalt des öffentlichen Rechts · BIC NOLADE21XXX

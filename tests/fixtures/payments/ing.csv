@@ -1,0 +1,16 @@
+Umsatzanzeige;Datei erstellt am: 30.11.2026 18:00
+;Letztes Update: aktuell
+
+IBAN;DE51 5001 0517 5400 0011 11
+Kontoname;Girokonto
+Bank;ING
+Kunde;Max Mustermann
+Zeitraum;01.11.2026 - 30.11.2026
+Saldo;5.563,65;EUR
+
+Sortierung;Datum absteigend
+
+Buchung;Valuta;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung
+20.11.2026;20.11.2026;Alpen Versicherung AG;Überweisung;POL-AT-998877 Jahresbeitrag 2027;5.563,65;EUR;-312,40;EUR
+12.11.2026;12.11.2026;Muster Logistik GmbH;Gehalt/Rente;Gehalt November 2026;5.876,05;EUR;2.850,00;EUR
+03.11.2026;03.11.2026;Stadtwerke Nordhafen GmbH;Lastschrift;SW-2026-04177 Strom 11/2026;3.026,05;EUR;-86,35;EUR

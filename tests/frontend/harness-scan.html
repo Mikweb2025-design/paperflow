@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- Static harness for the phone scanner (no Nextcloud needed).
+     Serve the repository root:  python3 -m http.server 8765   then open http://localhost:8765/tests/frontend/harness-scan.html
+     Headless with a fake camera: see docs/dev/scanner.md ("Verifying with a fake camera").
+     Uploads go to /remote.php/dav/files/test/... which a plain static server rejects; the e2e script intercepts them. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paperflow Scan (harness)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07080f">
+<link rel="stylesheet" href="../../css/pf-scan.css">
+</head>
+<body class="pfs-body">
+<div id="pf-scan" data-lang="" data-uid="test" data-inbox="Paperflow/Inbox" data-dav="/remote.php/dav/files/test" data-app="./harness-scan.html#app" data-sw="" data-scope="" data-requesttoken="harness-token"></div>
+<script src="../../js/pf-pdfbuild.js"></script>
+<script src="../../js/pf-scan.js"></script>
+</body>
+</html>

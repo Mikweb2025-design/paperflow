@@ -23,7 +23,7 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		foreach (['pf-i18n', 'pf-core', 'pf-charts', 'pf-machine', 'pf-insights', 'pf-app'] as $s) {
+		foreach (['pf-i18n', 'pf-core', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-app'] as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
 		Util::addStyle(Application::APP_ID, 'paperflow');

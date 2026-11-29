@@ -10,7 +10,10 @@ namespace OCA\Paperflow\Service;
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Analyzer;
+use OCA\Paperflow\Domain\BankStatement;
 use OCA\Paperflow\Domain\Deadlines;
+use OCA\Paperflow\Domain\Duplicates;
+use OCA\Paperflow\Domain\PaymentMatcher;
 use OCA\Paperflow\Domain\DocTypes;
 use OCA\Paperflow\Domain\Highlights;
 use OCA\Paperflow\Domain\Identifiers;
@@ -165,7 +168,20 @@ class Processor {
 				$docs[] = $d;
 			}
 		}
-		return ['docs' => $docs, 'remaining' => max(0, count($this->pendingFiles($uid)))];
+		$remaining = count($this->pendingFiles($uid));
+		// bills that arrived after their bank statement: match again once the batch is done
+		if ($docs !== [] && $remaining === 0) {
+			foreach ($this->store->docs($uid, ['status' => ['filed', 'review'], 'type' => 'bank'], 20) as $st) {
+				if ($st['created'] >= $this->now() - 60 * 86400 && !in_array($st['id'], array_column($docs, 'id'), true)) {
+					try {
+						$this->matchStatement($uid, $st['id'], true);
+					} catch (\Throwable $e) {
+						$this->logger->info('Paperflow: statement matching failed: ' . $e->getMessage(), ['app' => 'paperflow']);
+					}
+				}
+			}
+		}
+		return ['docs' => $docs, 'remaining' => $remaining];
 	}
 
 	public function processFile(string $uid, File $file, ?array $existing = null): ?array {
@@ -255,7 +271,16 @@ class Processor {
 				}
 				$upd['iban'] = null;
 			}
-			$autofile = $rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== '');
+			// duplicates: same file, same invoice, same amount+date, or nearly the same text as an earlier document
+			$upd['minhash'] = Duplicates::signature($ex['text']) ?: null;
+			$upd['fileHash'] = @hash_file('sha256', $local) ?: null;
+			$dup = $this->findDuplicate($uid, $id, $upd + ['text' => $ex['text']]);
+			if ($dup !== null) {
+				$upd['dupOf'] = (int)$dup['id'];
+				$fields['duplicate'] = $dup;
+				$upd['fields'] = $fields;
+			}
+			$autofile = $dup !== null ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
 			$upd['status'] = 'review';
 			$this->store->updateDoc($uid, $id, $upd);
 			if ($entries !== []) {
@@ -263,6 +288,13 @@ class Processor {
 			}
 			if ($autofile) {
 				$this->file($uid, $id, 'auto');
+			}
+			if ($upd['type'] === 'bank') {
+				try {
+					$this->matchStatement($uid, $id, true);
+				} catch (\Throwable $e) {
+					$this->logger->info('Paperflow: statement matching failed: ' . $e->getMessage(), ['app' => 'paperflow']);
+				}
 			}
 			return $this->present($this->store->getDoc($uid, $id));
 		} catch (\Throwable $e) {
@@ -274,6 +306,81 @@ class Processor {
 				@unlink($tmp);
 			}
 		}
+	}
+
+	/** the earlier document this one duplicates (score >= 0.85), or null */
+	private function findDuplicate(string $uid, int $id, array $doc): ?array {
+		$others = [];
+		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $o) {
+			if ($o['id'] === $id) {
+				continue;
+			}
+			$others[] = ['id' => $o['id'], 'created' => $o['created'], 'correspondent' => $o['correspondent'], 'invoiceNo' => $o['invoiceNo'], 'amount' => $o['amount'],
+				'date' => $o['date'], 'hash' => $o['fileHash'], 'signature' => $o['minhash']];
+		}
+		$me = ['id' => $id, 'created' => $this->now(), 'correspondent' => $doc['correspondent'] ?? null, 'invoiceNo' => $doc['invoiceNo'] ?? null, 'amount' => $doc['amount'] ?? null,
+			'date' => $doc['date'] ?? null, 'hash' => $doc['fileHash'] ?? null, 'signature' => $doc['minhash'] ?? null, 'text' => $doc['text'] ?? ''];
+		$found = Duplicates::find($me, $others, 0.8);
+		return ($found[0]['score'] ?? 0) >= 0.85 ? $found[0] : null;
+	}
+
+	/** open bills a booking can pay */
+	private function openInvoices(string $uid): array {
+		$out = [];
+		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $d) {
+			if (!$d['paid'] && ($d['amount'] ?? 0) > 0 && in_array($d['type'], ['invoice', 'tax', 'medical', 'insurance', 'other'], true) && empty($d['dupOf'])) {
+				$out[] = ['id' => $d['id'], 'amount' => $d['amount'], 'currency' => $d['currency'] ?? 'EUR', 'invoiceNo' => $d['invoiceNo'], 'correspondent' => $d['correspondent'],
+					'iban' => $d['iban'], 'due' => $d['due'], 'date' => $d['date'], 'direction' => 'payable'];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * reads the bookings of a bank statement and matches them with open bills; with $auto the certain ones are marked paid
+	 * @return array{bank:?string,iban:?string,transactions:list<array>,matches:list<array>,ambiguous:list<array>,paid:list<array>}
+	 */
+	public function matchStatement(string $uid, int $statementId, bool $auto = false): array {
+		$st = $this->store->getDoc($uid, $statementId) ?? throw new NotFoundException('doc');
+		$parsed = BankStatement::parse($this->store->getText($uid, $statementId), $st['date']);
+		$r = PaymentMatcher::match($parsed['transactions'], $this->openInvoices($uid));
+		$confirmed = [];
+		foreach ($r['matches'] as $i => $m) {
+			if ($auto && $m['confidence'] === 'high') {
+				$this->confirmPayment($uid, (int)$m['invoiceId'], $m['transaction'], $statementId, 'match');
+				$confirmed[] = (int)$m['invoiceId'];
+				unset($r['matches'][$i]);
+			}
+		}
+		// what this statement paid before (shown as already in place)
+		$paid = [];
+		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $d) {
+			if ($d['paid'] && (int)($d['paidTx']['statementId'] ?? 0) === $statementId) {
+				$paid[] = ['invoiceId' => $d['id'], 'transaction' => $d['paidTx'], 'doc' => $this->present($d)];
+			}
+		}
+		$docs = [];
+		foreach (array_merge(array_column($r['matches'], 'invoiceId'), ...array_map(fn ($a) => $a['candidates'], $r['ambiguous'])) as $iid) {
+			$docs[$iid] = $this->present($this->store->getDoc($uid, (int)$iid));
+		}
+		$f = $st['fields'];
+		$f['statement'] = ['bank' => $parsed['bank'] ?? null, 'iban' => $parsed['iban'] ?? null, 'transactions' => count($parsed['transactions']), 'autoPaid' => $confirmed];
+		$this->store->updateDoc($uid, $statementId, ['fields' => $f]);
+		return ['bank' => $parsed['bank'] ?? null, 'iban' => $parsed['iban'] ?? null, 'transactions' => $parsed['transactions'], 'matches' => array_values($r['matches']),
+			'ambiguous' => $r['ambiguous'], 'paid' => $paid, 'docs' => $docs, 'autoPaid' => $confirmed];
+	}
+
+	/** marks a bill as paid by a booking (undoable) */
+	public function confirmPayment(string $uid, int $docId, array $tx, int $statementId, string $kind = 'match'): array {
+		$d = $this->store->getDoc($uid, $docId) ?? throw new NotFoundException('doc');
+		$ref = trim(implode(' · ', array_filter([(string)($tx['reference'] ?? ''), (string)($tx['counterparty'] ?? '')])));
+		$set = ['paid' => true, 'paidAt' => (string)($tx['date'] ?? $this->today()), 'paidRef' => mb_substr($ref !== '' ? $ref : (string)($tx['text'] ?? ''), 0, 250),
+			'paidTx' => ['date' => $tx['date'] ?? null, 'amount' => $tx['amount'] ?? null, 'counterparty' => $tx['counterparty'] ?? null, 'reference' => $tx['reference'] ?? null,
+				'text' => mb_substr((string)($tx['text'] ?? ''), 0, 300), 'statementId' => $statementId], 'reminded' => null];
+		$before = ['paid' => $d['paid'], 'paidAt' => $d['paidAt'], 'paidRef' => $d['paidRef'], 'paidTx' => $d['paidTx']];
+		$this->store->updateDoc($uid, $docId, $set + ['updated' => $this->now()]);
+		$this->store->addLog($uid, $docId, $kind, [['op' => 'fields', 'before' => $before, 'after' => array_intersect_key($set, $before)]], $this->now());
+		return $this->present($this->store->getDoc($uid, $docId));
 	}
 
 	/** product, billing period, warranty end and tax category of a document */
@@ -652,7 +759,7 @@ class Processor {
 		if ($doc === null) {
 			return null;
 		}
-		unset($doc['learned']);
+		unset($doc['learned'], $doc['minhash']);
 		$f = $doc['fields'];
 		$doc['thumbUrl'] = !empty($f['thumb']) ? $this->urls->linkToRoute('paperflow.api.thumb', ['id' => $doc['id']]) . '?v=' . $doc['updated'] : null;
 		$doc['deadlines'] = $f['deadlines'] ?? [];

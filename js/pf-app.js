@@ -268,7 +268,7 @@
         host.appendChild(h('li', { class: l.undone ? 'undone' : '' },
           h('span', { class: 'pf-h-dot k-' + l.kind }),
           h('span', { class: 'pf-h-main' }, h('b', { text: historyLabel(l) }), h('small', { text: (move ? move.to.split('/').slice(-2).join('/') + ' · ' : '') + PF.ago(l.created) })),
-          l.undone ? h('em', { text: t('undone') }) : (['file', 'accept', 'edit', 'ignore'].indexOf(l.kind) >= 0 ? h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')) : null)));
+          l.undone ? h('em', { text: t('undone') }) : (['file', 'accept', 'edit', 'ignore', 'match'].indexOf(l.kind) >= 0 ? h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')) : null)));
       });
     }).catch(function () {});
   }
@@ -643,7 +643,9 @@
               h('a', { class: 'pf-btn pf-btn-s', href: doc.davUrl, download: doc.name }, PF.icon('download', 15), t('download')),
               h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/reprocess').then(function () { PF.toast(t('reprocessed')); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('refresh', 15), t('reprocess')))),
           h('div', { class: 'pf-sheet-side' },
-            doc.duplicate ? h('div', { class: 'pf-note warn' }, PF.icon('link', 16), h('span', { text: t('dup_of', { name: doc.duplicate.name }) }), h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { openDoc(doc.duplicate.id); } }, t('open'))) : null,
+            doc.duplicate ? h('div', { class: 'pf-note warn' }, PF.icon('link', 16), h('span', { text: t('dup_of', { name: doc.duplicate.name }) }), h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { openDoc(doc.duplicate.id); } }, t('open')),
+              h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/notdup').then(function () { openDoc(id, true); }).catch(fail); } }, t('not_dup'))) : null,
+            doc.type === 'bank' ? PF.statementBlock(doc, function () { load(); }) : null,
             doc.paid ? h('div', { class: 'pf-note ok' }, PF.icon('check', 16), h('span', { text: doc.paidRef && doc.paidRef !== 'manual' ? t('paid_matched', { d: PF.date(doc.paidAt), ref: doc.paidRef }) : t('paid_on', { d: doc.paidAt ? PF.date(doc.paidAt) : '' }) })) : null,
             PF.epcBlock(Object.assign({ today: today() }, doc), function () {
               PF.api('PUT', '/api/doc/' + id, { paid: true }).then(function () { PF.confetti(null, null, 70); PF.toast(t('paid_done')); return load(); }).then(function () { openDoc(id, true); }).catch(fail);

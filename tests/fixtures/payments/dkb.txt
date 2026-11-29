@@ -1,0 +1,14 @@
+DKB Deutsche Kreditbank AG                                       Kontoauszug 11/2026
+Kontoinhaber: Max Mustermann        IBAN: DE84 1203 0000 0099 8877 66
+
+Bu.Tag  Wert    Wir haben für Sie gebucht                         Belastung in EUR   Gutschrift in EUR
+                ALTER KONTOSTAND                                                              1.000,00
+03.11.  03.11.  Lastschrift                                                  86,35
+                Stadtwerke Nordhafen GmbH
+                SW-2026-04177 Strom 11/2026
+07.11.  07.11.  Zahlungseingang                                                                 150,00
+                Erika Musterfrau
+                Anteil Nebenkosten
+21.11.  21.11.  Kartenzahlung                                                23,90
+                Buchhandlung am Markt
+                                NEUER KONTOSTAND                                              1.039,75

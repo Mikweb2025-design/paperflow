@@ -1,0 +1,14 @@
+Volksbank Mittelland eG                                     Kontoauszug Nr. 11/2026
+Kontoinhaber Max Mustermann       IBAN: DE95 4306 0967 0001 2345 00   BIC: GENODEM1GLS
+
+Bu-Tag  Wert   Vorgang                                                              Betrag
+                                              alter Kontostand vom 31.10.2026   1.204,55 H
+03.11.  03.11. Basislastschrift PN:931                                             86,35 S
+               Stadtwerke Nordhafen GmbH
+               EREF: SW-2026-04177 MREF: SWN-000417
+               SVWZ: Strom 11/2026 Rechnung SW-2026-04177
+               IBAN: DE89370400440532013000 BIC: COBADEFFXXX
+14.11.  14.11. Gutschrift PN:801                                                  420,00 H
+               Ditta Rossi S.r.l.
+               Rimborso fattura 2026/117
+                                              neuer Kontostand vom 30.11.2026   1.538,20 H

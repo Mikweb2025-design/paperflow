@@ -1,0 +1,13 @@
+N26 Bank AG                                                         Kontoauszug
+Max Mustermann                                          IBAN: DE42 1001 1001 2620 0000 01
+                                                        Datum: 01.11.2026 bis 30.11.2026
+
+Buchungsdatum   Beschreibung                                              Betrag
+03.11.2026      Stadtwerke Nordhafen GmbH                                -86,35€
+                Lastschrift • SW-2026-04177 Strom 11/2026
+                IBAN: DE89 3704 0044 0532 0130 00 • BIC: COBADEFFXXX
+                Wertstellung 03.11.2026
+
+15.11.2026      Erika Musterfrau                                         +45,00€
+                Gutschrift • Konzertkarten
+                Wertstellung 15.11.2026

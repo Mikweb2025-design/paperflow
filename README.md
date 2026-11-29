@@ -1,0 +1,119 @@
+# Paperflow
+
+**A paperless document inbox that lives inside Nextcloud.** Drop invoices, receipts, contracts, tax notices,
+bank statements or letters into a folder - Paperflow reads them (also scans and phone photos), understands
+sender, date, amount, IBAN and deadlines, renames and files them, tags them, reminds you before payments and
+cancellation deadlines, and finds every word again. No external server, no cloud service.
+
+![The sorting machine at work](docs/screenshots/sorting.gif)
+
+| | |
+|---|---|
+| ![Inbox](docs/screenshots/1-inbox.png) | ![Overview](docs/screenshots/2-overview.png) |
+| ![Review](docs/screenshots/3-review.png) | ![Archive](docs/screenshots/4-archive.png) |
+| ![Document with pay-by-QR](docs/screenshots/5-document.png) | ![Subscriptions radar](docs/screenshots/6-subscriptions.png) |
+| ![Warranty wallet](docs/screenshots/8-warranties.png) | ![Tax package](docs/screenshots/9-tax.png) |
+
+## What it does
+
+**Inbox → understanding → archive**
+
+* **Inbox folder** per user (`/Paperflow/Inbox`, configurable): upload in the app (drag & drop), from the desktop
+  client, or point the phone's auto-upload at it. A file listener queues the new file at once, a background job
+  checks every 5 minutes, and "Sort now" runs the animated sorting machine live.
+* **Reading**: PDF text layer with `pdftotext` (or a built-in PHP reader for simple PDFs), scans and photos with
+  `ocrmypdf` / `tesseract` in German, Italian and English. Scanned PDFs become searchable PDFs (a file version keeps
+  the original). Optional fallback to a Nextcloud AI OCR provider. Without any tool it still sorts digital PDFs and
+  uses file names.
+* **Understanding** (pure PHP, unit tested): document type (invoice, receipt, contract, insurance, tax, bank
+  statement, payslip, medical, warranty, letter) with multilingual keyword scoring; sender from the letterhead, the
+  return address line, e-mail domains and identifiers learned before (IBAN, VAT id); document date (`31.12.2026`,
+  `31 dicembre 2026`, `December 31, 2026` …), total amount and currency (`1.234,56 €`), invoice number, IBAN with
+  checksum, VAT id with check digit, payment due dates (also "payable within 14 days"), cancellation deadlines (from
+  contract end and notice period) and warranty ends.
+* **Learns from corrections**: a small naive Bayes model per user (type, sender) and a directory of known senders
+  improve the next suggestions. Automatic filing never trains the model, only what a person confirmed.
+* **Filing**: renamed with a pattern (`{date} {correspondent} {type} {amount}` → `2026-11-03 Stadtwerke Rechnung
+  86,35 EUR.pdf`) and moved to `/Paperflow/Archive/{year}/{type}/`, collaborative tags applied. Rules ("if sender is
+  X → tag Y, folder Z, file directly"). Below a confidence threshold a document waits in the **review queue**
+  (swipe right to file, left to skip, keyboard shortcuts, confidence bars). **Every action can be undone.**
+* **Deadlines**: notifications before payment and cancellation dates, optional private calendar "Paperflow",
+  dashboard widget "Due soon".
+* **Search**: full text (also of scans) in the app and in the Nextcloud unified search; filters by type, sender,
+  tag, amount range and a month/year timeline scrubber.
+
+**Things no other paperless tool does this way**
+
+* **Phone document camera** (`/apps/paperflow/scan`, installable as an app): live edge detection, perspective
+  correction, auto-capture when steady, black & white or colour enhancement, several pages → one PDF built in the
+  browser, straight into the inbox.
+* **Pay with one scan**: open bills with IBAN and amount show an EPC/GiroCode SEPA QR code - scan it with any
+  European banking app, everything is filled in. QR generated locally (no external service).
+* **Paid-matching**: import a bank statement and Paperflow matches its bookings to open invoices (amount, sender,
+  invoice number) and marks them paid. Duplicate invoices are recognised.
+* **Subscriptions & contracts radar**: recurring bills per sender (monthly … yearly), yearly cost, price increases
+  with the percentage, missing bills and the next cancellation deadline of each contract.
+* **Warranty wallet**: everything you bought with a countdown ring until the guarantee ends (24 months EU default
+  or the warranty printed on the document), reminders 90/30/7 days before.
+* **Tax package**: one click per year → ZIP with all tax-relevant documents in category folders (e.g.
+  Werbungskosten, Handwerkerleistungen, Spenden, Krankheitskosten, Versicherungen / spese sanitarie, …), a summary
+  PDF and a CSV for the accountant. Rules for Germany, Austria, Italy, Switzerland and a generic set.
+* **Ask your documents**: "Quanto ho speso di luce nel 2025?", "Wann kann ich meinen Handyvertrag kündigen?",
+  "What is due next?" - answered from the extracted data by a deterministic parser in EN/DE/IT, with a mini chart.
+  Optionally phrased by the Nextcloud Assistant (admin toggle, off by default, only totals are sent).
+
+**Interface**: an animated sorting machine (cards fly from the inbox tray through a scanner with a scan line,
+fields type in, found values light up on the page, then the page flies into its drawer), interactive SVG charts
+(spending per month by sender, documents per type, a scrollable deadline timeline, top senders; click a segment to
+filter), FLIP-animated archive grid, onboarding, dark mode, phone layout down to 390 px, keyboard and screen reader
+friendly, `prefers-reduced-motion` respected. No external libraries, no CDN.
+
+## Install
+
+Requires Nextcloud 31-35 and PHP 8.1+. See [docs/INSTALL.md](docs/INSTALL.md) for the OCR tools
+(`apt-get install poppler-utils ocrmypdf tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-eng`, Docker and Alpine
+commands). The admin page shows which tools were found.
+
+```sh
+sudo -u www-data php occ app:enable paperflow
+sudo -u www-data php occ paperflow:status            # tools found
+sudo -u www-data php occ paperflow:process [user]    # process the inbox now
+```
+
+## Privacy
+
+Everything stays on your server. See [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Development
+
+```sh
+php tests/run.php              # domain tests (no Nextcloud needed)
+node tests/frontend/run.js     # strings, syntax, pure frontend helpers
+bin/demo-docs.py               # renders fictional demo documents (DE/IT/EN, PDFs, scans, photos)
+bin/deploy-local.sh nc-paperflow   # copy into a local Docker Nextcloud
+bin/pack.sh                    # dist/paperflow-<version>.tar.gz
+```
+
+End-to-end checks with Docker and a real browser are described in [docs/TESTING.md](docs/TESTING.md).
+All demo companies, people, addresses, IBANs and numbers are fictional.
+
+## Deutsch
+
+Paperflow ist ein papierloser Posteingang direkt in Nextcloud: Dokumente in `/Paperflow/Inbox` legen (auch per
+Handy-Upload oder mit der eingebauten Dokumentenkamera), Paperflow liest sie (auch Scans), erkennt Art, Absender,
+Datum, Betrag, IBAN und Fristen, benennt sie um, legt sie ab, erinnert vor Zahlungs- und Kündigungsfristen und
+findet jedes Wort wieder. Dazu: Bezahlen per GiroCode, Abgleich mit dem Kontoauszug, Abo- und Vertragsradar,
+Garantie-Wallet, Steuerpaket als ZIP und „Frag deine Dokumente“. Alles bleibt auf dem eigenen Server.
+
+## Italiano
+
+Paperflow è una posta in arrivo senza carta dentro Nextcloud: metti i documenti in `/Paperflow/Inbox` (anche dal
+telefono o con la fotocamera documenti integrata), Paperflow li legge (anche le scansioni), riconosce tipo,
+mittente, data, importo, IBAN e scadenze, li rinomina, li archivia, ti avvisa prima di pagamenti e disdette e
+ritrova ogni parola. In più: pagamento con QR (bonifico SEPA), riconciliazione con l’estratto conto, radar di
+abbonamenti e contratti, portafoglio garanzie, pacchetto fiscale in ZIP e «Chiedi ai tuoi documenti». Tutto resta
+sul tuo server.
+
+## License
+
+AGPL-3.0-or-later, see [LICENSE](LICENSE).

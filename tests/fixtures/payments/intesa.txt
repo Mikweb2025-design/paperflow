@@ -1,0 +1,15 @@
+Intesa Sanpaolo S.p.A.                                   ESTRATTO CONTO AL 30.11.2026
+Conto corrente n. 1000/12345   IBAN IT61 X030 6909 6061 0000 0012 345
+
+Data contabile  Data valuta     Addebiti    Accrediti   Descrizione operazione
+                                                        SALDO INIZIALE               4.210,00
+04.11.2026      04.11.2026        86,35                 ADDEBITO DIRETTO SDD Energia Verde S.p.A.
+                                                        Fattura EV-2026-778812 ID. MANDATO EV-0099
+12.11.2026      12.11.2026                 1.900,00     BONIFICO A VOSTRO FAVORE
+                                                        ORD: Studio Bianchi
+                                                        CAUSALE: Stipendio novembre 2026
+19.11.2026      20.11.2026       540,00                 BONIFICO A VOSTRO DEBITO
+                                                        A FAVORE DI Ditta Rossi S.r.l.
+                                                        IBAN IT12A0542811101000000654321
+                                                        CAUSALE: Saldo fattura 2026/117
+                                                        SALDO FINALE                 5.483,65

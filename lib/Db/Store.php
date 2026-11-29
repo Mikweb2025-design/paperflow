@@ -14,7 +14,7 @@ use OCP\IDBConnection;
 class Store {
 	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
 		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error',
-		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded'];
+		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded', 'paid_tx', 'minhash', 'file_hash'];
 	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded'];
 
 	public function __construct(private IDBConnection $db) {
@@ -36,20 +36,21 @@ class Store {
 			'learned' => json_decode((string)($r['learned'] ?? ''), true) ?: null,
 			'warrantyEnd' => $r['warranty_end'] ?? null, 'product' => $r['product'] ?? null, 'taxCat' => $r['tax_cat'] ?? null, 'period' => $r['period'] ?? null,
 			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null, 'wReminded' => isset($r['w_reminded']) ? (int)$r['w_reminded'] : null,
+			'paidTx' => json_decode((string)($r['paid_tx'] ?? ''), true) ?: null, 'minhash' => $r['minhash'] ?? null, 'fileHash' => $r['file_hash'] ?? null,
 		];
 	}
 
 	/** API-ish values -> DB columns */
 	public static function row(array $d): array {
 		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri',
-			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref', 'wReminded' => 'w_reminded'];
+			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref', 'wReminded' => 'w_reminded', 'paidTx' => 'paid_tx', 'fileHash' => 'file_hash'];
 		$out = [];
 		foreach ($d as $k => $v) {
 			$col = $map[$k] ?? $k;
 			if (!in_array($col, self::COLS, true)) {
 				continue;
 			}
-			if (in_array($col, ['tags', 'fields', 'learned'], true) && is_array($v)) {
+			if (in_array($col, ['tags', 'fields', 'learned', 'paid_tx'], true) && is_array($v)) {
 				$v = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 			}
 			if ($col === 'confidence' && is_float($v)) {

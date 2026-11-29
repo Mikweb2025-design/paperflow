@@ -202,6 +202,35 @@ class ApiController extends Controller {
 		return $this->guard(fn (string $uid) => $this->processor->reprocess($uid, $id));
 	}
 
+	/** bookings of a bank statement and the bills they pay (proposals, already matched) */
+	#[NoAdminRequired]
+	public function statement(int $id): Response {
+		return $this->guard(fn (string $uid) => $this->processor->matchStatement($uid, $id, false));
+	}
+
+	/** accept one proposal: booking number $tx of statement $id pays document $docId */
+	#[NoAdminRequired]
+	public function confirmPayment(int $id, int $docId = 0, int $tx = -1): Response {
+		return $this->guard(function (string $uid) use ($id, $docId, $tx) {
+			$r = $this->processor->matchStatement($uid, $id, false);
+			$t = $r['transactions'][$tx] ?? null;
+			if ($t === null || $docId <= 0 || ($t['amount'] ?? 0) >= 0) {
+				throw new \InvalidArgumentException('tx');
+			}
+			return $this->processor->confirmPayment($uid, $docId, $t, $id, 'match');
+		});
+	}
+
+	#[NoAdminRequired]
+	public function notDuplicate(int $id): Response {
+		return $this->guard(function (string $uid) use ($id) {
+			$d = $this->store->getDoc($uid, $id) ?? throw new NotFoundException();
+			$this->store->updateDoc($uid, $id, ['dupOf' => null]);
+			$this->store->addLog($uid, $id, 'edit', [['op' => 'fields', 'before' => ['dupOf' => $d['dupOf']], 'after' => ['dupOf' => null]]], $this->time->getTime());
+			return $this->processor->present($this->store->getDoc($uid, $id));
+		});
+	}
+
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function thumb(int $id): Response {

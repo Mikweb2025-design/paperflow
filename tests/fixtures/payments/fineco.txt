@@ -1,0 +1,10 @@
+FinecoBank S.p.A.                               Rendiconto movimenti 11/2026
+IBAN IT14 Z030 1503 2000 0000 3512 345
+
+Data Operazione  Data Valuta  Entrate     Uscite      Descrizione
+04/11/2026       04/11/2026               -312,40     Bonifico SEPA Italia/Estero
+                                                      Alpen Versicherung AG
+                                                      Polizza POL-AT-998877 premio 2027
+09/11/2026       09/11/2026   1.200,00                Bonifico ricevuto
+                                                      Erika Musterfrau
+                                                      Rimborso viaggio
