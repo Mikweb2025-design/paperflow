@@ -3,8 +3,8 @@
   'use strict';
   var PF = root.PF, h = PF.h, t = function (k, p) { return PF.t(k, p); };
   var S = { data: null, view: 'inbox', docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
-  var VIEWS = ['inbox', 'review', 'overview', 'archive', 'rules', 'settings'];
-  var VIEW_ICONS = { inbox: 'inbox', review: 'review', overview: 'chart', archive: 'archive', rules: 'rules', settings: 'settings' };
+  var VIEWS = ['inbox', 'review', 'overview', 'archive', 'subscriptions', 'warranties', 'tax', 'rules', 'settings'];
+  var VIEW_ICONS = { inbox: 'inbox', review: 'review', overview: 'chart', archive: 'archive', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', rules: 'rules', settings: 'settings' };
   var app, main, nav = {}, sheetHost, search;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -21,7 +21,12 @@
       tabs.appendChild(b);
     });
     search = h('input', { type: 'search', class: 'pf-search', placeholder: t('search_ph'), 'aria-label': t('search_ph') });
-    search.addEventListener('keydown', function (e) { if (e.key === 'Enter') { S.filters.q = search.value.trim(); go('archive'); } });
+    search.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') { return; }
+      var q = search.value.trim();
+      if (PF.looksLikeQuestion && PF.looksLikeQuestion(q)) { S.ask = q; go('overview'); return; }
+      S.filters = { q: q }; go('archive');
+    });
     var head = h('header', { class: 'pf-head' },
       h('div', { class: 'pf-brand' }, h('span', { class: 'pf-logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('b', { text: 'Paperflow' })),
       tabs, h('label', { class: 'pf-search-wrap' }, PF.icon('search', 16), search));
@@ -59,9 +64,13 @@
     Object.keys(nav).forEach(function (k) { nav[k].a.classList.toggle('on', k === v); if (k === v) { nav[k].a.setAttribute('aria-current', 'page'); } else { nav[k].a.removeAttribute('aria-current'); } });
     main.innerHTML = '';
     main.className = 'pf-main view-' + v;
-    ({ inbox: viewInbox, review: viewReview, overview: viewOverview, archive: viewArchive, rules: viewRules, settings: viewSettings })[v]();
+    var fn = ({ inbox: viewInbox, review: viewReview, overview: viewOverview, archive: viewArchive, rules: viewRules, settings: viewSettings })[v] || (PF.views && PF.views[v]);
+    fn(main, ctx());
     PF.animate(main, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
+
+  /* what the extra views (pf-insights.js) may use */
+  function ctx() { return { S: S, go: go, today: today, section: section, emptyArt: emptyArt, docCard: docCard, fail: fail, openDoc: function (id) { location.hash = '#doc/' + id; }, load: load }; }
 
   function load() {
     return PF.api('GET', '/api/inbox').then(function (d) {
@@ -489,6 +498,7 @@
 
   function viewOverview() {
     main.appendChild(section(t('overview_title'), t('overview_sub')));
+    PF.askBox(main, ctx());
     var kpis = h('div', { class: 'pf-kpis' });
     var grid = h('div', { class: 'pf-ov-grid' });
     main.appendChild(kpis);
@@ -633,6 +643,11 @@
               h('a', { class: 'pf-btn pf-btn-s', href: doc.davUrl, download: doc.name }, PF.icon('download', 15), t('download')),
               h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/reprocess').then(function () { PF.toast(t('reprocessed')); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('refresh', 15), t('reprocess')))),
           h('div', { class: 'pf-sheet-side' },
+            doc.duplicate ? h('div', { class: 'pf-note warn' }, PF.icon('link', 16), h('span', { text: t('dup_of', { name: doc.duplicate.name }) }), h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { openDoc(doc.duplicate.id); } }, t('open'))) : null,
+            doc.paid ? h('div', { class: 'pf-note ok' }, PF.icon('check', 16), h('span', { text: doc.paidRef && doc.paidRef !== 'manual' ? t('paid_matched', { d: PF.date(doc.paidAt), ref: doc.paidRef }) : t('paid_on', { d: doc.paidAt ? PF.date(doc.paidAt) : '' }) })) : null,
+            PF.epcBlock(Object.assign({ today: today() }, doc), function () {
+              PF.api('PUT', '/api/doc/' + id, { paid: true }).then(function () { PF.confetti(null, null, 70); PF.toast(t('paid_done')); return load(); }).then(function () { openDoc(id, true); }).catch(fail);
+            }),
             doc.status === 'review' ? h('div', { class: 'pf-note warn' }, PF.icon('review', 16), h('span', { text: t('sheet_review') }), h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/accept', form.values()).then(function (r) { PF.toast(t('filed_to', { path: r.path })); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('check', 15), t('accept'))) : null,
             form.el,
             h('div', { class: 'pf-sheet-actions' }, save,
