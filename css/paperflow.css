@@ -94,6 +94,20 @@
   color: var(--c, var(--pf-accent)); background: color-mix(in srgb, var(--c, var(--pf-accent)) 14%, transparent); }
 .pf-ico { flex: none; }
 
+/* ---------- live ribbon ---------- */
+.pf-ribbon { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+:is(.pf-root) .pf-rib { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 7px; border-radius: 99px; background: var(--pf-card); border: 1px solid var(--pf-border);
+  box-shadow: var(--pf-shadow); font-size: 13px; color: var(--pf-muted); animation: pf-card-in .5s backwards; transition: transform .25s cubic-bezier(.3,1.5,.5,1); }
+:is(.pf-root) button.pf-rib { cursor: pointer; }
+:is(.pf-root) button.pf-rib:hover { transform: translateY(-2px); }
+.pf-rib:nth-child(2) { animation-delay: .06s; } .pf-rib:nth-child(3) { animation-delay: .12s; } .pf-rib:nth-child(4) { animation-delay: .18s; }
+.pf-rib b { font-size: 16px; color: var(--pf-text); font-variant-numeric: tabular-nums; }
+.pf-rib-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, var(--pf-accent), var(--pf-accent-2)); }
+.pf-rib.warn .pf-rib-ico { background: var(--pf-warn); } .pf-rib.hot .pf-rib-ico { background: linear-gradient(140deg, #f76b15, var(--pf-bad)); }
+.pf-onboard.compact { grid-template-columns: 1fr; padding: 16px 20px; }
+.pf-onboard.compact .pf-onb-art, .pf-onboard.compact .pf-step.done { display: none; }
+.pf-onboard.compact .pf-steps { grid-template-columns: 1fr; margin: 10px 0 0; }
+
 /* ---------- the sorting machine ---------- */
 .pf-machine-host { margin-bottom: 18px; }
 .pf-machine { position: relative; display: grid; grid-template-columns: minmax(170px, 210px) 34px minmax(300px, 1.25fr) 34px minmax(280px, 1fr); align-items: stretch; gap: 0;

@@ -126,10 +126,28 @@
   "ownIban": "IT78Z0760101600000012345678"
  },
  {
+  "file": "fattura_lumenia_09.pdf",
+  "kind": "pdf",
+  "lang": "it",
+  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8917/2026\nData fattura: 12/09/2026\nCodice cliente: 246316\nFattura gas agosto 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas agosto 2026  1  39,26\nImponibile 39,26 €\nIVA 22% 8,64\nTotale da pagare 47,90 €\nScadenza pagamento: 03/10/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "Lumenia Energia S.p.A.",
+   "date": "2026-09-12",
+   "amount": 4790,
+   "currency": "EUR",
+   "iban": "IT61X0306909606100000012345",
+   "invoiceNo": "FT/8917/2026",
+   "due": "2026-10-03",
+   "dueKind": "payment"
+  },
+  "ownIban": "IT78Z0760101600000012345678"
+ },
+ {
   "file": "fattura_lumenia_10.pdf",
   "kind": "scan",
   "lang": "it",
-  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8930/2026\nData fattura: 12/10/2026\nCodice cliente: 246316\nFattura gas settembre 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas settembre 2026  1  50,20\nImponibile 50,20 €\nIVA 22% 11,05\nTotale da pagare 61,25 €\nScadenza pagamento: 02/11/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
+  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8930/2026\nData fattura: 12/10/2026\nCodice cliente: 872246\nFattura gas settembre 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas settembre 2026  1  50,20\nImponibile 50,20 €\nIVA 22% 11,05\nTotale da pagare 61,25 €\nScadenza pagamento: 02/11/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
   "expect": {
    "type": "invoice",
    "correspondent": "Lumenia Energia S.p.A.",
@@ -147,7 +165,7 @@
   "file": "fattura_lumenia_11.pdf",
   "kind": "pdf",
   "lang": "it",
-  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8943/2026\nData fattura: 12/11/2026\nCodice cliente: 872246\nFattura gas ottobre 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas ottobre 2026  1  80,90\nImponibile 80,90 €\nIVA 22% 17,80\nTotale da pagare 98,70 €\nScadenza pagamento: 06/12/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
+  "text": "Lumenia Energia S.p.A.\nVia dei Mille 18\n20121 Milano (MI)\nwww.lumenia-energia.it\nLumenia Energia S.p.A. · Via dei Mille 18 · 20121 Milano (MI)\nGiulia Ricci\nVia Roma 21\n40121 Bologna (BO)\nNumero fattura: FT/8943/2026\nData fattura: 12/11/2026\nCodice cliente: 207473\nFattura gas ottobre 2026\nGentile Sig.ra Ricci,\nLe inviamo la fattura per il periodo indicato:\ngas ottobre 2026  1  80,90\nImponibile 80,90 €\nIVA 22% 17,80\nTotale da pagare 98,70 €\nScadenza pagamento: 06/12/2026. Bonifico su IBAN IT61 X030 6909 6061 0000 0012 345.\nCordiali saluti\nLumenia Energia S.p.A.\nLumenia Energia S.p.A. | Via dei Mille 18 | 20121 Milano (MI)\nP.IVA IT01234567897 | IBAN IT61 X030 6909 6061 0000 0012 345 | fatture@lumenia-energia.it",
   "expect": {
    "type": "invoice",
    "correspondent": "Lumenia Energia S.p.A.",
@@ -165,7 +183,7 @@
   "file": "brightwave_09.pdf",
   "kind": "pdf",
   "lang": "en",
-  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0309\nInvoice date: 20/09/2026\nCustomer number: 207473\nInvoice Fibre 500 broadband, September 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, September 2026  1  29.16\nSubtotal 29.16 £\nVAT 20% 5.83\nAmount due 34.99 GBP\nDue date: 04/10/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
+  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0309\nInvoice date: 20/09/2026\nCustomer number: 809570\nInvoice Fibre 500 broadband, September 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, September 2026  1  29.16\nSubtotal 29.16 £\nVAT 20% 5.83\nAmount due 34.99 GBP\nDue date: 04/10/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
   "expect": {
    "type": "invoice",
    "correspondent": "Brightwave Internet Ltd",
@@ -183,7 +201,7 @@
   "file": "brightwave_10.pdf",
   "kind": "pdf",
   "lang": "en",
-  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0310\nInvoice date: 20/10/2026\nCustomer number: 809570\nInvoice Fibre 500 broadband, October 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, October 2026  1  29.16\nSubtotal 29.16 £\nVAT 20% 5.83\nAmount due 34.99 GBP\nDue date: 03/11/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
+  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0310\nInvoice date: 20/10/2026\nCustomer number: 876646\nInvoice Fibre 500 broadband, October 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, October 2026  1  29.16\nSubtotal 29.16 £\nVAT 20% 5.83\nAmount due 34.99 GBP\nDue date: 03/11/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
   "expect": {
    "type": "invoice",
    "correspondent": "Brightwave Internet Ltd",
@@ -201,7 +219,7 @@
   "file": "brightwave_11.pdf",
   "kind": "pdf",
   "lang": "en",
-  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0311\nInvoice date: 20/11/2026\nCustomer number: 876646\nInvoice Fibre 500 broadband, November 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, November 2026  1  33.32\nSubtotal 33.32 £\nVAT 20% 6.67\nAmount due 39.99 GBP\nDue date: 02/12/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
+  "text": "Brightwave Internet Ltd\n14 Harbour Road\nBristol BS1 5TT\nwww.brightwave-internet.co.uk\nBrightwave Internet Ltd · 14 Harbour Road · Bristol BS1 5TT\nSam Taylor\n3 Willow Lane\nBristol BS3 1AB\nInvoice number: BW-2026-0311\nInvoice date: 20/11/2026\nCustomer number: 671858\nInvoice Fibre 500 broadband, November 2026\nDear Sam Taylor,\nplease find below the charges for the period:\nFibre 500 broadband, November 2026  1  33.32\nSubtotal 33.32 £\nVAT 20% 6.67\nAmount due 39.99 GBP\nDue date: 02/12/2026. Please pay by bank transfer to IBAN GB29 NWBK 6016 1331 9268 19.\nKind regards\nBrightwave Internet Ltd\nBrightwave Internet Ltd | 14 Harbour Road | Bristol BS1 5TT\nVAT No. GB123456789 | IBAN GB29 NWBK 6016 1331 9268 19 | billing@brightwave-internet.co.uk",
   "expect": {
    "type": "invoice",
    "correspondent": "Brightwave Internet Ltd",
@@ -281,11 +299,11 @@
   "file": "Kontoauszug_2026_11.pdf",
   "kind": "scan",
   "lang": "de",
-  "text": "Kontor Bank AG\nBörsenplatz 1\n20095 Hamburg\nwww.kontorbank.example\nKontor Bank AG · Börsenplatz 1 · 20095 Hamburg\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nKonto: DE29 1001 0010 0987 6543 21\nDatum: 01.11.2026\nKontoauszug Nr. 11/2026\nAlter Saldo per 30.09.2026: 2.418,22 EUR\n02.10. Lastschrift Stadtwerke Nordhafen  -58,90\n05.10. Gehalt Nordlicht Software  3.112,40\n14.10. Kartenzahlung Bäckerei  -12,85\n20.10. Dauerauftrag Miete  -950,00\nNeuer Saldo per 31.10.2026 4.508,87 EUR\nBitte prüfen Sie Ihren Kontoauszug.\nKontor Bank AG | Börsenplatz 1 | 20095 Hamburg\nUSt-IdNr. DE812345678",
+  "text": "Kontor Bank AG\nBörsenplatz 1\n20095 Hamburg\nwww.kontorbank.example\nKontor Bank AG · Börsenplatz 1 · 20095 Hamburg\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nKonto: DE29 1001 0010 0987 6543 21\nDatum: 26.11.2026\nKontoauszug Nr. 11/2026\nZeitraum 27.10.2026 - 25.11.2026\nAlter Saldo per 26.10.2026: 2.418,22 EUR\n30.10. Lastschrift Lumenia Energia FT/8917/2026  -47,90\n02.11. Überweisung Brightwave Internet BW-2026-0310  -34,99\n05.11. Gehalt Nordlicht Software  3.112,40\n06.11. Lastschrift Stadtwerke Nordhafen SW-2026-04170  -72,40\n10.11. Lastschrift Lumenia Energia FT/8930/2026  -61,25\n20.11. Dauerauftrag Miete  -950,00\n21.11. Kartenzahlung Brotzeit Bäckerei  -12,85\nNeuer Saldo per 25.11.2026 4.351,23 EUR\nBitte prüfen Sie Ihren Kontoauszug.\nKontor Bank AG | Börsenplatz 1 | 20095 Hamburg\nUSt-IdNr. DE812345678",
   "expect": {
    "type": "bank",
    "correspondent": "Kontor Bank AG",
-   "date": "2026-11-01"
+   "date": "2026-11-26"
   },
   "ownIban": "DE29100100100987654321"
  },
@@ -432,5 +450,47 @@
    "currency": "USD"
   },
   "ownIban": "GB15MIDL40051512345678"
+ },
+ {
+  "file": "Rechnung_Waschmaschine.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "MediaWelt Elektronik GmbH\nKaufhausplatz 2\n24103 Nordhafen\nwww.mediawelt-elektronik.example\nMediaWelt Elektronik GmbH · Kaufhausplatz 2 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: MW-2025-118812\nRechnungsdatum: 20.01.2025\nRechnung\nSehr geehrte Frau Fischer,\nvielen Dank für Ihren Einkauf. Lieferung und Anschluss am 22.01.2025.\nWaschmaschine AquaPro 8 kg, Seriennummer AQ8-55120934  1  549,00\nLieferung und Anschluss  1  40,00\nNettobetrag 494,96 €\nMwSt. 19 % 94,04\nGesamtbetrag 589,00 €\nBezahlt per Karte.\nMit freundlichen Grüßen\nMediaWelt Elektronik GmbH\nMediaWelt Elektronik GmbH | Kaufhausplatz 2 | 24103 Nordhafen\nUSt-IdNr. DE233445566",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "MediaWelt Elektronik GmbH",
+   "date": "2025-01-20",
+   "amount": 58900,
+   "currency": "EUR",
+   "invoiceNo": "MW-2025-118812"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Rechnung_Laptop.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "MediaWelt Elektronik GmbH\nKaufhausplatz 2\n24103 Nordhafen\nwww.mediawelt-elektronik.example\nMediaWelt Elektronik GmbH · Kaufhausplatz 2 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nRechnungsnummer: MW-2024-097731\nRechnungsdatum: 10.12.2024\nRechnung\nSehr geehrte Frau Fischer,\nvielen Dank für Ihren Einkauf.\nLaptop Nordbook 14 Pro, Seriennummer NB14-7741  1  1.099,00\nNettobetrag 923,53 €\nMwSt. 19 % 175,47\nGesamtbetrag 1.099,00 €\nBezahlt per Karte.\nMediaWelt Elektronik GmbH\nMediaWelt Elektronik GmbH | Kaufhausplatz 2 | 24103 Nordhafen\nUSt-IdNr. DE233445566",
+  "expect": {
+   "type": "invoice",
+   "correspondent": "MediaWelt Elektronik GmbH",
+   "date": "2024-12-10",
+   "amount": 109900,
+   "currency": "EUR",
+   "invoiceNo": "MW-2024-097731"
+  },
+  "ownIban": "DE29100100100987654321"
+ },
+ {
+  "file": "Spendenquittung_2026.pdf",
+  "kind": "pdf",
+  "lang": "de",
+  "text": "Tierhilfe Nordhafen e.V.\nDeichweg 9\n24103 Nordhafen\nTierhilfe Nordhafen e.V. · Deichweg 9 · 24103 Nordhafen\nLena Fischer\nMusterweg 5\n24103 Nordhafen\nDatum: 14.02.2026\nZuwendungsbestätigung\nBestätigung über Geldzuwendungen an eine gemeinnützige Körperschaft.\nBetrag der Zuwendung: 150,00 EUR (in Worten: einhundertfünfzig)\nTag der Zuwendung: 10.02.2026. Es handelt sich nicht um den Verzicht auf Erstattung von Aufwendungen.\nTierhilfe Nordhafen e.V.\nTierhilfe Nordhafen e.V. | Deichweg 9 | 24103 Nordhafen\ninfo@tierhilfe-nordhafen.de",
+  "expect": {
+   "type": "tax",
+   "correspondent": "Tierhilfe Nordhafen e.V.",
+   "date": "2026-02-14"
+  },
+  "ownIban": "DE29100100100987654321"
  }
 ]

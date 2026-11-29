@@ -8,6 +8,7 @@ FILES=("$@"); [ ${#FILES[@]} -gt 0 ] || FILES=(demo-docs/*)
 DAV="$BASE/remote.php/dav/files/$U"
 for d in Paperflow Paperflow/Inbox; do curl -s -o /dev/null -u "$U:$P" -X MKCOL "$DAV/$d" || true; done
 for f in "${FILES[@]}"; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -u "$U:$P" -T "$f" "$DAV/Paperflow/Inbox/$(basename "$f")")
+  enc=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$(basename "$f")")
+  code=$(curl -s -o /dev/null -w '%{http_code}' -u "$U:$P" -T "$f" "$DAV/Paperflow/Inbox/$enc" || echo ERR)
   echo "$code $(basename "$f")"
 done

@@ -204,6 +204,20 @@
   };
   PF.debounce = function (fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; };
 
+  /* celebration: a burst of paper confetti from a point (inbox zero, all paid) */
+  PF.confetti = function (x, y, n) {
+    if (PF.reduced() || typeof document === 'undefined') { return; }
+    var colors = ['#6d5bf4', '#22c3ee', '#f472b6', '#10b981', '#f59e0b', '#ffffff'];
+    x = x == null ? root.innerWidth / 2 : x; y = y == null ? root.innerHeight / 3 : y;
+    for (var i = 0; i < (n || 90); i++) {
+      var c = PF.h('i', { class: 'pf-confetti', style: { left: x + 'px', top: y + 'px', background: colors[i % colors.length] } });
+      document.body.appendChild(c);
+      var ang = Math.random() * Math.PI * 2, v = 120 + Math.random() * 320, dx = Math.cos(ang) * v, dy = Math.sin(ang) * v - 220, rot = (Math.random() - .5) * 1440;
+      c.animate([{ transform: 'translate(-50%,-50%) rotate(0) scale(1)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + dx * 0.6 + 'px), calc(-50% + ' + dy * 0.6 + 'px)) rotate(' + rot / 2 + 'deg)', opacity: 1, offset: 0.4 },
+        { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + (dy + 520) + 'px)) rotate(' + rot + 'deg) scale(.6)', opacity: 0 }], { duration: 1600 + Math.random() * 900, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = (function (el) { return function () { el.remove(); }; })(c);
+    }
+  };
+
   /* ---- toasts ---- */
   PF.toast = function (msg, action, onAction, kind) {
     var host = document.getElementById('pf-toasts') || document.body.appendChild(PF.h('div', { id: 'pf-toasts', class: 'pf-toasts', role: 'status', 'aria-live': 'polite' }));

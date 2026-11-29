@@ -41,7 +41,7 @@
       set_preview: 'Example', set_reminders: 'Reminders', set_threshold: 'Confidence to file on its own', set_threshold_help: 'Below this, documents wait in the review.', set_typetag: 'Tag with the type', set_typetag_help: 'Adds a collaborative tag like “Invoice”.',
       settings_sub: 'How Paperflow names, files and reminds.', settings_title: 'Settings', sheet_review: 'Paperflow is not sure about this one.', skip: 'Skip', sort_n: 'Sort {n} documents', sort_none: 'Nothing to sort', sort_now: 'Sort now',
       stamp_file: 'FILE', stamp_skip: 'LATER', tag_add: 'Add tag…', then: 'Then', timeline_pick: 'Pick months', today: 'today', undo: 'Undo', undo_done: 'Undone.', undo_partial: 'Undone, {n} steps could not be reverted.', undone: 'undone',
-      fulltext_ph: 'Search the full text, also of scans…', upload: 'Upload', upload_unsupported: 'Only PDF and images.', uploaded: '{n} files added to the inbox', while_away: '{n} documents were sorted while you were away'
+      rib_sorted: 'sorted this week', rib_review: 'to review', rib_due: 'due soon', rib_total: 'in the archive', fulltext_ph: 'Search the full text, also of scans…', upload: 'Upload', upload_unsupported: 'Only PDF and images.', uploaded: '{n} files added to the inbox', while_away: '{n} documents were sorted while you were away'
     },
     de: {
       nav_inbox: 'Eingang', nav_review: 'Prüfen', nav_overview: 'Übersicht', nav_archive: 'Archiv', nav_rules: 'Regeln', nav_settings: 'Einstellungen',
@@ -82,7 +82,7 @@
       set_preview: 'Beispiel', set_reminders: 'Erinnerungen', set_threshold: 'Sicherheit für selbstständiges Ablegen', set_threshold_help: 'Darunter warten Dokumente in „Prüfen“.', set_typetag: 'Mit der Art verschlagworten', set_typetag_help: 'Fügt ein Schlagwort wie „Rechnung“ hinzu.',
       settings_sub: 'Wie Paperflow benennt, ablegt und erinnert.', settings_title: 'Einstellungen', sheet_review: 'Bei diesem Dokument ist Paperflow unsicher.', skip: 'Später', sort_n: '{n} Dokumente sortieren', sort_none: 'Nichts zu sortieren', sort_now: 'Jetzt sortieren',
       stamp_file: 'ABLEGEN', stamp_skip: 'SPÄTER', tag_add: 'Schlagwort…', then: 'Dann', timeline_pick: 'Monate wählen', today: 'heute', undo: 'Rückgängig', undo_done: 'Rückgängig gemacht.', undo_partial: 'Rückgängig gemacht, {n} Schritte ließen sich nicht zurücknehmen.', undone: 'rückgängig',
-      fulltext_ph: 'Volltext durchsuchen, auch in Scans…', upload: 'Hochladen', upload_unsupported: 'Nur PDF und Bilder.', uploaded: '{n} Dateien in den Eingang gelegt', while_away: 'In deiner Abwesenheit wurden {n} Dokumente sortiert'
+      rib_sorted: 'diese Woche sortiert', rib_review: 'zu prüfen', rib_due: 'bald fällig', rib_total: 'im Archiv', fulltext_ph: 'Volltext durchsuchen, auch in Scans…', upload: 'Hochladen', upload_unsupported: 'Nur PDF und Bilder.', uploaded: '{n} Dateien in den Eingang gelegt', while_away: 'In deiner Abwesenheit wurden {n} Dokumente sortiert'
     },
     it: {
       nav_inbox: 'Posta', nav_review: 'Da controllare', nav_overview: 'Panoramica', nav_archive: 'Archivio', nav_rules: 'Regole', nav_settings: 'Impostazioni',
@@ -123,7 +123,7 @@
       set_preview: 'Esempio', set_reminders: 'Promemoria', set_threshold: 'Sicurezza per archiviare da solo', set_threshold_help: 'Sotto questa soglia i documenti aspettano in «Da controllare».', set_typetag: 'Etichetta con il tipo', set_typetag_help: 'Aggiunge un’etichetta come «Fattura».',
       settings_sub: 'Come Paperflow nomina, archivia e ricorda.', settings_title: 'Impostazioni', sheet_review: 'Paperflow non è sicuro di questo documento.', skip: 'Dopo', sort_n: 'Ordina {n} documenti', sort_none: 'Niente da ordinare', sort_now: 'Ordina ora',
       stamp_file: 'ARCHIVIA', stamp_skip: 'DOPO', tag_add: 'Etichetta…', then: 'Allora', timeline_pick: 'Scegli i mesi', today: 'oggi', undo: 'Annulla', undo_done: 'Annullato.', undo_partial: 'Annullato, {n} passi non sono stati ripristinati.', undone: 'annullato',
-      fulltext_ph: 'Cerca nel testo completo, anche delle scansioni…', upload: 'Carica', upload_unsupported: 'Solo PDF e immagini.', uploaded: '{n} file aggiunti alla posta', while_away: 'Mentre eri via sono stati ordinati {n} documenti'
+      rib_sorted: 'ordinati questa settimana', rib_review: 'da controllare', rib_due: 'in scadenza', rib_total: 'in archivio', fulltext_ph: 'Cerca nel testo completo, anche delle scansioni…', upload: 'Carica', upload_unsupported: 'Solo PDF e immagini.', uploaded: '{n} file aggiunti alla posta', while_away: 'Mentre eri via sono stati ordinati {n} documenti'
     }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = S; } else { root.PFStrings = S; }

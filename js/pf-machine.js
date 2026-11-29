@@ -24,7 +24,7 @@
         lines.appendChild(h('div', { class: 'pf-page-hero', style: { color: PF.typeColor(doc.type) } }, PF.icon('file', 34), h('b', { text: doc.correspondent || doc.original || doc.name || '' }), doc.amount != null ? h('span', { text: PF.money(doc.amount, doc.currency) }) : null));
         for (var i = 0; i < 9; i++) { lines.appendChild(h('i', { class: 'pf-skel', style: { width: (40 + ((i * 37) % 55)) + '%' } })); }
       }
-      page.insertBefore(lines, boxes);
+      page.insertBefore(lines, boxes.parentNode === page ? boxes : null);
     };
     var src = doc.thumbUrl || (doc.fileId && /^image\//.test(doc.mime || '') ? (root.OC ? root.OC.generateUrl('/core/preview?fileId=' + doc.fileId + '&x=600&y=800&a=1') : null) : null);
     if (src && !opts.textOnly) {

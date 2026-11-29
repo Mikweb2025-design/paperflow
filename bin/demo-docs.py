@@ -145,7 +145,7 @@ for k, m in enumerate(range(6, 12)):
     invoice('stadtwerke', 'de', d, amounts[k], 'SW-2026-%05d' % (4100 + m * 7), 'Strom %s 2026' % mt, 14 if m < 11 else 37,
             fname='Scan_%s_%02d.pdf' % ('2026', m) if m != 11 else 'IMG_20261103_scan.pdf', kind='pdf' if m != 9 else 'scan')
 # Lumenia gas (IT), three bills
-for k, (m, cents) in enumerate([(8, 4310), (10, 6125), (11, 9870)]):
+for k, (m, cents) in enumerate([(8, 4310), (9, 4790), (10, 6125), (11, 9870)]):
     d = date(2026, m, 12)
     mt = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'][m - 2]
     invoice('lumenia', 'it', d, cents, 'FT/%d/2026' % (8800 + m * 13), 'gas %s 2026' % mt, 21 if m < 11 else 24, fname='fattura_lumenia_%02d.pdf' % m, kind='pdf' if m != 10 else 'scan')
@@ -192,14 +192,16 @@ add('praxis', 'pdf', 'Arztrechnung_Roth.pdf', 'de', 'Privatrechnung nach GOÄ',
     ['Zahlbar innerhalb von 30 Tagen ohne Abzug auf IBAN ' + fmt_iban(C['praxis']['iban']) + '.', 'Mit freundlichen Grüßen', 'Dr. med. Anna Roth'],
     expect=dict(type='medical', correspondent='Praxis Dr. med. Anna Roth', date=d.isoformat(), amount=8643, currency='EUR', due='2026-12-18', dueKind='payment'))
 
-# bank statement scan (DE)
-d = date(2026, 11, 1)
+# bank statement scan (DE): pays several open invoices (paid-matching)
+d = date(2026, 11, 26)
 add('kontor', 'scan', 'Kontoauszug_2026_11.pdf', 'de', 'Kontoauszug Nr. 11/2026',
     [('Konto', fmt_iban(MY_IBAN['de'])), ('Datum', dfmt(d, 'de'))],
-    ['Alter Saldo per 30.09.2026: 2.418,22 EUR'],
-    [('02.10. Lastschrift Stadtwerke Nordhafen', '', '-58,90'), ('05.10. Gehalt Nordlicht Software', '', '3.112,40'), ('14.10. Kartenzahlung Bäckerei', '', '-12,85'),
-     ('20.10. Dauerauftrag Miete', '', '-950,00')],
-    [('Neuer Saldo per 31.10.2026', '4.508,87 EUR')], ['Bitte prüfen Sie Ihren Kontoauszug.'],
+    ['Zeitraum 27.10.2026 - 25.11.2026', 'Alter Saldo per 26.10.2026: 2.418,22 EUR'],
+    [('30.10. Lastschrift Lumenia Energia FT/8917/2026', '', '-47,90'), ('02.11. Überweisung Brightwave Internet BW-2026-0310', '', '-34,99'),
+     ('05.11. Gehalt Nordlicht Software', '', '3.112,40'), ('06.11. Lastschrift Stadtwerke Nordhafen SW-2026-04170', '', '-72,40'),
+     ('10.11. Lastschrift Lumenia Energia FT/8930/2026', '', '-61,25'), ('20.11. Dauerauftrag Miete', '', '-950,00'),
+     ('21.11. Kartenzahlung Brotzeit Bäckerei', '', '-12,85')],
+    [('Neuer Saldo per 25.11.2026', '4.351,23 EUR')], ['Bitte prüfen Sie Ihren Kontoauszug.'],
     expect=dict(type='bank', correspondent='Kontor Bank AG', date=d.isoformat()), payto=False)
 
 # payslip (DE)
@@ -287,6 +289,32 @@ add('cloudnest', 'pdf', 'cloudnest_invoice_nov.pdf', 'en', 'Invoice',
     ['Paid by credit card. Thank you for your business.'],
     expect=dict(type='invoice', correspondent='Cloudnest Hosting Inc.', date=d.isoformat(), amount=2400, currency='USD'), payto=False)
 
+
+# purchases with a warranty (warranty wallet)
+C['mediawelt'] = dict(name='MediaWelt Elektronik GmbH', street='Kaufhausplatz 2', city='24103 Nordhafen', web='www.mediawelt-elektronik.example', mail='', iban=iban('DE', '50010517' + '0648489890'), vat='DE' + '233445566', color=(220, 30, 40), lang='de')
+d = date(2025, 1, 20)
+add('mediawelt', 'pdf', 'Rechnung_Waschmaschine.pdf', 'de', 'Rechnung',
+    [('Rechnungsnummer', 'MW-2025-118812'), ('Rechnungsdatum', dfmt(d, 'de'))],
+    ['Sehr geehrte Frau Fischer,', 'vielen Dank für Ihren Einkauf. Lieferung und Anschluss am 22.01.2025.'],
+    [('Waschmaschine AquaPro 8 kg, Seriennummer AQ8-55120934', '1', '549,00'), ('Lieferung und Anschluss', '1', '40,00')],
+    [('Nettobetrag', '494,96 €'), ('MwSt. 19 %', '94,04'), ('Gesamtbetrag', '589,00 €')], ['Bezahlt per Karte.', 'Mit freundlichen Grüßen', 'MediaWelt Elektronik GmbH'],
+    expect=dict(type='invoice', correspondent='MediaWelt Elektronik GmbH', date=d.isoformat(), amount=58900, currency='EUR', invoiceNo='MW-2025-118812'), payto=False)
+d = date(2024, 12, 10)
+add('mediawelt', 'pdf', 'Rechnung_Laptop.pdf', 'de', 'Rechnung',
+    [('Rechnungsnummer', 'MW-2024-097731'), ('Rechnungsdatum', dfmt(d, 'de'))],
+    ['Sehr geehrte Frau Fischer,', 'vielen Dank für Ihren Einkauf.'],
+    [('Laptop Nordbook 14 Pro, Seriennummer NB14-7741', '1', '1.099,00')],
+    [('Nettobetrag', '923,53 €'), ('MwSt. 19 %', '175,47'), ('Gesamtbetrag', '1.099,00 €')], ['Bezahlt per Karte.', 'MediaWelt Elektronik GmbH'],
+    expect=dict(type='invoice', correspondent='MediaWelt Elektronik GmbH', date=d.isoformat(), amount=109900, currency='EUR', invoiceNo='MW-2024-097731'), payto=False)
+
+# donation receipt (tax package)
+C['tierhilfe'] = dict(name='Tierhilfe Nordhafen e.V.', street='Deichweg 9', city='24103 Nordhafen', web='', mail='info@tierhilfe-nordhafen.de', iban=iban('DE', '21050170' + '0012345678'), vat='', color=(40, 140, 90), lang='de')
+d = date(2026, 2, 14)
+add('tierhilfe', 'pdf', 'Spendenquittung_2026.pdf', 'de', 'Zuwendungsbestätigung',
+    [('Datum', dfmt(d, 'de'))],
+    ['Bestätigung über Geldzuwendungen an eine gemeinnützige Körperschaft.', 'Betrag der Zuwendung: 150,00 EUR (in Worten: einhundertfünfzig)', 'Tag der Zuwendung: 10.02.2026. Es handelt sich nicht um den Verzicht auf Erstattung von Aufwendungen.'],
+    closing=['Tierhilfe Nordhafen e.V.'],
+    expect=dict(type='tax', correspondent='Tierhilfe Nordhafen e.V.', date=d.isoformat()), payto=False)
 
 # ---------------------------------------------------------------------------------------------------------------
 def text_lines(doc):
@@ -563,6 +591,8 @@ def main():
         exp = dict(doc['expect'])
         samples.append({'file': doc['file'], 'kind': doc['kind'], 'lang': doc['lang'], 'text': '\n'.join(text_lines(doc)), 'expect': exp,
                         'ownIban': MY_IBAN[doc['lang']]})
+    import shutil
+    shutil.copyfile(os.path.join(OUT, 'brightwave_10.pdf'), os.path.join(OUT, 'brightwave_10 (copy).pdf'))
     with open(os.path.join(ROOT, 'tests', 'fixtures', 'samples.json'), 'w', encoding='utf-8') as f:
         json.dump(samples, f, ensure_ascii=False, indent=1)
     print('%d documents in %s' % (len(docs), OUT))

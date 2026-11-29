@@ -150,7 +150,12 @@
       updateSortBtn();
       renderRecent();
       renderHistory();
-      if (S.data.review.length) { PF.toast(t('review_waiting', { n: S.data.review.length }), t('open_review'), function () { go('review'); }); } else if (filed) { PF.toast(t('all_sorted')); }
+      if (S.data.review.length) { PF.toast(t('review_waiting', { n: S.data.review.length }), t('open_review'), function () { go('review'); }); } else if (filed) {
+        PF.toast(t('all_sorted'));
+        var cab = main.querySelector('.pf-cabinet');
+        var r = cab ? cab.getBoundingClientRect() : null;
+        PF.confetti(r ? r.left + r.width / 2 : null, r ? r.top + 40 : null, 120);
+      }
       maybeOnboard();
     }).catch(fail);
   }
@@ -170,9 +175,10 @@
     main.appendChild(section(t('inbox_title'), t('inbox_sub', { path: '/' + d.settings.inbox }), [
       h('button', { type: 'button', class: 'pf-btn', onclick: pickFiles }, PF.icon('upload', 17), h('span', { text: t('upload') })), sortBtn]));
     if (lvl) { main.appendChild(lvl); }
-    main.appendChild(h('div', { class: 'pf-onboard-host' }));
+    main.appendChild(ribbon(d));
     var mh = h('div', { class: 'pf-machine-host' });
     main.appendChild(mh);
+    main.appendChild(h('div', { class: 'pf-onboard-host' }));
     machine = new PF.Machine(mh, { onDrawer: function (type) { if (type === 'review') { go('review'); } else { S.filters = { type: type }; go('archive'); } } });
     machine.setPending(d.pending);
     machine.setCounts(d.drawers, d.review.length);
@@ -196,6 +202,21 @@
       setTimeout(function () { PF.toast(t('while_away', { n: fresh.length })); machine.replay(fresh); }, 500);
     }
     if (d.pending.length && root.sessionStorage && sessionStorage.getItem('pf-autorun') === '1') { setTimeout(runMachine, 600); }
+  }
+
+  /* the live numbers above the machine */
+  function ribbon(d) {
+    var week = d.recent.length, due = 0, over = 0;
+    d.recent.concat(d.review).forEach(function (x) { if (x.due && !x.paid) { var u = PF.urgency(x.due, today()); if (u === 'overdue') { over++; } else if (u !== 'later') { due++; } } });
+    var chip = function (icon, n, label, cls, go2) {
+      var b = h('b', { text: '0' });
+      var el = h(go2 ? 'button' : 'span', { class: 'pf-rib ' + (cls || ''), type: go2 ? 'button' : null, onclick: go2 || null }, h('span', { class: 'pf-rib-ico' }, PF.icon(icon, 15)), b, h('span', { text: label }));
+      setTimeout(function () { PF.countUp(b, n); }, 200);
+      return el;
+    };
+    return h('div', { class: 'pf-ribbon' },
+      chip('sparkle', week, t('rib_sorted')), chip('review', d.review.length, t('rib_review'), d.review.length ? 'warn' : '', function () { go('review'); }),
+      chip('bell', due, t('rib_due'), due ? 'hot' : '', function () { go('overview'); }), chip('archive', d.total, t('rib_total'), '', function () { S.filters = {}; go('archive'); }));
   }
 
   function docCard(doc, opts) {
@@ -262,7 +283,7 @@
     var step = function (n, done, title, text, action) {
       return h('li', { class: 'pf-step' + (done ? ' done' : '') }, h('span', { class: 'pf-step-n' }, done ? PF.icon('check', 16) : String(n)), h('div', null, h('b', { text: title }), h('p', { text: text }), action || null));
     };
-    var card = h('section', { class: 'pf-onboard' },
+    var card = h('section', { class: 'pf-onboard' + (s2 ? ' compact' : '') },
       h('div', { class: 'pf-onb-art' }, emptyArt('hello')),
       h('div', { class: 'pf-onb-body' },
         h('h3', { text: t('onb_title') }), h('p', { class: 'pf-sub', text: t('onb_sub') }),
