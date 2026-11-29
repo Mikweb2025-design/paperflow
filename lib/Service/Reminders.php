@@ -41,6 +41,37 @@ class Reminders {
 			$this->store->updateDoc($uid, $d['id'], ['reminded' => $d['due']]);
 			$sent++;
 		}
+		return $sent + $this->warranties($today);
+	}
+
+	/** warranty ends: one notification 90, 30 and 7 days before (Warranty::REMIND) */
+	public function warranties(string $today): int {
+		$sent = 0;
+		foreach ($this->store->warrantiesEnding($today, Dates::addDays($today, 90)) as $d) {
+			if (!$this->settings->allowed($d['uid'])) {
+				continue;
+			}
+			$left = Dates::diffDays($today, (string)$d['warrantyEnd']);
+			$bucket = null;
+			foreach ([7, 30, 90] as $b) {
+				if ($left <= $b) {
+					$bucket = $b;
+					break;
+				}
+			}
+			if ($bucket === null || ($d['wReminded'] !== null && $d['wReminded'] <= $bucket)) {
+				continue;
+			}
+			$n = $this->notifications->createNotification();
+			$n->setApp('paperflow')->setUser($d['uid'])->setObject('warranty', (string)$d['id']);
+			$this->notifications->markProcessed($n);
+			$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('warranty', [
+				'product' => $d['product'] ?: ($d['correspondent'] ?? ''), 'end' => $d['warrantyEnd'], 'days' => $left, 'name' => $d['name'],
+			]);
+			$this->notifications->notify($n);
+			$this->store->updateDoc($d['uid'], $d['id'], ['wReminded' => $bucket]);
+			$sent++;
+		}
 		return $sent;
 	}
 }

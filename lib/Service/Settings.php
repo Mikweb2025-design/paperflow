@@ -36,7 +36,7 @@ class Settings {
 
 	public const USER_DEFAULTS = [
 		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
-		'notify_review' => '1', 'onboarded' => '0', 'lang' => '',
+		'notify_review' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '',
 	];
 
 	public function __construct(
@@ -139,6 +139,15 @@ class Settings {
 		return implode('/', $parts);
 	}
 
+	/** country for the tax categories: own setting, else from the language (de -> DE, it -> IT, en -> EN) */
+	public function country(string $uid): string {
+		$c = strtoupper($this->get($uid, 'country'));
+		if (in_array($c, ['DE', 'AT', 'IT', 'CH', 'EN'], true)) {
+			return $c;
+		}
+		return ['de' => 'DE', 'it' => 'IT'][$this->lang($uid)] ?? 'EN';
+	}
+
 	public function inbox(string $uid): string {
 		$p = self::cleanPath($this->get($uid, 'inbox'));
 		return $p !== '' ? $p : (self::cleanPath($this->admin('default_inbox')) ?: 'Paperflow/Inbox');
@@ -171,6 +180,7 @@ class Settings {
 			'notifyReview' => $this->get($uid, 'notify_review') === '1',
 			'onboarded' => $this->get($uid, 'onboarded') === '1',
 			'lang' => $this->lang($uid),
+			'country' => $this->country($uid),
 		];
 	}
 
@@ -178,7 +188,7 @@ class Settings {
 	public function saveUser(string $uid, array $in): array {
 		$bad = [];
 		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
-			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'onboarded' => 'onboarded'];
+			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'onboarded' => 'onboarded', 'country' => 'country'];
 		foreach ($map as $k => $key) {
 			if (!array_key_exists($k, $in)) {
 				continue;
@@ -197,6 +207,9 @@ class Settings {
 				case 'namePattern':
 				case 'folderPattern':
 					(mb_strlen($v) > 200 || Pattern::unknown($v) !== []) ? $bad[] = $k : $this->set($uid, $key, $v);
+					break;
+				case 'country':
+					in_array(strtoupper($v), ['DE', 'AT', 'IT', 'CH', 'EN', ''], true) ? $this->set($uid, $key, strtoupper($v)) : $bad[] = $k;
 					break;
 				case 'threshold':
 				case 'remindDays':

@@ -14,8 +14,8 @@ use OCP\IDBConnection;
 class Store {
 	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
 		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error',
-		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref'];
-	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of'];
+		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded'];
+	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded'];
 
 	public function __construct(private IDBConnection $db) {
 	}
@@ -35,14 +35,14 @@ class Store {
 			'filedAt' => $r['filed_at'] === null ? null : (int)$r['filed_at'], 'reminded' => $r['reminded'], 'calUri' => $r['cal_uri'], 'error' => $r['error'],
 			'learned' => json_decode((string)($r['learned'] ?? ''), true) ?: null,
 			'warrantyEnd' => $r['warranty_end'] ?? null, 'product' => $r['product'] ?? null, 'taxCat' => $r['tax_cat'] ?? null, 'period' => $r['period'] ?? null,
-			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null,
+			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null, 'wReminded' => isset($r['w_reminded']) ? (int)$r['w_reminded'] : null,
 		];
 	}
 
 	/** API-ish values -> DB columns */
 	public static function row(array $d): array {
 		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri',
-			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref'];
+			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref', 'wReminded' => 'w_reminded'];
 		$out = [];
 		foreach ($d as $k => $v) {
 			$col = $map[$k] ?? $k;
@@ -195,6 +195,35 @@ class Store {
 			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)));
 		$r = $q->executeQuery()->fetch();
 		return $r === false ? '' : (string)$r['content'];
+	}
+
+	/** texts of many documents at once (capped) @return array<int,string> */
+	public function texts(string $uid, array $ids, int $cap = 6000): array {
+		$out = [];
+		foreach (array_chunk(array_values(array_unique(array_map('intval', $ids))), 500) as $chunk) {
+			$q = $this->db->getQueryBuilder();
+			$q->select('doc_id', 'content')->from('pf_text')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+				->andWhere($q->expr()->in('doc_id', $q->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			foreach ($q->executeQuery()->fetchAll() as $r) {
+				$out[(int)$r['doc_id']] = mb_substr((string)$r['content'], 0, $cap);
+			}
+		}
+		return $out;
+	}
+
+	/** warranties ending between from and to, all users @return list<array> */
+	public function warrantiesEnding(string $from, string $to): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_docs')->where($q->expr()->gte('warranty_end', $q->createNamedParameter($from)))
+			->andWhere($q->expr()->lte('warranty_end', $q->createNamedParameter($to)))
+			->andWhere($q->expr()->eq('status', $q->createNamedParameter('filed')))->setMaxResults(2000);
+		$out = [];
+		foreach ($q->executeQuery()->fetchAll() as $r) {
+			$d = self::doc($r);
+			$d['uid'] = (string)$r['uid'];
+			$out[] = $d;
+		}
+		return $out;
 	}
 
 	/** search snippets for the unified search: matching documents with the text around the hit @return list<array> */

@@ -12,3 +12,4 @@ docker exec -u www-data "$C" php occ upgrade >/dev/null 2>&1 || true
 docker exec -u www-data "$C" php occ config:app:set paperflow installed_version --value 0.0.1 >/dev/null
 docker exec -u www-data "$C" php occ upgrade >/dev/null 2>&1 || true
 docker exec -u www-data "$C" php occ app:list | grep -E '^  - paperflow'
+docker exec "$C" sh -c "apachectl -k graceful 2>/dev/null || true"

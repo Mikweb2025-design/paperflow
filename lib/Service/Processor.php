@@ -16,6 +16,9 @@ use OCA\Paperflow\Domain\Highlights;
 use OCA\Paperflow\Domain\Identifiers;
 use OCA\Paperflow\Domain\Learner;
 use OCA\Paperflow\Domain\Pattern;
+use OCA\Paperflow\Domain\Products;
+use OCA\Paperflow\Domain\TaxPackage;
+use OCA\Paperflow\Domain\Warranty;
 use OCA\Paperflow\Domain\Rules;
 use OCA\Paperflow\Domain\UndoPlanner;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -241,6 +244,8 @@ class Processor {
 				'tags' => $tags, 'fields' => $fields, 'confidence' => (float)$a['confidence'], 'engine' => $ex['engine'], 'pages' => $ex['pages'], 'updated' => $this->now(),
 				'name' => $file->getName(), 'path' => $this->rel($uid, $file), 'size' => $file->getSize(),
 			];
+			// what was bought (warranty wallet), how often it is billed (subscriptions), tax category (tax package)
+			$upd += $this->insights($uid, $upd + ['id' => $id, 'title' => $a['title']], $ex['text']);
 			// bank statements and payslips name the user's own account: remember it, it never identifies a sender
 			if (in_array($upd['type'], ['bank', 'payslip'], true)) {
 				$own = array_column(Identifiers::ibans($ex['text']), 'iban');
@@ -269,6 +274,26 @@ class Processor {
 				@unlink($tmp);
 			}
 		}
+	}
+
+	/** product, billing period, warranty end and tax category of a document */
+	public function insights(string $uid, array $doc, string $text): array {
+		$product = Products::product($text, (string)$doc['type']);
+		$rec = $doc + ['product' => $product, 'text' => $text];
+		$out = ['product' => $product === null ? null : mb_substr($product, 0, 190), 'period' => Products::period($text), 'warrantyEnd' => null, 'taxCat' => null];
+		try {
+			$w = Warranty::item($rec, $this->today(), ['legalMonths' => (int)$this->settings->admin('warranty_months')]);
+			$out['warrantyEnd'] = $w['end'] ?? null;
+		} catch (\Throwable $e) {
+			$this->logger->debug('Paperflow warranty: ' . $e->getMessage(), ['app' => 'paperflow']);
+		}
+		try {
+			$t = TaxPackage::categorize($rec, $this->settings->country($uid));
+			$out['taxCat'] = $t['key'] ?? null;
+		} catch (\Throwable $e) {
+			$this->logger->debug('Paperflow tax: ' . $e->getMessage(), ['app' => 'paperflow']);
+		}
+		return $out;
 	}
 
 	private function refineWithAi(string $uid, string $text, array $a): array {
@@ -375,7 +400,7 @@ class Processor {
 		return ['type' => $doc['type'], 'correspondent' => $doc['correspondent'], 'tags' => $doc['tags']];
 	}
 
-	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid'];
+	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid', 'taxCat', 'product', 'warrantyEnd'];
 
 	/** validates user input for the editable fields @return array{0:array,1:list<string>} [values, invalid keys] */
 	public static function cleanFields(array $in): array {
@@ -390,8 +415,12 @@ class Processor {
 				case 'type':
 					DocTypes::valid((string)$v) ? $out[$k] = (string)$v : $bad[] = $k;
 					break;
+				case 'taxCat':
+					$v === null || $v === '' ? $out[$k] = null : (preg_match('/^[a-z0-9_]{2,32}$/', (string)$v) === 1 ? $out[$k] = (string)$v : $bad[] = $k);
+					break;
 				case 'date':
 				case 'due':
+				case 'warrantyEnd':
 					if ($v === null || $v === '') {
 						$out[$k] = null;
 					} elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) === 1 && checkdate((int)substr($v, 5, 2), (int)substr($v, 8, 2), (int)substr($v, 0, 4))) {
@@ -428,6 +457,9 @@ class Processor {
 				default:
 					$s = trim((string)$v);
 					$out[$k] = $s === '' ? null : mb_substr($s, 0, $k === 'invoiceNo' ? 64 : 190);
+					if ($k === 'product' && $s === '') {
+						$out[$k] = null;
+					}
 			}
 		}
 		if (isset($out['due']) && $out['due'] !== null && !isset($out['dueKind']) && !array_key_exists('dueKind', $out)) {
@@ -451,6 +483,12 @@ class Processor {
 			$before[$k] = $doc[$k];
 		}
 		$changed = array_filter($vals, fn ($v, $k) => $doc[$k] !== $v, ARRAY_FILTER_USE_BOTH);
+		if (array_key_exists('paid', $changed)) {
+			$before['paidAt'] = $doc['paidAt'];
+			$before['paidRef'] = $doc['paidRef'];
+			$changed['paidAt'] = $changed['paid'] ? $this->today() : null;
+			$changed['paidRef'] = $changed['paid'] ? 'manual' : null;
+		}
 		if ($changed === []) {
 			return $this->present($doc);
 		}

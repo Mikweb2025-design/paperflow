@@ -10,6 +10,7 @@ namespace OCA\Paperflow\Controller;
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\DocTypes;
+use OCA\Paperflow\Domain\Epc;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\Rules;
 use OCA\Paperflow\Domain\Stats;
@@ -154,7 +155,26 @@ class ApiController extends Controller {
 		return $this->guard(function (string $uid) use ($id) {
 			$d = $this->store->getDoc($uid, $id) ?? throw new NotFoundException();
 			$out = $this->processor->present($d);
-			$out['text'] = mb_substr($this->store->getText($uid, $id), 0, 20000);
+			$text = $this->store->getText($uid, $id);
+			$out['text'] = mb_substr($text, 0, 20000);
+			// "pay with one scan": SEPA QR (EPC069-12 / GiroCode) for open bills with IBAN and amount in EUR
+			$out['epc'] = null;
+			if (!$d['paid'] && !empty($d['iban']) && ($d['amount'] ?? 0) > 0 && in_array($d['type'], ['invoice', 'tax', 'medical', 'insurance', 'other'], true)) {
+				try {
+					$label = ['de' => 'Rechnung', 'it' => 'Fattura', 'en' => 'Invoice'][$this->settings->lang($uid)] ?? 'Invoice';
+					$b = Epc::fromDocument($d, $text, $label);
+					$q = Epc::qr($b, 5);
+					if ($q !== null) {
+						$out['epc'] = $q + ['fields' => $b['fields'] ?? null, 'warnings' => $b['warnings'] ?? []];
+					}
+				} catch (\Throwable $e) {
+					$this->logger->debug('Paperflow EPC: ' . $e->getMessage(), ['app' => 'paperflow']);
+				}
+			}
+			if (!empty($d['dupOf'])) {
+				$o = $this->store->getDoc($uid, (int)$d['dupOf']);
+				$out['duplicate'] = $o === null ? null : ['id' => $o['id'], 'name' => $o['name'], 'path' => $o['path']];
+			}
 			$out['history'] = $this->store->logs($uid, $id, 30);
 			$out['fileUrl'] = $this->urls->linkToRoute('files.View.showFile', ['fileid' => $d['fileId']]);
 			$out['davUrl'] = $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid) . implode('/', array_map('rawurlencode', explode('/', $d['path'])));

@@ -123,4 +123,15 @@ class Ai {
 		}
 		return $r;
 	}
+
+	/** rephrases a computed answer (only the question and the computed sentence are sent) */
+	public function phrase(string $uid, string $question, string $facts): string {
+		if (!in_array('core:text2text', $this->taskTypes(), true)) {
+			return '';
+		}
+		$prompt = "Answer the user's question in one or two friendly sentences, in the language of the question, using only these facts. Do not invent numbers.\n"
+			. 'Question: ' . mb_substr($question, 0, 300) . "\nFacts: " . mb_substr($facts, 0, 600);
+		$out = $this->runTask('core:text2text', ['input' => $prompt], $uid);
+		return is_array($out) ? trim(mb_substr((string)($out['output'] ?? ''), 0, 600)) : '';
+	}
 }
