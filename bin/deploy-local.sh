@@ -9,4 +9,6 @@ docker cp "$TMP/pf.tgz" "$C:/tmp/paperflow-dev.tgz"
 docker exec "$C" sh -c 'cd /var/www/html/custom_apps 2>/dev/null || { mkdir -p /var/www/html/custom_apps; cd /var/www/html/custom_apps; }; rm -rf paperflow && tar xzf /tmp/paperflow-dev.tgz && chown -R www-data:www-data paperflow && rm /tmp/paperflow-dev.tgz'
 docker exec -u www-data "$C" php occ app:enable paperflow 2>&1 | tail -2
 docker exec -u www-data "$C" php occ upgrade >/dev/null 2>&1 || true
+docker exec -u www-data "$C" php occ config:app:set paperflow installed_version --value 0.0.1 >/dev/null
+docker exec -u www-data "$C" php occ upgrade >/dev/null 2>&1 || true
 docker exec -u www-data "$C" php occ app:list | grep -E '^  - paperflow'

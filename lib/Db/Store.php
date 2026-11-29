@@ -13,8 +13,9 @@ use OCP\IDBConnection;
 /** All database access of the app. Every query is filtered by the user id: no cross-user reads. */
 class Store {
 	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
-		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error'];
-	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at'];
+		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error',
+		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref'];
+	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of'];
 
 	public function __construct(private IDBConnection $db) {
 	}
@@ -33,12 +34,15 @@ class Store {
 			'engine' => (string)$r['engine'], 'pages' => (int)$r['pages'], 'created' => (int)$r['created'], 'updated' => (int)$r['updated'],
 			'filedAt' => $r['filed_at'] === null ? null : (int)$r['filed_at'], 'reminded' => $r['reminded'], 'calUri' => $r['cal_uri'], 'error' => $r['error'],
 			'learned' => json_decode((string)($r['learned'] ?? ''), true) ?: null,
+			'warrantyEnd' => $r['warranty_end'] ?? null, 'product' => $r['product'] ?? null, 'taxCat' => $r['tax_cat'] ?? null, 'period' => $r['period'] ?? null,
+			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null,
 		];
 	}
 
 	/** API-ish values -> DB columns */
 	public static function row(array $d): array {
-		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri'];
+		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri',
+			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref'];
 		$out = [];
 		foreach ($d as $k => $v) {
 			$col = $map[$k] ?? $k;
@@ -54,8 +58,8 @@ class Store {
 			if ($col === 'paid') {
 				$v = $v ? 1 : 0;
 			}
-			if (is_string($v) && in_array($col, ['name', 'original', 'correspondent', 'error'], true)) {
-				$v = mb_substr($v, 0, $col === 'correspondent' ? 190 : 255);
+			if (is_string($v) && in_array($col, ['name', 'original', 'correspondent', 'error', 'product', 'paid_ref'], true)) {
+				$v = mb_substr($v, 0, in_array($col, ['correspondent', 'product'], true) ? 190 : 255);
 			}
 			$out[$col] = $v;
 		}

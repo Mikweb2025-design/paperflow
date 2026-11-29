@@ -61,15 +61,15 @@
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn:hover { transform: translateY(-1px); box-shadow: var(--pf-shadow); border-color: color-mix(in srgb, var(--pf-accent) 40%, transparent); }
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn:active { transform: scale(.96); }
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
-.pf-btn-s { min-height: 32px; padding: 0 12px; font-size: 13px; }
-.pf-btn-ghost { background: transparent; }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-s { min-height: 32px; padding: 0 12px; font-size: 13px; }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-ghost { background: transparent; }
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn.on { border-color: var(--pf-ok); color: var(--pf-ok); }
-.pf-btn-primary { color: #fff; border: 0; background: linear-gradient(120deg, var(--pf-accent), color-mix(in srgb, var(--pf-accent) 50%, var(--pf-accent-2))); box-shadow: 0 8px 22px -10px var(--pf-accent); }
-.pf-btn-hero { position: relative; overflow: hidden; color: #fff; border: 0; min-height: 46px; padding: 0 22px; font-size: 15px;
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-primary { color: #fff; border: 0; background: linear-gradient(120deg, var(--pf-accent), color-mix(in srgb, var(--pf-accent) 50%, var(--pf-accent-2))); box-shadow: 0 8px 22px -10px var(--pf-accent); }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-hero { position: relative; overflow: hidden; color: #fff; border: 0; min-height: 46px; padding: 0 22px; font-size: 15px;
   background: linear-gradient(120deg, var(--pf-accent), var(--pf-accent-3) 60%, var(--pf-accent-2)); background-size: 200% 100%; box-shadow: 0 12px 30px -12px var(--pf-accent); animation: pf-shift 6s ease infinite; }
-.pf-btn-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); }
-.pf-btn-hero:not(:disabled):hover::after { transition: transform .8s; transform: translateX(120%); }
-.pf-btn-hero.busy { animation: pf-shift 1.4s linear infinite; }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-hero:not(:disabled):hover::after { transition: transform .8s; transform: translateX(120%); }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-btn-hero.busy { animation: pf-shift 1.4s linear infinite; }
 @keyframes pf-shift { 50% { background-position: 100% 0; } }
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-link { background: none; border: 0; color: var(--pf-accent); cursor: pointer; padding: 6px 0; font-weight: 600; }
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-icon-btn { width: 36px; height: 36px; min-height: 0; display: inline-grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--pf-muted); cursor: pointer; padding: 0; margin: 0; transition: background .2s, color .2s, transform .2s; }

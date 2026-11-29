@@ -17,7 +17,7 @@ const used = new Set();
 for (const f of js) {
   const src = fs.readFileSync(path.join(root, 'js', f), 'utf8');
   try { new vm.Script(src, { filename: f }); } catch (e) { ok(false, 'syntax ' + f + ': ' + e.message); }
-  for (const m of src.matchAll(/\bt\('([a-zA-Z0-9_]+)'/g)) { used.add(m[1]); }
+  if (f !== 'pf-admin.js') { for (const m of src.matchAll(/\bt\('([a-zA-Z0-9_]+)'/g)) { used.add(m[1]); } }
 }
 for (const k of used) { if (!k.endsWith('_')) { ok(k in S.en, 'missing string ' + k); } }
 // dynamic keys
@@ -44,6 +44,9 @@ ok(PF.pattern('Paperflow/Archive/{year}/{type}', doc, true) === 'Paperflow/Archi
 ok(PF.pattern('{date} {amount}', { type: 'letter', correspondent: 'ACME', original: 'scan.pdf' }, false) === 'scan.pdf', 'empty pattern -> original');
 ok(PF.esc('<a href="x">') === '&lt;a href=&quot;x&quot;&gt;', 'escape');
 PF.lang = 'en';
+
+const A = require(path.join(root, 'js/pf-admin.js'));
+for (const l of ['de', 'it']) { ok(Object.keys(A.en).every((k) => k in A[l]) && Object.keys(A[l]).every((k) => k in A.en), 'admin strings ' + l); }
 
 if (fs.existsSync(path.join(__dirname, 'extra.js'))) { require('./extra.js')(ok, root, PF, S); }
 console.log((failed ? 'FAILED' : 'OK') + ': ' + checks + ' checks, ' + failed + ' failed');

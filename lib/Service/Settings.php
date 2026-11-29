@@ -21,6 +21,8 @@ class Settings {
 		'searchable_pdf' => '1',      // replace scanned PDFs with the OCR'd version (a file version keeps the original)
 		'tp_ocr' => '0',              // Nextcloud TaskProcessing as OCR fallback
 		'ai_refine' => '0',           // TaskProcessing text generation to refine uncertain fields
+		'ai_answer' => '0',           // TaskProcessing text generation phrases "ask your documents" answers (aggregates only)
+		'warranty_months' => '24',
 		'langs' => 'deu+ita+eng',
 		'max_mb' => '40',
 		'max_pages' => '20',
@@ -70,9 +72,9 @@ class Settings {
 			}
 			$v = trim((string)$v);
 			$ok = match (true) {
-				in_array($k, ['ocr', 'searchable_pdf', 'tp_ocr', 'ai_refine'], true) => in_array($v, ['0', '1'], true),
+				in_array($k, ['ocr', 'searchable_pdf', 'tp_ocr', 'ai_refine', 'ai_answer'], true) => in_array($v, ['0', '1'], true),
 				$k === 'langs' => preg_match('/^[a-z]{3}(_[a-z]+)?(\+[a-z]{3}(_[a-z]+)?)*$/', $v) === 1,
-				in_array($k, ['max_mb', 'max_pages', 'default_threshold'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'max_mb' ? 500 : ($k === 'max_pages' ? 500 : 100)),
+				in_array($k, ['max_mb', 'max_pages', 'default_threshold', 'warranty_months'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'default_threshold' ? 100 : 500),
 				str_starts_with($k, 'path_') => $v === '' || (str_starts_with($v, '/') && preg_match('/^[\w\/.\-]+$/', $v) === 1),
 				$k === 'groups' => mb_strlen($v) < 1000,
 				default => mb_strlen($v) > 0 && mb_strlen($v) < 300 && Pattern::unknown($v) === [],
