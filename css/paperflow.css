@@ -370,7 +370,9 @@
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin) .pf-kpi.alarm .pf-kpi-ico { animation: pf-ring 1.6s ease-in-out infinite; }
 @keyframes pf-ring { 10%, 30% { transform: rotate(-12deg); } 20%, 40% { transform: rotate(12deg); } 50% { transform: none; } }
 .pf-ov-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; }
-.pf-tl-card { grid-column: 1 / -1; }
+.pf-tl-card, .pf-top-card { grid-column: 1 / -1; }
+.pf-top-card .pf-ranked { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 24px; }
+.pf-root .pf-tl-scroll .pf-svg { width: auto; max-width: none; height: 222px; }
 .pf-chart { position: relative; }
 .pf-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .pf-grid { stroke: var(--pf-border); stroke-width: 1; }

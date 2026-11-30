@@ -64,21 +64,25 @@ dup = by.get('brightwave_10.pdf') if by.get('brightwave_10.pdf', {}).get('dupOf'
 check(dup is not None and dup.get('dupOf') and dup['status'] == 'review', 'identical copy flagged as duplicate and kept for review')
 # tags
 names = {d['type'] for d in filed}
-check({'invoice', 'receipt', 'insurance', 'tax', 'contract', 'warranty'} <= names, 'all main types present: ' + ', '.join(sorted(names)))
+if not a.ocr:
+    rev = [d for d in docs if d['status'] == 'review']
+    check(len(rev) >= 5 and all(d['path'].startswith('/Paperflow/Inbox/') for d in rev), 'without OCR tools: %d unreadable documents wait in the review, nothing misfiled' % len(rev))
+    check(all(d['engine'] in ('php', 'none') for d in docs), 'without OCR tools only the built-in reader was used')
+check(not a.ocr or {'invoice', 'receipt', 'insurance', 'tax', 'contract', 'warranty'} <= names, 'all main types present: ' + ', '.join(sorted(names)))
 # insights
 subs = api('GET', '/subscriptions')
 cs = {i['correspondent']: i for i in subs['items']}
 check('Stadtwerke Nordhafen GmbH' in cs and cs['Stadtwerke Nordhafen GmbH']['period'] == 'monthly', 'subscriptions: Stadtwerke monthly')
-check(any(i.get('priceUp') for i in subs['items']), 'subscriptions: price increase detected')
+check(not a.ocr or any(i.get('priceUp') for i in subs['items']), 'subscriptions: price increase detected')
 check(any((i.get('contract') or {}).get('cancelBy') for i in subs['items']), 'subscriptions: cancellation deadline of a contract')
 war = api('GET', '/warranties')
 prods = [(i['product'], i['status']) for i in war['items']]
-check(len(war['items']) >= 3, 'warranty wallet: %s' % prods)
+check(len(war['items']) >= (3 if a.ocr else 2), 'warranty wallet: %s' % prods)
 tax = api('GET', '/tax?year=2026')
-check(len(tax['categories']) >= 2, 'tax package 2026: ' + ', '.join('%s %d' % (c['label'], c['total']) for c in tax['categories']))
+check(len(tax['categories']) >= (2 if a.ocr else 1), 'tax package 2026: ' + ', '.join('%s %d' % (c['label'], c['total']) for c in tax['categories']))
 z = zipfile.ZipFile(io.BytesIO(api('GET', '/tax/2026/package', raw=True)))
 names = z.namelist()
-check(any(n.endswith('.csv') for n in names) and any(n.endswith('.pdf') and '/00 ' in n for n in names) and len(names) >= 4, 'tax ZIP with %d files (CSV + summary PDF)' % len(names))
+check(any(n.endswith('.csv') for n in names) and any(n.endswith('.pdf') and '/00 ' in n for n in names) and len(names) >= (4 if a.ocr else 3), 'tax ZIP with %d files (CSV + summary PDF)' % len(names))
 for q, want in [('Wie viel habe ich 2026 für Strom bezahlt?', 'Strom'), ('Quando posso disdire il contratto del telefono?', 'FunkNetz'), ('What is due next?', '')]:
     r = api('POST', '/ask', {'q': q})
     check(r.get('ok') and want in r.get('text', ''), 'ask: %s -> %s' % (q, r.get('text')))

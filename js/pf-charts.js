@@ -130,7 +130,7 @@
     var PX = opts.px || 9;
     var first = PF.addDays(today, -21), last = PF.addDays(today, 120);
     items.forEach(function (d) { if (d.date < first) { first = PF.addDays(d.date, -7); } if (d.date > last) { last = PF.addDays(d.date, 14); } });
-    var span = PF.days(first, last), W = Math.max(600, span * PX), H = 168, AX = 136;
+    var span = PF.days(first, last), W = Math.max(600, span * PX), H = 222, AX = 190;
     var scroller = h('div', { class: 'pf-tl-scroll', tabindex: '0', 'aria-label': opts.label || '' });
     var s = svg('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'pf-svg' });
     var x = function (iso) { return PF.days(first, iso) * PX; };
@@ -151,9 +151,11 @@
     var lanes = [], tp = tip(host);
     items.forEach(function (d, i) {
       var cx = x(d.date), lane = 0;
-      while (lanes[lane] != null && cx - lanes[lane] < 150) { lane++; }
-      lane = lane % 4; lanes[lane] = cx;
-      var cy = AX - 22 - lane * 28;
+      var lbl = (d.correspondent || PF.typeLabel(d.type)).slice(0, 18), need = Math.min(150, 26 + lbl.length * 6.6) + 6;
+      while (lane < 6 && lanes[lane] != null && cx - 8 < lanes[lane]) { lane++; }
+      if (lane >= 6) { lane = lanes.indexOf(Math.min.apply(null, lanes)); }
+      lanes[lane] = cx - 8 + need;
+      var cy = AX - 22 - lane * 27;
       var color = PF.URGENCY[d.urgency] || PF.URGENCY.later;
       var g = svg('g', { class: 'pf-tl-item u-' + d.urgency, tabindex: '0', role: 'button', 'aria-label': (d.correspondent || '') + ' ' + PF.date(d.date) + ' ' + PF.t('kind_' + (d.kind || 'payment')) });
       g.style.animationDelay = (i * 40) + 'ms';

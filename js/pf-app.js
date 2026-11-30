@@ -147,7 +147,7 @@
   function runMachine() {
     if (!machine || machine.busy || !S.data.pending.length) { return; }
     var btn = main.querySelector('.pf-sort-btn');
-    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = t('sorting'); }
     machine.run(function () { return PF.api('POST', '/api/process', { limit: 1 }); }, function (doc) {
       if (doc.status === 'review') { S.data.review.push(doc); } else if (doc.status === 'filed') { S.data.recent.unshift(doc); S.data.drawers[doc.type] = (S.data.drawers[doc.type] || 0) + 1; }
       S.data.pending = S.data.pending.filter(function (p) { return p.fileId !== doc.fileId; });

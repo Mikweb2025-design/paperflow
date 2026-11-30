@@ -20,13 +20,15 @@ ap.add_argument('--views', default='inbox,review,overview,archive,rules,settings
 ap.add_argument('--doc', default='')
 ap.add_argument('--wait', type=float, default=2.5)
 ap.add_argument('--full', action='store_true')
+ap.add_argument('--height', type=int, default=960)
+ap.add_argument('--width', type=int, default=1440)
 ap.add_argument('--script', default='', help='JS to run after each view loads')
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 errors = []
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True)
-    vp = {'width': 390, 'height': 844} if a.phone else {'width': 1440, 'height': 960}
+    vp = {'width': 390, 'height': 844} if a.phone else {'width': a.width, 'height': a.height}
     ctx = b.new_context(viewport=vp, device_scale_factor=2 if a.phone else 1, color_scheme='dark' if a.dark else 'light', is_mobile=a.phone, has_touch=a.phone)
     pg = ctx.new_page()
     pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
