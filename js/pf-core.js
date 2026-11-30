@@ -20,6 +20,85 @@
   };
   PF.typeLabel = function (type, plural) { return PF.t((plural ? 'types_' : 'type_') + (PF.TYPES.indexOf(type) >= 0 ? type : 'other')); };
   PF.typeColor = function (type) { return PF.COLORS[type] || PF.COLORS.other; };
+  PF.typeIcon = function (type) {
+    return ({ invoice: 'file', receipt: 'tag', contract: 'edit', insurance: 'shield', tax: 'calendar', bank: 'chart', payslip: 'paid', medical: 'medical', warranty: 'shield', letter: 'mail', other: 'file' })[type] || 'file';
+  };
+
+  /* automatic document art: a small generated picture per document type, used when there is no thumbnail */
+  PF.docArt = function (type) {
+    type = PF.TYPES.indexOf(type) >= 0 ? type : 'other';
+    var c = PF.typeColor(type);
+    var svg = PF.svg('svg', { viewBox: '0 0 120 160', class: 'pf-art pf-art-' + type, 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' });
+    var add = function (tag, attrs) { svg.appendChild(PF.svg(tag, attrs)); };
+    var line = function (x, y, w, op) { add('rect', { x: x, y: y, width: w, height: 4, rx: 2, fill: '#c9c8d8', opacity: op == null ? 0.85 : op }); };
+    var txt = function (x, y, s, size, fill, anchor) {
+      var t = PF.svg('text', { x: x, y: y, 'font-size': size || 11, 'font-family': 'ui-sans-serif, system-ui, sans-serif', 'font-weight': 800, fill: fill || c, 'text-anchor': anchor || 'middle' });
+      t.textContent = s;
+      svg.appendChild(t);
+    };
+    add('rect', { x: 5, y: 5, width: 110, height: 150, rx: 10, fill: 'var(--pf-paper, #fff)', stroke: '#e2e0ec', 'stroke-width': 1.5 });
+    add('rect', { x: 5, y: 5, width: 9, height: 150, rx: 4.5, fill: c, opacity: 0.9 });
+    if (type === 'invoice') {
+      line(24, 46, 72); line(24, 58, 54);
+      add('rect', { x: 24, y: 74, width: 72, height: 30, rx: 7, fill: c, opacity: 0.13 });
+      txt(38, 94, '€', 18, c);
+      add('rect', { x: 52, y: 86, width: 36, height: 5, rx: 2.5, fill: c, opacity: 0.75 });
+      add('circle', { cx: 86, cy: 124, r: 13, fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': '3 3' });
+      txt(86, 129, '✓', 11, c);
+    } else if (type === 'receipt') {
+      line(24, 46, 62); line(24, 57, 44); line(24, 68, 56); line(24, 79, 36);
+      add('rect', { x: 24, y: 96, width: 44, height: 5, rx: 2.5, fill: c, opacity: 0.8 });
+      add('path', { d: 'M20 128 h9 l4 6 l4 -6 h9 l4 6 l4 -6 h9 l4 6 l4 -6 h9 l4 6 l4 -6 h9', fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+      txt(84, 78, '€', 15, c);
+    } else if (type === 'contract') {
+      line(24, 46, 72); line(24, 57, 62); line(24, 68, 68); line(24, 79, 50); line(24, 90, 58);
+      add('path', { d: 'M24 124 c 6 -13 12 9 18 0 s 10 -11 16 2 s 10 -4 16 0', fill: 'none', stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+      add('circle', { cx: 87, cy: 118, r: 13, fill: c, opacity: 0.14, stroke: c, 'stroke-width': 1.5 });
+      txt(87, 123, '§', 12, c);
+    } else if (type === 'insurance') {
+      add('path', { d: 'M60 42 l24 9 v22 c0 17 -11 27 -24 33 -13 -6 -24 -16 -24 -33 V51 z', fill: c, opacity: 0.14, stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+      add('path', { d: 'M49 75 l8 8 l15 -17', fill: 'none', stroke: c, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      line(24, 126, 72, 0.5); line(24, 136, 46, 0.5);
+    } else if (type === 'tax') {
+      add('rect', { x: 24, y: 44, width: 72, height: 56, rx: 4, fill: 'none', stroke: c, 'stroke-width': 1.6 });
+      for (var i = 0; i < 4; i++) {
+        add('rect', { x: 30, y: 52 + i * 12, width: 26, height: 6, rx: 2, fill: '#c9c8d8', opacity: 0.9 });
+        add('rect', { x: 64, y: 52 + i * 12, width: 26, height: 6, rx: 2, fill: '#dcdbe7', opacity: 0.9 });
+      }
+      add('circle', { cx: 86, cy: 122, r: 14, fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': '3 3' });
+      txt(86, 127, '§', 11, c);
+    } else if (type === 'bank') {
+      add('path', { d: 'M24 118 H98', fill: 'none', stroke: '#c9c8d8', 'stroke-width': 2 });
+      var hs = [22, 42, 30, 56, 44];
+      for (var b = 0; b < hs.length; b++) { add('rect', { x: 28 + b * 14, y: 118 - hs[b], width: 9, height: hs[b], rx: 2.5, fill: c, opacity: 0.3 + b * 0.12 }); }
+      add('path', { d: 'M32 92 L46 76 L60 84 L74 62 L88 70', fill: 'none', stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    } else if (type === 'payslip') {
+      add('rect', { x: 24, y: 44, width: 72, height: 9, rx: 3, fill: c, opacity: 0.28 });
+      for (var r = 0; r < 4; r++) {
+        add('rect', { x: 24, y: 62 + r * 13, width: 34, height: 5, rx: 2.5, fill: '#c9c8d8' });
+        add('rect', { x: 70, y: 62 + r * 13, width: 26, height: 5, rx: 2.5, fill: '#dcdbe7' });
+      }
+      add('circle', { cx: 84, cy: 126, r: 14, fill: c, opacity: 0.14, stroke: c, 'stroke-width': 1.6 });
+      txt(84, 131, '€', 13, c);
+    } else if (type === 'medical') {
+      add('rect', { x: 51, y: 42, width: 18, height: 54, rx: 5, fill: c, opacity: 0.85 });
+      add('rect', { x: 33, y: 60, width: 54, height: 18, rx: 5, fill: c, opacity: 0.85 });
+      add('path', { d: 'M22 126 h14 l6 -12 l8 24 l7 -16 l5 4 h14', fill: 'none', stroke: c, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    } else if (type === 'warranty') {
+      add('circle', { cx: 60, cy: 74, r: 24, fill: c, opacity: 0.14, stroke: c, 'stroke-width': 2 });
+      txt(60, 81, '★', 17, c);
+      add('path', { d: 'M48 95 l-6 27 l18 -10 l18 10 l-6 -27', fill: c, opacity: 0.22, stroke: c, 'stroke-width': 1.6, 'stroke-linejoin': 'round' });
+    } else if (type === 'letter') {
+      add('rect', { x: 24, y: 50, width: 72, height: 50, rx: 5, fill: c, opacity: 0.08, stroke: c, 'stroke-width': 1.8 });
+      add('path', { d: 'M24 53 l36 28 l36 -28', fill: 'none', stroke: c, 'stroke-width': 1.8, 'stroke-linejoin': 'round' });
+      line(30, 116, 60, 0.6); line(30, 126, 42, 0.6);
+    } else {
+      line(24, 46, 72); line(24, 58, 56); line(24, 70, 66); line(24, 82, 44); line(24, 94, 60);
+      add('path', { d: 'M76 42 h16 l10 10 v10', fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: 0.6 });
+    }
+    return svg;
+  };
+
 
   /* ---- formatting ---- */
   PF.money = function (cents, cur, lang) {
@@ -130,6 +209,7 @@
       download: 'M12 4v12M7 11l5 5 5-5M4 20h16', refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7', bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4', plus: 'M12 5v14M5 12h14', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
       sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z', tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01', bolt: 'M13 2L4 14h7l-1 8 9-12h-7z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
       edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4', repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+      mail: 'M3 6h18v12H3zM3 7l9 6 9-6', medical: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
       briefcase: 'M4 7h16v13H4zM9 7V4h6v3M4 12h16', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2', arrowup: 'M12 19V5M5 12l7-7 7 7', ask: 'M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 16.5h.01', camera: 'M4 8h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', paid: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2', keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10'
     };
     var s = PF.svg('svg', { viewBox: '0 0 24 24', width: size || 18, height: size || 18, fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'pf-ico' });

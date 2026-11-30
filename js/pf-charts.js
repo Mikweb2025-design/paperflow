@@ -216,7 +216,7 @@
     var paint = function () { row.querySelectorAll('button').forEach(function (b) { b.classList.toggle('sel', inSel(b.dataset.m)); }); };
     months.forEach(function (m, i) {
       var n = timeline[m] || 0;
-      var b = h('button', { type: 'button', class: 'pf-scrub-m' + (m.slice(5) === '01' ? ' jan' : ''), dataset: { m: m }, title: PF.date(m + '-01', 'month') + ': ' + n, 'aria-label': PF.date(m + '-01', 'month') + ': ' + n },
+      var b = h('button', { type: 'button', class: 'pf-scrub-m' + (m.slice(5) === '01' ? ' jan' : '') + (n ? '' : ' zero'), dataset: { m: m, n: String(n) }, title: PF.date(m + '-01', 'month') + ': ' + n, 'aria-label': PF.date(m + '-01', 'month') + ': ' + n },
         h('span', { class: 'pf-scrub-bar', style: { height: Math.max(n ? 12 : 3, 100 * n / max) + '%', animationDelay: (i * 18) + 'ms' } }),
         m.slice(5) === '01' || i === 0 ? h('em', { text: m.slice(0, 4) }) : null);
       b.addEventListener('pointerdown', function (e) { e.preventDefault(); dragging = true; a = m; sel = [m, m]; paint(); });

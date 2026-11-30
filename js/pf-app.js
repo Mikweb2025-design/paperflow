@@ -232,10 +232,10 @@
     opts = opts || {};
     var paper = PF.paper(doc, { small: true, lazy: true });
     var c = h('button', { type: 'button', class: 'pf-doc', dataset: { flip: 'd' + doc.id, id: doc.id }, style: { '--c': PF.typeColor(doc.type) }, onclick: function () { location.hash = '#doc/' + doc.id; }, 'aria-label': (doc.correspondent || doc.name) + ', ' + PF.typeLabel(doc.type) },
-      h('div', { class: 'pf-doc-thumb' }, paper, doc.status === 'review' ? h('span', { class: 'pf-doc-flag', text: t('needs_look') }) : null,
+      h('div', { class: 'pf-doc-thumb' }, paper, h('span', { class: 'pf-doc-type', 'aria-hidden': 'true' }, PF.icon(PF.typeIcon(doc.type), 14)), doc.status === 'review' ? h('span', { class: 'pf-doc-flag', text: t('needs_look') }) : null,
         doc.due && doc.urgency && doc.urgency !== 'later' && !doc.paid ? h('span', { class: 'pf-doc-due u-' + doc.urgency, text: PF.relDue(doc.due, today()) }) : null),
       h('div', { class: 'pf-doc-meta' },
-        h('span', { class: 'pf-type-chip', text: PF.typeLabel(doc.type) }),
+        h('span', { class: 'pf-type-chip' }, PF.icon(PF.typeIcon(doc.type), 12), h('span', { text: PF.typeLabel(doc.type) })),
         h('b', { class: 'pf-doc-corr', text: doc.correspondent || doc.original }),
         h('span', { class: 'pf-doc-sub' }, h('span', { text: doc.date ? PF.date(doc.date) : '' }), doc.amount != null ? h('span', { class: 'pf-doc-amt', text: PF.money(doc.amount, doc.currency) }) : null)));
     if (opts.compact) { c.classList.add('compact'); }
@@ -634,7 +634,7 @@
       var statusChip = h('span', { class: 'pf-status s-' + doc.status, text: t('st_' + doc.status) });
       var sheet = h('aside', { class: 'pf-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': doc.name },
         h('div', { class: 'pf-sheet-head', style: { '--c': PF.typeColor(doc.type) } },
-          h('span', { class: 'pf-type-chip', text: PF.typeLabel(doc.type) }), statusChip,
+          h('span', { class: 'pf-type-chip' }, PF.icon(PF.typeIcon(doc.type), 12), h('span', { text: PF.typeLabel(doc.type) })), statusChip,
           h('h2', { text: doc.correspondent || doc.name }), h('p', { class: 'pf-sub pf-path', text: doc.path }),
           h('button', { type: 'button', class: 'pf-icon-btn pf-sheet-close', 'aria-label': t('close'), onclick: function () { closeSheet(); } }, PF.icon('close', 20))),
         h('div', { class: 'pf-sheet-body' },

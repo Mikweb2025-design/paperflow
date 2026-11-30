@@ -195,7 +195,7 @@
             var list = h('div', { class: 'pf-ask-items' });
             r.items.slice(0, 8).forEach(function (it, i) {
               list.appendChild(h('button', { type: 'button', class: 'pf-ask-item', style: { animationDelay: (i * 50) + 'ms' }, onclick: function () { if (it.id) { c.openDoc(it.id); } } },
-                h('span', { class: 'pf-type-chip', style: { '--c': PF.typeColor(it.type) }, text: PF.typeLabel(it.type || 'other') }), h('b', { text: it.correspondent || '' }),
+                h('span', { class: 'pf-type-chip', style: { '--c': PF.typeColor(it.type) } }, PF.icon(PF.typeIcon(it.type || 'other'), 12), h('span', { text: PF.typeLabel(it.type || 'other') })), h('b', { text: it.correspondent || '' }),
                 h('span', { class: 'pf-muted', text: (it.date ? PF.date(it.date) : '') + (it.due ? ' · ' + PF.date(it.due) : '') }), h('span', { class: 'pf-doc-amt', text: it.amount != null ? PF.money(it.amount, it.currency) : '' })));
             });
             bubble.appendChild(list);
@@ -258,7 +258,7 @@
       var rows = h('div', { class: 'pf-stmt-rows' });
       var row = function (tx, docInfo, state, onAccept) {
         var booking = h('div', { class: 'pf-tx' }, h('span', { class: 'pf-tx-date', text: tx.date ? PF.date(tx.date, 'short') : '' }), h('span', { class: 'pf-tx-text', text: tx.counterparty || tx.text || '' }), h('b', { class: 'pf-tx-amt', text: PF.money(tx.amount, tx.currency || 'EUR') }));
-        var bill = docInfo ? h('button', { type: 'button', class: 'pf-bill', onclick: function () { location.hash = '#doc/' + docInfo.id; } }, h('span', { class: 'pf-type-chip', style: { '--c': PF.typeColor(docInfo.type) }, text: PF.typeLabel(docInfo.type) }), h('b', { text: docInfo.correspondent || docInfo.name }), h('span', { class: 'pf-muted', text: (docInfo.invoiceNo || '') + (docInfo.date ? ' · ' + PF.date(docInfo.date) : '') }), h('b', { class: 'pf-tx-amt', text: PF.money(docInfo.amount, docInfo.currency) })) : h('div', { class: 'pf-bill none', text: t('stmt_none') });
+        var bill = docInfo ? h('button', { type: 'button', class: 'pf-bill', onclick: function () { location.hash = '#doc/' + docInfo.id; } }, h('span', { class: 'pf-type-chip', style: { '--c': PF.typeColor(docInfo.type) } }, PF.icon(PF.typeIcon(docInfo.type), 12), h('span', { text: PF.typeLabel(docInfo.type) })), h('b', { text: docInfo.correspondent || docInfo.name }), h('span', { class: 'pf-muted', text: (docInfo.invoiceNo || '') + (docInfo.date ? ' · ' + PF.date(docInfo.date) : '') }), h('b', { class: 'pf-tx-amt', text: PF.money(docInfo.amount, docInfo.currency) })) : h('div', { class: 'pf-bill none', text: t('stmt_none') });
         var btn = onAccept ? h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { onAccept(el, booking, bill, btn); } }, PF.icon('check', 14), t('stmt_accept')) : null;
         var el = h('div', { class: 'pf-stmt-row ' + state }, booking, h('span', { class: 'pf-stmt-link', 'aria-hidden': 'true' }, PF.icon(state === 'paid' ? 'check' : 'link', 14)), bill, btn);
         rows.appendChild(el);

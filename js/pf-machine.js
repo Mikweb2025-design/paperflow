@@ -21,8 +21,9 @@
         Object.keys(hl).forEach(function (k) { var v = PF.esc(hl[k]); if (v && html.indexOf(v) >= 0) { html = html.replace(v, '<mark style="--c:' + (FIELD_COLORS[k] || '#6d5bf4') + '" data-f="' + k + '">' + v + '</mark>'); } });
         lines.innerHTML = html;
       } else {
-        lines.appendChild(h('div', { class: 'pf-page-hero', style: { color: PF.typeColor(doc.type) } }, PF.icon('file', 34), h('b', { text: doc.correspondent || doc.original || doc.name || '' }), doc.amount != null ? h('span', { text: PF.money(doc.amount, doc.currency) }) : null));
-        for (var i = 0; i < 9; i++) { lines.appendChild(h('i', { class: 'pf-skel', style: { width: (40 + ((i * 37) % 55)) + '%' } })); }
+        page.classList.add('artistic');
+        lines.appendChild(PF.docArt(doc.type));
+        lines.appendChild(h('div', { class: 'pf-art-caption' }, h('b', { text: doc.correspondent || doc.original || doc.name || '' }), doc.amount != null ? h('span', { text: PF.money(doc.amount, doc.currency) }) : null));
       }
       page.insertBefore(lines, boxes.parentNode === page ? boxes : null);
     };

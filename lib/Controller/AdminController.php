@@ -38,6 +38,11 @@ class AdminController extends Controller {
 	}
 
 	public function tools(): JSONResponse {
-		return new JSONResponse($this->tools->status() + ['ai' => $this->ai->status()]);
+		return new JSONResponse($this->tools->status() + ['ai' => $this->ai->status(), 'aiExternal' => $this->ai->externalStatus()]);
+	}
+
+	/** "test" button on the admin page: one classification against the configured provider */
+	public function aiTest(): JSONResponse {
+		return new JSONResponse($this->ai->test() + ['status' => $this->ai->externalStatus()]);
 	}
 }

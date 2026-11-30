@@ -38,6 +38,7 @@ return [
 		['name' => 'api#notDuplicate', 'url' => '/api/doc/{id}/notdup', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'admin#get', 'url' => '/admin/config', 'verb' => 'GET'],
 		['name' => 'admin#save', 'url' => '/admin/config', 'verb' => 'POST'],
+		['name' => 'admin#aiTest', 'url' => '/admin/ai-test', 'verb' => 'POST'],
 		['name' => 'admin#tools', 'url' => '/admin/tools', 'verb' => 'GET'],
 	],
 ];

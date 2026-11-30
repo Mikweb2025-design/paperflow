@@ -214,11 +214,18 @@ class Processor {
 			}
 			$ex = $this->extractor->extract($local, $file->getMimetype(), $file->getName());
 			if ($ex['text'] === '' && !in_array($file->getMimetype(), ['application/pdf'], true)) {
-				$t = $this->ai->ocr($uid, $fileId);
+				$t = $this->ai->ocrExternal($local, $file->getMimetype());
 				if ($t !== '') {
 					$ex['text'] = $t;
-					$ex['engine'] = 'nextcloud-ai';
+					$ex['engine'] = 'ai-vision';
 					$ex['ocr'] = true;
+				} else {
+					$t = $this->ai->ocr($uid, $fileId);
+					if ($t !== '') {
+						$ex['text'] = $t;
+						$ex['engine'] = 'nextcloud-ai';
+						$ex['ocr'] = true;
+					}
 				}
 			}
 			$entries = [];
@@ -236,7 +243,9 @@ class Processor {
 			}
 			$mem = $this->memory($uid);
 			$a = Analyzer::analyze($ex['text'], $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem)]);
-			if ($a['confidence'] < 0.6 && $ex['text'] !== '') {
+			if ($ex['text'] !== '' && $this->ai->externalEnabled()) {
+				$a = $this->classifyWithAi($uid, $ex['text'], $a);
+			} elseif ($a['confidence'] < 0.6 && $ex['text'] !== '') {
 				$a = $this->refineWithAi($uid, $ex['text'], $a);
 			}
 			$doc = $this->store->getDoc($uid, $id);
@@ -404,6 +413,49 @@ class Processor {
 			$this->logger->debug('Paperflow tax: ' . $e->getMessage(), ['app' => 'paperflow']);
 		}
 		return $out;
+	}
+
+	/** external AI classification: its fields win over the local guess, rules still override them afterwards */
+	private function classifyWithAi(string $uid, string $text, array $a): array {
+		$r = $this->ai->classify($uid, $text);
+		if ($r === []) {
+			return $a;
+		}
+		$a['ai'] = true;
+		if (isset($r['type'])) {
+			$a['type'] = $r['type'];
+			$a['typeConfidence'] = 0.9;
+			$a['typeSource'] = 'ai';
+		}
+		if (isset($r['correspondent'])) {
+			$a['correspondent'] = $r['correspondent'];
+			$a['correspondentConfidence'] = 0.9;
+			$a['correspondentSource'] = 'ai';
+		}
+		if (isset($r['date'])) {
+			$a['date'] = $r['date'];
+			$a['dateConfidence'] = 0.9;
+		}
+		if (isset($r['amount'])) {
+			$a['amount'] = $r['amount'];
+			$a['amountConfidence'] = 0.9;
+		}
+		if (isset($r['currency'])) {
+			$a['currency'] = $r['currency'];
+		}
+		if (isset($r['title']) && ($a['title'] ?? null) === null) {
+			$a['title'] = $r['title'];
+		}
+		if (isset($r['due'])) {
+			$kind = in_array($a['type'], ['contract', 'insurance'], true) ? 'cancellation' : 'payment';
+			$a['due'] = $r['due'];
+			$a['dueKind'] = $kind;
+			$a['deadlines'] = array_values(array_filter($a['deadlines'], fn ($d) => ($d['kind'] ?? '') !== $kind));
+			$a['deadlines'][] = ['kind' => $kind, 'date' => $r['due'], 'source' => 'ai'];
+			usort($a['deadlines'], fn ($x, $y) => strcmp($x['date'], $y['date']));
+		}
+		$a['confidence'] = round(0.45 * $a['typeConfidence'] + 0.35 * $a['correspondentConfidence'] + 0.2 * ($a['date'] === null ? 0.3 : 0.85), 3);
+		return $a;
 	}
 
 	private function refineWithAi(string $uid, string $text, array $a): array {

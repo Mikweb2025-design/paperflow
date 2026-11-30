@@ -22,6 +22,11 @@ class Settings {
 		'tp_ocr' => '0',              // Nextcloud TaskProcessing as OCR fallback
 		'ai_refine' => '0',           // TaskProcessing text generation to refine uncertain fields
 		'ai_answer' => '0',           // TaskProcessing text generation phrases "ask your documents" answers (aggregates only)
+		'ai_classify' => '0',         // external OpenAI-compatible provider classifies every document (off = local rules only)
+		'ai_base' => '',              // base URL, e.g. https://openai.inference.de-txl.ionos.com/v1
+		'ai_key' => '',               // API key of that provider
+		'ai_model' => '',             // text model, e.g. meta-llama/Llama-3.3-70B-Instruct
+		'ai_ocr_model' => '',         // optional vision/OCR model, e.g. lightonai/LightOnOCR-2-1B
 		'warranty_months' => '24',
 		'langs' => 'deu+ita+eng',
 		'max_mb' => '40',
@@ -72,8 +77,11 @@ class Settings {
 			}
 			$v = trim((string)$v);
 			$ok = match (true) {
-				in_array($k, ['ocr', 'searchable_pdf', 'tp_ocr', 'ai_refine', 'ai_answer'], true) => in_array($v, ['0', '1'], true),
+				in_array($k, ['ocr', 'searchable_pdf', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify'], true) => in_array($v, ['0', '1'], true),
 				$k === 'langs' => preg_match('/^[a-z]{3}(_[a-z]+)?(\+[a-z]{3}(_[a-z]+)?)*$/', $v) === 1,
+				$k === 'ai_base' => $v === '' || (preg_match('#^https?://[^\s]+$#i', $v) === 1 && mb_strlen($v) < 300),
+				$k === 'ai_key' => $v === '' || (mb_strlen($v) >= 8 && mb_strlen($v) < 500 && preg_match('/^[\x21-\x7E]+$/', $v) === 1),
+				in_array($k, ['ai_model', 'ai_ocr_model'], true) => $v === '' || (preg_match('#^[\w.\-]+(/[\w.\-]+)*$#', $v) === 1 && mb_strlen($v) < 200),
 				in_array($k, ['max_mb', 'max_pages', 'default_threshold', 'warranty_months'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'default_threshold' ? 100 : 500),
 				str_starts_with($k, 'path_') => $v === '' || (str_starts_with($v, '/') && preg_match('/^[\w\/.\-]+$/', $v) === 1),
 				$k === 'groups' => mb_strlen($v) < 1000,
