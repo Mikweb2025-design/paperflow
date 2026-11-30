@@ -32,7 +32,7 @@ final class Products {
 				if (preg_match('/(?<![\p{L}])' . preg_quote($p, '/') . '(?![\p{L}])/u', $f) === 1) {
 					$line = trim((string)preg_replace('/\s{2,}.*$/u', '', $l));
 					$line = trim((string)preg_replace('/[,;]?\s*(seriennummer|serial number|numero di serie|s\/n)\b.*$/iu', '', $line));
-					return mb_substr($line, 0, 120);
+					return mb_substr(self::tidy($line), 0, 120);
 				}
 			}
 		}
@@ -45,6 +45,14 @@ final class Products {
 			return Analyzer::title($text) ?? '';
 		}
 		return null;
+	}
+
+	/** "Prodotto: occhiali da vista" -> "Occhiali da vista", "Thank you for buying the Kestrel KX-4K monitor." -> "Kestrel KX-4K monitor" */
+	public static function tidy(string $l): string {
+		$l = trim((string)preg_replace('/^(prodott[oi]|product|produkt|artikel|articolo|item)\s*:\s*/iu', '', $l));
+		$l = trim((string)preg_replace('/^(thank you for (buying|purchasing)|vielen dank für (den kauf|ihren kauf)( von| des| der)?|grazie per (aver acquistato|l\'acquisto di))\s+(the |a |an |il |lo |la |gli |i |le |un |una |einen |eine |ein )?/iu', '', $l));
+		$l = rtrim($l, ' .!');
+		return $l === '' ? $l : mb_strtoupper(mb_substr($l, 0, 1)) . mb_substr($l, 1);
 	}
 
 	/** "monatlich 19,99" / "premio annuo" / "per year" -> monthly | quarterly | halfyearly | yearly */

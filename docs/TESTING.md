@@ -1,0 +1,53 @@
+# Testing
+
+## Unit tests (no Nextcloud needed)
+
+```sh
+php tests/run.php                 # OK: 110 tests, 1132 checks, 0 failed
+node tests/frontend/run.js        # OK: 994 checks, 0 failed
+node tests/frontend/qr.test.js    # OK: qr 56 checks, 0 failed
+node tests/frontend/scan.test.js  # OK: 163 scan checks, 0 failed (detect 5.6 ms/frame)
+```
+
+Covered: type detection in DE/IT/EN, dates in every common format, amounts (EU/US/CH), IBAN checksum, VAT ids,
+invoice numbers, payment/cancellation/warranty deadlines, sender detection and the learned directory, the classifier
+learning from corrections (and not from automatic filing), file name and folder patterns, rules engine, undo planner,
+statistics, pure-PHP PDF reader, highlight boxes, products and billing periods, subscriptions radar, warranty wallet,
+tax package, "ask your documents" (EN/DE/IT), EPC payload, QR encoder (bit-exact with python-qrcode, decoded with OpenCV),
+bank statement parser (text, CSV, camt.053), payment matcher, duplicates (MinHash), the scanner's edge detection,
+homography and PDF builder, i18n parity.
+
+All test documents are fictional and rendered by `bin/demo-docs.py` (`tests/fixtures/samples.json` holds their text
+and the expected fields).
+
+## End-to-end with Docker
+
+```sh
+docker run -d --name nc-paperflow -p 8740:80 -e SQLITE_DATABASE=nc -e NEXTCLOUD_ADMIN_USER=admin \
+  -e NEXTCLOUD_ADMIN_PASSWORD=<pw> -e NEXTCLOUD_TRUSTED_DOMAINS="localhost 127.0.0.1" nextcloud:32
+docker exec -u 0 nc-paperflow sh -c "apt-get update && apt-get install -y poppler-utils ocrmypdf tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-eng"
+python3 bin/demo-docs.py
+bin/deploy-local.sh nc-paperflow
+bin/e2e-reset-user.sh nc-paperflow 8740 demo <pw>          # WebDAV upload of 32 documents + occ paperflow:process --remind
+python3 tests/e2e/api_check.py --base http://localhost:8740 --user demo --password <pw> --ocr --undo
+python3 tests/e2e/browse.py --base http://localhost:8740 --user demo --password <pw> --out /tmp/shots \
+  --views inbox,review,overview,archive,subscriptions,warranties,tax,rules,settings [--dark] [--phone]
+python3 tests/e2e/sort_demo.py --base http://localhost:8740 --user demo --password <pw> new-docs/*.pdf
+```
+
+`api_check.py` verifies: recognition, renaming and filing, OCR of scans and photos, highlight boxes, the duplicate
+going to review, paid-matching from the bank statement, subscriptions (monthly, price increase, cancellation
+deadline), warranty wallet, tax package ZIP (documents + CSV + summary PDF), three questions in DE/IT/EN, the EPC
+payload and its QR decoded with OpenCV, unified search, notifications, undo and filing again.
+`browse.py` opens every view logged in (Playwright + Chrome), fails on JavaScript errors and reports horizontal overflow.
+
+## Results for 0.1.0 (2026-11-30)
+
+| Nextcloud | OCR tools | api_check | Browser (light, dark, 390 px phone, phone dark) | nextcloud.log |
+|---|---|---|---|---|
+| 32.0.15 | poppler, ocrmypdf 16.7, tesseract 5.5 (deu, ita, eng) | 26/26 passed | 9 views each, no JS errors, no overflow | no warnings or errors |
+| 35.0.3 | none (built-in PHP reader only) | 21/21 passed (unreadable scans wait in the review) | 9 views, no JS errors, no overflow | no warnings or errors |
+
+Scanner page `/apps/paperflow/scan` on both: 200, own CSP with nonces, `Permissions-Policy: camera=(self)`, manifest and
+service worker registered; with a fake camera (Chrome `--use-file-for-fake-video-capture`) the page is detected and
+captured automatically.

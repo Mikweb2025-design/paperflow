@@ -9,10 +9,13 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 
 | | |
 |---|---|
-| ![Inbox](docs/screenshots/1-inbox.png) | ![Overview](docs/screenshots/2-overview.png) |
-| ![Review](docs/screenshots/3-review.png) | ![Archive](docs/screenshots/4-archive.png) |
-| ![Document with pay-by-QR](docs/screenshots/5-document.png) | ![Subscriptions radar](docs/screenshots/6-subscriptions.png) |
-| ![Warranty wallet](docs/screenshots/8-warranties.png) | ![Tax package](docs/screenshots/9-tax.png) |
+| ![Inbox with the sorting machine](docs/screenshots/1-inbox.png) | ![Overview with ask box and charts](docs/screenshots/2-overview.png) |
+| ![Review queue](docs/screenshots/3-review.png) | ![Archive](docs/screenshots/11-archive.png) |
+| ![Document with pay-by-QR](docs/screenshots/8-document.png) | ![Bank statement matched with bills (dark mode)](docs/screenshots/9-statement-dark.png) |
+| ![Subscriptions & contracts radar](docs/screenshots/4-subscriptions.png) | ![Warranty wallet](docs/screenshots/5-warranty.png) |
+| ![Tax package](docs/screenshots/10-tax.png) | ![Phone: document camera, inbox, overview](docs/screenshots/6-scan.png) |
+
+<p><img src="docs/screenshots/7-phone.png" width="260" alt="Phone inbox"> <img src="docs/screenshots/12-overview-phone.png" width="260" alt="Phone overview"> <img src="docs/screenshots/6-scan.png" width="260" alt="Phone document camera"></p>
 
 ## What it does
 

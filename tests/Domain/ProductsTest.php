@@ -13,10 +13,10 @@ use OCA\Paperflow\Tests\TestCase;
 class ProductsTest extends TestCase {
 	public function testProductLines(): void {
 		$this->assertSame('Waschmaschine AquaPro 8 kg', Products::product("MediaWelt\nWaschmaschine AquaPro 8 kg, Seriennummer AQ8-1  1  549,00\nGesamtbetrag 589,00", 'invoice'));
-		$this->assertSame('Prodotto: occhiali da vista, montatura titanio', Products::product("Prodotto: occhiali da vista, montatura titanio, numero di serie TX-99812.", 'warranty'));
+		$this->assertSame('Occhiali da vista, montatura titanio', Products::product("Prodotto: occhiali da vista, montatura titanio, numero di serie TX-99812.", 'warranty'));
 		$this->assertNull(Products::product("Strom Oktober\nGesamtbetrag 72,40", 'invoice'));
 		$this->assertNull(Products::product("Laptop", 'contract'), 'only purchases');
-		$this->assertSame('Thank you for buying the Kestrel KX-4K monitor.', Products::product("Warranty certificate\nThank you for buying the Kestrel KX-4K monitor.", 'warranty'));
+		$this->assertSame('Kestrel KX-4K monitor', Products::product("Warranty certificate\nThank you for buying the Kestrel KX-4K monitor.", 'warranty'));
 	}
 
 	public function testPeriods(): void {

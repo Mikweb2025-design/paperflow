@@ -691,7 +691,7 @@
     for (var i = 0, j = 0; i < n; i++, j += 4) { l[i] = (0.299 * id.data[j] + 0.587 * id.data[j + 1] + 0.114 * id.data[j + 2]) | 0; }
     return l;
   }
-  function vibrate(ms) { try { if (navigator.vibrate) { navigator.vibrate(ms); } } catch (e) { /* not supported */ } }
+  function vibrate(ms) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { navigator.vibrate(ms); } } catch (e) { /* not supported */ } }
   function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function standalone() { return (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 
