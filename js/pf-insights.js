@@ -31,13 +31,16 @@
     });
     host.appendChild(row);
   }
+  PF.kpis = kpis;
 
   /* ---------------- subscriptions & contracts radar ---------------- */
   PF.views.subscriptions = function (main, c) {
     main.appendChild(c.section(t('subs_title'), t('subs_sub')));
     var host = h('div');
     main.appendChild(host);
+    var sk = PF.skeleton ? PF.skeleton(host, 1) : null;
     PF.api('GET', '/api/subscriptions').then(function (r) {
+      if (sk) { sk.remove(); }
       if (!r.items.length) {
         host.appendChild(h('div', { class: 'pf-empty' }, c.emptyArt('rules'), h('h3', { text: t('subs_empty') }), h('p', { class: 'pf-sub', text: t('subs_empty_text') })));
         return;
@@ -49,12 +52,16 @@
         { icon: 'arrowup', value: r.totals.increases || 0, label: t('subs_increases'), cls: r.totals.increases ? 'alarm' : '' },
         { icon: 'bell', value: r.totals.cancelSoon || 0, label: t('subs_cancel_soon'), cls: r.totals.cancelSoon ? 'hot' : '' }
       ]);
+      Object.keys(r.cancellations || {}).forEach(function (k) {
+        var x = r.cancellations[k];
+        if (x.status === 'no_reply' || x.status === 'billed_after') { r.alerts = (r.alerts || []).concat([{ kind: 'cx_' + x.status, correspondent: x.correspondent, date: x.sentAt, days: x.daysSinceSent }]); }
+      });
       if (r.alerts && r.alerts.length) {
         var al = h('div', { class: 'pf-alerts' });
         r.alerts.forEach(function (a, i) {
           al.appendChild(h('div', { class: 'pf-alert k-' + a.kind, style: { animationDelay: (i * 80) + 'ms' } },
-            h('span', { class: 'pf-alert-ico' }, PF.icon(a.kind === 'price_up' ? 'arrowup' : (a.kind === 'missing' ? 'review' : 'bell'), 18)),
-            h('span', { text: t('alert_' + a.kind, { name: a.correspondent, pct: a.pct != null ? String(a.pct).replace('.', PF.lang === 'en' ? '.' : ',') : '', date: a.date ? PF.date(a.date) : '' }) })));
+            h('span', { class: 'pf-alert-ico' }, PF.icon(a.kind === 'price_up' ? 'arrowup' : (a.kind === 'missing' ? 'review' : (a.kind.indexOf('cx_') === 0 ? 'mail' : 'bell')), 18)),
+            h('span', { text: t('alert_' + a.kind, { name: a.correspondent, pct: a.pct != null ? String(a.pct).replace('.', PF.lang === 'en' ? '.' : ',') : '', date: a.date ? PF.date(a.date) : '', n: a.days != null ? a.days : '' }) })));
         });
         host.appendChild(al);
       }
@@ -77,7 +84,18 @@
             h('span', null, h('small', { text: t('subs_year') }), h('b', { text: PF.moneyShort(it.yearly, it.currency) })),
             h('span', null, h('small', { text: t('subs_next') }), h('b', { text: it.next ? PF.date(it.next, 'short') : '—' })),
             cancel ? h('span', { class: 'pf-cancel u-' + urg }, h('small', { text: t('kind_cancellation') }), h('b', { text: PF.date(cancel) })) : h('span', null, h('small', { text: t('subs_bills') }), h('b', { text: String(it.count) }))));
-        grid.appendChild(card);
+        var tr = r.cancellations && r.cancellations[it.id];
+        var soon = urg === 'urgent' || urg === 'soon' || urg === 'overdue';
+        var reload = function () { main.innerHTML = ''; PF.views.subscriptions(main, c); };
+        var actions = h('div', { class: 'pf-sub-actions' }, tr ? PF.cancelBadge(tr) : null,
+          tr && (tr.status === 'sent' || tr.status === 'no_reply') ? h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('cx_mark_confirmed'), title: t('cx_mark_confirmed'), onclick: function () {
+            PF.api('POST', '/api/cancel/' + it.id + '/confirm', { confirmed: true }).then(function () { PF.toast(t('cx_marked')); reload(); }).catch(c.fail);
+          } }, PF.icon('check', 16)) : null,
+          tr ? h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('cx_withdraw'), title: t('cx_withdraw'), onclick: function () {
+            if (confirm(t('cx_withdraw_q'))) { PF.api('DELETE', '/api/cancel/' + it.id).then(reload).catch(c.fail); }
+          } }, PF.icon('undo', 15)) : null,
+          !tr && it.status !== 'ended' ? h('button', { type: 'button', class: 'pf-btn pf-btn-s' + (soon || up ? ' pf-btn-primary' : ''), onclick: function () { PF.cancelWizard(it.id, reload); } }, PF.icon('mail', 14), t('cancel_write')) : null);
+        grid.appendChild(h('div', { class: 'pf-sub-wrap' + (tr ? ' cx cx-' + tr.status : ''), style: { animationDelay: (i * 70) + 'ms' } }, card, actions));
       });
       host.appendChild(grid);
     }).catch(c.fail);
@@ -98,9 +116,11 @@
     main.appendChild(c.section(t('war_title'), t('war_sub')));
     var host = h('div');
     main.appendChild(host);
+    var sk = PF.skeleton ? PF.skeleton(host, 1) : null;
     PF.api('GET', '/api/warranties').then(function (r) {
+      if (sk) { sk.remove(); }
       if (!r.items.length) {
-        host.appendChild(h('div', { class: 'pf-empty' }, c.emptyArt('done'), h('h3', { text: t('war_empty') }), h('p', { class: 'pf-sub', text: t('war_empty_text') })));
+        host.appendChild(h('div', { class: 'pf-empty' }, c.emptyArt('shield'), h('h3', { text: t('war_empty') }), h('p', { class: 'pf-sub', text: t('war_empty_text') })));
         return;
       }
       var cnt = r.counts || {};

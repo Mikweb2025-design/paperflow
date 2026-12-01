@@ -9,6 +9,7 @@ namespace OCA\Paperflow\Controller;
 
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
+use OCA\Paperflow\Service\Cancellations;
 use OCA\Paperflow\Service\Insights;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Settings;
@@ -27,7 +28,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -47,7 +48,14 @@ class InsightsController extends Controller {
 
 	#[NoAdminRequired]
 	public function subscriptions(): Response {
-		return $this->run(fn (string $uid) => $this->insights->subscriptions($uid) + ['today' => $this->insights->today()]);
+		return $this->run(function (string $uid) {
+			$c = [];
+			foreach ($this->cancellations->all($uid) as $x) {
+				unset($x['billsAfter']);
+				$c[$x['id']] = $x;
+			}
+			return $this->insights->subscriptions($uid) + ['today' => $this->insights->today(), 'cancellations' => (object)$c];
+		});
 	}
 
 	#[NoAdminRequired]
@@ -79,6 +87,45 @@ class InsightsController extends Controller {
 			@unlink($zip['path']);
 			return new DataDownloadResponse($data, $zip['name'], 'application/zip');
 		});
+	}
+
+	#[NoAdminRequired]
+	public function cashflow(int $days = 90): Response {
+		return $this->run(fn (string $uid) => $this->insights->cashflow($uid, max(14, min(366, $days)), $this->cancellations->ended($uid)) + ['cancellations' => $this->cancellations->all($uid)]);
+	}
+
+	#[NoAdminRequired]
+	public function cancelDraft(string $item): Response {
+		return $this->run(fn (string $uid) => $this->cancellations->draft($uid, $item) ?? new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
+	}
+
+	#[NoAdminRequired]
+	public function cancelCreate(string $item, array $sender = [], array $recipient = [], array $refs = [], ?string $effective = null, ?string $lang = null,
+		?string $place = null, ?bool $priceUp = null, ?string $product = null): Response {
+		return $this->run(function (string $uid) use ($item, $sender, $recipient, $refs, $effective, $lang, $place, $priceUp, $product) {
+			$in = ['sender' => $sender, 'recipient' => $recipient, 'refs' => $refs];
+			foreach (['effective' => $effective, 'lang' => $lang, 'place' => $place, 'priceUp' => $priceUp, 'product' => $product] as $k => $v) {
+				if ($v !== null) {
+					$in[$k] = $v;
+				}
+			}
+			try {
+				return $this->cancellations->create($uid, $item, $in) ?? new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
+			} catch (\InvalidArgumentException $e) {
+				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			}
+		});
+	}
+
+	#[NoAdminRequired]
+	public function cancelConfirm(string $item, bool $confirmed = true): Response {
+		return $this->run(fn (string $uid) => $this->cancellations->update($uid, $item, $confirmed ? $this->insights->today() : null)
+			? ['tracking' => $this->cancellations->find($uid, $item)] : new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
+	}
+
+	#[NoAdminRequired]
+	public function cancelDelete(string $item): Response {
+		return $this->run(fn (string $uid) => $this->cancellations->update($uid, $item, null, true) ? ['ok' => true] : new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
 	}
 
 	#[NoAdminRequired]

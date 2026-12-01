@@ -3,9 +3,9 @@
   'use strict';
   var PF = root.PF, h = PF.h, t = function (k, p) { return PF.t(k, p); };
   var S = { data: null, view: 'inbox', docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
-  var VIEWS = ['inbox', 'review', 'overview', 'archive', 'subscriptions', 'warranties', 'tax', 'rules', 'settings'];
-  var VIEW_ICONS = { inbox: 'inbox', review: 'review', overview: 'chart', archive: 'archive', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', rules: 'rules', settings: 'settings' };
-  var app, main, nav = {}, sheetHost, search;
+  var VIEWS = ['inbox', 'review', 'overview', 'cashflow', 'archive', 'subscriptions', 'warranties', 'tax', 'rules', 'settings'];
+  var VIEW_ICONS = { inbox: 'inbox', review: 'review', overview: 'chart', cashflow: 'wallet', archive: 'archive', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', rules: 'rules', settings: 'settings' };
+  var app, main, nav = {}, sheetHost, search, tabInd;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
   function fail(e) { PF.toast(t('err') + (e && e.message ? ' (' + e.message + ')' : ''), null, null, 'err'); }
@@ -16,10 +16,13 @@
     var tabs = h('nav', { class: 'pf-tabs', 'aria-label': 'Paperflow' });
     VIEWS.forEach(function (v) {
       var badge = h('span', { class: 'pf-badge', hidden: true });
-      var b = h('a', { href: '#' + v, class: 'pf-tab', dataset: { v: v } }, PF.icon(VIEW_ICONS[v], 17), h('span', { class: 'pf-tab-l', text: t('nav_' + v) }), badge);
+      var b = h('a', { href: '#' + v, class: 'pf-tab', dataset: { v: v }, title: t('nav_' + v) }, PF.icon(VIEW_ICONS[v], 17), h('span', { class: 'pf-tab-l', text: t('nav_' + v) }), badge);
       nav[v] = { a: b, badge: badge };
       tabs.appendChild(b);
     });
+    tabInd = h('span', { class: 'pf-tab-ind', 'aria-hidden': 'true' });
+    tabs.appendChild(tabInd);
+    root.addEventListener('resize', PF.debounce(function () { moveInd(false); }, 120));
     search = h('input', { type: 'search', class: 'pf-search', placeholder: t('search_ph'), 'aria-label': t('search_ph') });
     search.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') { return; }
@@ -48,6 +51,20 @@
     set('review', (d.review || []).length, 'warn');
   }
 
+  /* the active tab's pill slides from tab to tab */
+  function moveInd(animate) {
+    var a = nav[S.view] && nav[S.view].a;
+    if (!tabInd || !a || !a.offsetWidth) { return; }
+    var bar = tabInd.parentNode;
+    if (animate === false) { tabInd.style.transition = 'none'; }
+    tabInd.style.width = a.offsetWidth + 'px';
+    tabInd.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+    bar.classList.add('ind');
+    if (animate === false) { tabInd.getBoundingClientRect(); tabInd.style.transition = ''; }
+    var l = a.offsetLeft - bar.scrollLeft, r = l + a.offsetWidth;
+    if (l < 0 || r > bar.clientWidth) { bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: PF.reduced() ? 'auto' : 'smooth' }); }
+  }
+
   function go(v) { if (location.hash !== '#' + v) { location.hash = '#' + v; } else { route(); } }
 
   function route() {
@@ -64,6 +81,7 @@
     Object.keys(nav).forEach(function (k) { nav[k].a.classList.toggle('on', k === v); if (k === v) { nav[k].a.setAttribute('aria-current', 'page'); } else { nav[k].a.removeAttribute('aria-current'); } });
     main.innerHTML = '';
     main.className = 'pf-main view-' + v;
+    moveInd(!!tabInd && tabInd.parentNode.classList.contains('ind'));
     var fn = ({ inbox: viewInbox, review: viewReview, overview: viewOverview, archive: viewArchive, rules: viewRules, settings: viewSettings })[v] || (PF.views && PF.views[v]);
     fn(main, ctx());
     PF.animate(main, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
@@ -82,7 +100,7 @@
   }
 
   function section(title, sub, actions) {
-    return h('div', { class: 'pf-sec-head' }, h('div', null, h('h2', { text: title }), sub ? h('p', { class: 'pf-sub', text: sub }) : null), actions ? h('div', { class: 'pf-actions' }, actions) : null);
+    return h('div', { class: 'pf-sec-head' }, h('div', null, VIEW_ICONS[S.view] ? h('span', { class: 'pf-sec-ico', 'aria-hidden': 'true' }, PF.icon(VIEW_ICONS[S.view], 22)) : null, h('h2', { text: title }), sub ? h('p', { class: 'pf-sub', text: sub }) : null), actions ? h('div', { class: 'pf-actions' }, actions) : null);
   }
 
   function emptyArt(kind) {
@@ -98,6 +116,24 @@
     });
     s.appendChild(PF.svg('path', { d: 'M40 118 h140 l-10 18 h-120z', class: 'pf-ea-tray' }));
     if (kind === 'done') { s.appendChild(PF.svg('path', { d: 'M150 30 l10 10 l22 -24', class: 'pf-ea-check' })); }
+    var GLYPH = { money: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', rules: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3',
+      shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4', hello: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z' };
+    if (GLYPH[kind]) {
+      var defs = PF.svg('defs'), lg = PF.svg('linearGradient', { id: 'pf-ea-g', x1: 0, y1: 0, x2: 1, y2: 1 });
+      lg.appendChild(PF.svg('stop', { offset: '0', 'stop-color': '#6d5bf4' }));
+      lg.appendChild(PF.svg('stop', { offset: '1', 'stop-color': '#22c3ee' }));
+      defs.appendChild(lg);
+      s.insertBefore(defs, s.firstChild);
+      var b = PF.svg('g', { class: 'pf-ea-badge', transform: 'translate(152 14)' });
+      b.appendChild(PF.svg('circle', { cx: 22, cy: 22, r: 22 }));
+      var gl = PF.svg('g', { transform: 'translate(10 10)' });
+      gl.appendChild(PF.svg('path', { d: GLYPH[kind] }));
+      b.appendChild(gl);
+      s.appendChild(b);
+      if (kind === 'money') {
+        [0, 1, 2].forEach(function (i) { var c = PF.svg('g', { class: 'pf-ea-coin' }); c.appendChild(PF.svg('ellipse', { cx: 34 + i * 16, cy: 112 - i * 7, rx: 13, ry: 5, fill: ['#f5b400', '#f59e0b', '#fbbf24'][i], stroke: '#b45309', 'stroke-width': 1 })); s.appendChild(c); });
+      }
+    }
     return s;
   }
 
@@ -105,7 +141,7 @@
   function uploadFiles(files) {
     var d = S.data;
     if (!d || !files || !files.length) { return; }
-    var list = Array.prototype.slice.call(files).filter(function (f) { return /\.(pdf|jpe?g|png|tiff?|webp|heic|heif)$/i.test(f.name); });
+    var list = Array.prototype.slice.call(files).filter(function (f) { return /\.(pdf|jpe?g|png|tiff?|webp|heic|heif|xml)$/i.test(f.name); });
     if (!list.length) { PF.toast(t('upload_unsupported'), null, null, 'err'); return; }
     var bar = h('div', { class: 'pf-upbar' }, h('span', { style: { width: '0%' } }));
     document.body.appendChild(bar);
@@ -136,7 +172,7 @@
   }
 
   function pickFiles() {
-    var inp = h('input', { type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic,.heif,application/pdf,image/*', style: { display: 'none' } });
+    var inp = h('input', { type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic,.heif,.xml,application/pdf,image/*,application/xml,text/xml', style: { display: 'none' } });
     inp.addEventListener('change', function () { uploadFiles(inp.files); inp.remove(); });
     document.body.appendChild(inp);
     inp.click();
@@ -651,6 +687,7 @@
             PF.epcBlock(Object.assign({ today: today() }, doc), function () {
               PF.api('PUT', '/api/doc/' + id, { paid: true }).then(function () { PF.confetti(null, null, 70); PF.toast(t('paid_done')); return load(); }).then(function () { openDoc(id, true); }).catch(fail);
             }),
+            PF.einvoiceBlock ? PF.einvoiceBlock(doc) : null,
             doc.status === 'review' ? h('div', { class: 'pf-note warn' }, PF.icon('review', 16), h('span', { text: t('sheet_review') }), h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/accept', form.values()).then(function (r) { PF.toast(t('filed_to', { path: r.path })); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('check', 15), t('accept'))) : null,
             form.el,
             h('div', { class: 'pf-sheet-actions' }, save,

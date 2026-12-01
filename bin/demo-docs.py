@@ -593,9 +593,50 @@ def main():
                         'ownIban': MY_IBAN[doc['lang']]})
     import shutil
     shutil.copyfile(os.path.join(OUT, 'brightwave_10.pdf'), os.path.join(OUT, 'brightwave_10 (copy).pdf'))
+    einvoices()
     with open(os.path.join(ROOT, 'tests', 'fixtures', 'samples.json'), 'w', encoding='utf-8') as f:
         json.dump(samples, f, ensure_ascii=False, indent=1)
     print('%d documents in %s' % (len(docs), OUT))
+
+def einvoices():
+    """E-invoices: a ZUGFeRD / Factur-X PDF (the CII XML embedded) and a bare XRechnung (UBL) file."""
+    fx = os.path.join(ROOT, 'tests', 'fixtures', 'einvoice')
+    xml = open(os.path.join(fx, 'zugferd-cii.xml'), 'rb').read()
+    pdf = FPDF(format='A4')
+    pdf.add_font('R', '', REG)
+    pdf.add_font('B', '', BOLD)
+    pdf.add_page()
+    pdf.set_fill_color(14, 116, 144)
+    pdf.rect(0, 0, 210, 8, 'F')
+    pdf.set_font('B', '', 18); pdf.set_xy(20, 18); pdf.cell(0, 8, 'Nordlicht Hosting GmbH')
+    pdf.set_font('R', '', 9); pdf.set_xy(20, 27); pdf.cell(0, 5, 'Kaiserkai 12 · 20457 Hamburg · USt-IdNr. DE123456789')
+    pdf.set_xy(20, 48); pdf.set_font('R', '', 11)
+    for line in ['Lena Fischer', 'Musterweg 5', '24103 Nordhafen']:
+        pdf.cell(0, 5.5, line, new_x='LMARGIN', new_y='NEXT'); pdf.set_x(20)
+    pdf.set_xy(20, 80); pdf.set_font('B', '', 15); pdf.cell(0, 8, 'Rechnung NLH-2026-11873')
+    pdf.set_font('R', '', 10)
+    rows = [('Rechnungsdatum', '02.11.2026'), ('Kundennummer', 'K-204417'), ('Leistungszeitraum', '01.11.2026 - 30.11.2026')]
+    y = 92
+    for a, b in rows:
+        pdf.set_xy(20, y); pdf.cell(50, 6, a); pdf.cell(0, 6, b); y += 6
+    y += 6
+    pdf.set_fill_color(236, 244, 247); pdf.rect(20, y, 170, 8, 'F')
+    pdf.set_font('B', '', 10); pdf.set_xy(22, y + 1); pdf.cell(110, 6, 'Leistung'); pdf.cell(20, 6, 'Menge'); pdf.cell(0, 6, 'Betrag')
+    pdf.set_font('R', '', 10); y += 10
+    for a, q, b in [('Webhosting Pro (November 2026)', '1', '14,90 €'), ('Domain lena-fischer.example', '2', '2,50 €')]:
+        pdf.set_xy(22, y); pdf.cell(110, 6, a); pdf.cell(20, 6, q); pdf.cell(0, 6, b); y += 7
+    y += 4
+    for a, b in [('Nettobetrag', '17,40 €'), ('USt 19 %', '3,31 €')]:
+        pdf.set_xy(120, y); pdf.cell(40, 6, a); pdf.cell(0, 6, b); y += 6
+    pdf.set_font('B', '', 11); pdf.set_xy(120, y); pdf.cell(40, 7, 'Gesamtbetrag'); pdf.cell(0, 7, '20,71 €')
+    pdf.set_font('R', '', 10); pdf.set_xy(20, y + 16)
+    pdf.multi_cell(170, 5.5, 'Zahlbar innerhalb von 14 Tagen ohne Abzug bis 16.11.2026 auf IBAN DE89 3704 0044 0532 0130 00.\n'
+                   'Diese Rechnung ist eine E-Rechnung nach ZUGFeRD / Factur-X: die maschinenlesbaren Daten sind als factur-x.xml eingebettet.')
+    pdf.embed_file(bytes=xml, basename='factur-x.xml', desc='Factur-X invoice data', compress=True)
+    pdf.output(os.path.join(OUT, 'Rechnung_NLH-2026-11873.pdf'))
+    shutil_copy = __import__('shutil').copyfile
+    shutil_copy(os.path.join(fx, 'xrechnung-ubl.xml'), os.path.join(OUT, 'xrechnung_2026-4471.xml'))
+
 
 if __name__ == '__main__':
     main()

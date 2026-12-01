@@ -29,13 +29,16 @@ class Notifier implements INotifier {
 	private const T = [
 		'en' => ['payment' => 'Pay %s by %s', 'cancellation' => 'Cancel %s by %s', 'end' => '%s ends on %s', 'warranty' => 'Warranty of %s ends on %s',
 			'overdue' => 'overdue', 'msg' => 'Open the document in Paperflow.', 'review' => '%d documents need a look in Paperflow', 'review1' => 'A document needs a look in Paperflow',
-			'review_msg' => 'Paperflow was not sure enough to file them on its own.', 'warranty_s' => 'The warranty of %s ends on %s (in %d days)', 'warranty_m' => 'Check the device now: repairs are free until then.'],
+			'review_msg' => 'Paperflow was not sure enough to file them on its own.', 'warranty_s' => 'The warranty of %s ends on %s (in %d days)', 'warranty_m' => 'Check the device now: repairs are free until then.',
+			'no_reply' => '%s has not confirmed your cancellation yet', 'billed_after' => '%s keeps billing after the end of the contract', 'cancel_m' => 'Sent on %s. Open the subscriptions radar.'],
 		'de' => ['payment' => '%s bis %s bezahlen', 'cancellation' => '%s bis %s kündigen', 'end' => '%s endet am %s', 'warranty' => 'Garantie von %s endet am %s',
 			'overdue' => 'überfällig', 'msg' => 'Dokument in Paperflow öffnen.', 'review' => '%d Dokumente brauchen einen Blick in Paperflow', 'review1' => 'Ein Dokument braucht einen Blick in Paperflow',
-			'review_msg' => 'Paperflow war sich nicht sicher genug, um sie selbst abzulegen.', 'warranty_s' => 'Die Garantie für %s endet am %s (in %d Tagen)', 'warranty_m' => 'Jetzt das Gerät prüfen: bis dahin sind Reparaturen kostenlos.'],
+			'review_msg' => 'Paperflow war sich nicht sicher genug, um sie selbst abzulegen.', 'warranty_s' => 'Die Garantie für %s endet am %s (in %d Tagen)', 'warranty_m' => 'Jetzt das Gerät prüfen: bis dahin sind Reparaturen kostenlos.',
+			'no_reply' => '%s hat Ihre Kündigung noch nicht bestätigt', 'billed_after' => '%s stellt nach Vertragsende weiter Rechnungen', 'cancel_m' => 'Gesendet am %s. Abo-Radar öffnen.'],
 		'it' => ['payment' => 'Pagare %s entro il %s', 'cancellation' => 'Disdire %s entro il %s', 'end' => '%s scade il %s', 'warranty' => 'La garanzia di %s scade il %s',
 			'overdue' => 'scaduto', 'msg' => 'Apri il documento in Paperflow.', 'review' => '%d documenti da controllare in Paperflow', 'review1' => 'Un documento da controllare in Paperflow',
-			'review_msg' => 'Paperflow non era abbastanza sicuro per archiviarli da solo.', 'warranty_s' => 'La garanzia di %s scade il %s (tra %d giorni)', 'warranty_m' => 'Controlla ora il prodotto: fino ad allora le riparazioni sono gratuite.'],
+			'review_msg' => 'Paperflow non era abbastanza sicuro per archiviarli da solo.', 'warranty_s' => 'La garanzia di %s scade il %s (tra %d giorni)', 'warranty_m' => 'Controlla ora il prodotto: fino ad allora le riparazioni sono gratuite.',
+			'no_reply' => '%s non ha ancora confermato la tua disdetta', 'billed_after' => '%s continua a fatturare dopo la fine del contratto', 'cancel_m' => 'Inviata il %s. Apri il radar abbonamenti.'],
 	];
 
 	public static function date(string $d, string $lang): string {
@@ -61,6 +64,12 @@ class Notifier implements INotifier {
 		if ($notification->getSubject() === 'warranty') {
 			$notification->setParsedSubject(sprintf($t['warranty_s'], (string)($p['product'] ?? ''), self::date((string)$p['end'], $lang), (int)($p['days'] ?? 0)))
 				->setParsedMessage($t['warranty_m'])->setLink($base . '#doc/' . $notification->getObjectId())->setIcon($icon);
+			return $notification;
+		}
+		if ($notification->getSubject() === 'cancel') {
+			$st = (string)($p['status'] ?? 'no_reply');
+			$notification->setParsedSubject(sprintf($t[$st === 'billed_after' ? 'billed_after' : 'no_reply'], (string)($p['correspondent'] ?? '')))
+				->setParsedMessage(sprintf($t['cancel_m'], self::date((string)($p['sentAt'] ?? '2000-01-01'), $lang)))->setLink($base . '#subscriptions')->setIcon($icon);
 			return $notification;
 		}
 		if ($notification->getSubject() === 'due') {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 - 2026-12-01
+
+* **Cash flow forecast.** Weekly money in and out around a zero line and the running balance as an animated line; how far the money reaches (runway) from your documents and the subscriptions the radar found.
+* **Cancellation assistant.** Pick a subscription or contract from the radar and get a letter draft with your own name and address (the Nextcloud profile, or what you used last time), as PDF in `/Paperflow/Outbox`; every cancellation you sent is followed up in a short list, and ended subscriptions drop out of the forecast.
+* **E-invoices.** ZUGFeRD / Factur-X (the XML inside the PDF), XRechnung and Peppol, in both syntaxes (UN/CEFACT CII and OASIS UBL, invoice and credit note). The XML carries exact values, so seller, VAT id, IBAN, number, dates, totals, tax breakdown and every line are read instead of guessed; a detail view shows them.
+* Money formatting per language and currency in the interface, new tests for cash flow, cancellations and e-invoices.
+
 ## 0.1.1 - 2026-12-01
 
 * App Store listing: fewer screenshots so the store can fetch and show all of them

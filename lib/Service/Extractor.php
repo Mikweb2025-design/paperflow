@@ -25,7 +25,12 @@ class Extractor {
 	}
 
 	public static function supported(string $mime, string $name): bool {
-		return $mime === 'application/pdf' || in_array($mime, self::IMAGE_MIMES, true) || preg_match('/\.(pdf|jpe?g|png|tiff?|webp|heic|heif)$/i', $name) === 1;
+		return $mime === 'application/pdf' || in_array($mime, self::IMAGE_MIMES, true) || self::isXml($mime, $name) || preg_match('/\.(pdf|jpe?g|png|tiff?|webp|heic|heif)$/i', $name) === 1;
+	}
+
+	/** XML e-invoices (XRechnung, Peppol, CII) */
+	public static function isXml(string $mime, string $name): bool {
+		return in_array($mime, ['application/xml', 'text/xml'], true) || preg_match('/\.xml$/i', $name) === 1;
 	}
 
 	private function tmp(string $suffix = ''): string {

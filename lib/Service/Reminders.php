@@ -14,7 +14,7 @@ use OCP\Notification\IManager;
 
 /** Sends one notification per document and due date, "remind_days" before the date (also when the date is close already). */
 class Reminders {
-	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time) {
+	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time, private Cancellations $cancellations) {
 	}
 
 	/** @return int notifications sent */
@@ -41,7 +41,32 @@ class Reminders {
 			$this->store->updateDoc($uid, $d['id'], ['reminded' => $d['due']]);
 			$sent++;
 		}
-		return $sent + $this->warranties($today);
+		return $sent + $this->warranties($today) + $this->cancellationFollowUps();
+	}
+
+	/** a sent cancellation without an answer after 21 days, or bills after the end: one notification per state */
+	public function cancellationFollowUps(): int {
+		$sent = 0;
+		foreach ($this->settings->activeUsers() as $uid) {
+			if ($this->cancellations->stored($uid) === []) {
+				continue;
+			}
+			foreach ($this->cancellations->all($uid) as $c) {
+				if (!$c['nudge'] || ($c['notified'] ?? null) === $c['status']) {
+					continue;
+				}
+				$n = $this->notifications->createNotification();
+				$n->setApp('paperflow')->setUser($uid)->setObject('cancel', (string)$c['id']);
+				$this->notifications->markProcessed($n);
+				$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('cancel', [
+					'status' => $c['status'], 'correspondent' => $c['correspondent'], 'sentAt' => $c['sentAt'], 'days' => $c['daysSinceSent'],
+				]);
+				$this->notifications->notify($n);
+				$this->cancellations->markNotified($uid, (string)$c['id'], (string)$c['status']);
+				$sent++;
+			}
+		}
+		return $sent;
 	}
 
 	/** warranty ends: one notification 90, 30 and 7 days before (Warranty::REMIND) */

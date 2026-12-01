@@ -13,6 +13,7 @@ use OCA\Paperflow\Domain\Analyzer;
 use OCA\Paperflow\Domain\BankStatement;
 use OCA\Paperflow\Domain\Deadlines;
 use OCA\Paperflow\Domain\Duplicates;
+use OCA\Paperflow\Domain\EInvoice;
 use OCA\Paperflow\Domain\PaymentMatcher;
 use OCA\Paperflow\Domain\DocTypes;
 use OCA\Paperflow\Domain\Highlights;
@@ -89,6 +90,19 @@ class Processor {
 			}
 		}
 		return $cur;
+	}
+
+	/** writes a new file below the user's root (never overwrites: "name (2).pdf") @return array{path:string,fileId:int,name:string} */
+	public function writeFile(string $uid, string $folder, string $name, string $content): array {
+		$dir = $this->ensureFolder($uid, Settings::cleanPath($folder));
+		$name = Pattern::segment($name) ?: 'Paperflow.pdf';
+		$base = (string)preg_replace('/(\.[a-z0-9]{1,5})$/i', '', $name);
+		$ext = substr($name, strlen($base));
+		for ($i = 2; $dir->nodeExists($name) && $i < 100; $i++) {
+			$name = $base . ' (' . $i . ')' . $ext;
+		}
+		$f = $dir->newFile($name, $content);
+		return ['path' => $this->rel($uid, $f), 'fileId' => (int)$f->getId(), 'name' => $name];
 	}
 
 	public function ensureInbox(string $uid): Folder {
@@ -212,8 +226,32 @@ class Processor {
 				file_put_contents($tmp, $file->fopen('r'));
 				$local = $tmp;
 			}
-			$ex = $this->extractor->extract($local, $file->getMimetype(), $file->getName());
-			if ($ex['text'] === '' && !in_array($file->getMimetype(), ['application/pdf'], true)) {
+			// structured e-invoices: an XML file (XRechnung, Peppol UBL, CII) or the XML inside a ZUGFeRD / Factur-X PDF
+			$inv = null;
+			$invFile = null;
+			$isXml = Extractor::isXml($file->getMimetype(), $file->getName());
+			if ($isXml || $file->getMimetype() === 'application/pdf' || preg_match('/\.pdf$/i', $file->getName()) === 1) {
+				$bytes = $file->getSize() <= EInvoice::MAX_XML * ($isXml ? 1 : 6) ? (string)@file_get_contents($local) : '';
+				if ($isXml) {
+					$inv = EInvoice::parse($bytes);
+					$invFile = $file->getName();
+				} elseif (($emb = EInvoice::fromPdf($bytes)) !== null) {
+					$inv = EInvoice::parse($emb['xml']);
+					$invFile = $emb['name'];
+				}
+				if ($isXml) {
+					$plain = $inv !== null ? EInvoice::text($inv, $this->settings->lang($uid)) : trim((string)preg_replace('/\s+/u', ' ', strip_tags((string)preg_replace('/<!\[CDATA\[|\]\]>/', ' ', mb_substr($bytes, 0, 400000)))));
+					$ex = ['text' => $plain, 'engine' => $inv !== null ? 'e-invoice' : 'xml', 'pages' => 1, 'words' => [], 'thumb' => null, 'searchable' => null, 'ocr' => false];
+				}
+				unset($bytes);
+			}
+			if (!$isXml) {
+				$ex = $this->extractor->extract($local, $file->getMimetype(), $file->getName());
+			}
+			if ($inv !== null && !$isXml && $ex['text'] === '') {
+				$ex['text'] = EInvoice::text($inv, $this->settings->lang($uid));
+			}
+			if (!$isXml && $ex['text'] === '' && !in_array($file->getMimetype(), ['application/pdf'], true)) {
 				$t = $this->ai->ocrExternal($local, $file->getMimetype());
 				if ($t !== '') {
 					$ex['text'] = $t;
@@ -243,7 +281,9 @@ class Processor {
 			}
 			$mem = $this->memory($uid);
 			$a = Analyzer::analyze($ex['text'], $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem)]);
-			if ($ex['text'] !== '' && $this->ai->externalEnabled()) {
+			if ($inv !== null) {
+				$a = EInvoice::overlay($a, $inv, $this->today()); // exact values: no AI, no guessing
+			} elseif ($ex['text'] !== '' && $this->ai->externalEnabled()) {
 				$a = $this->classifyWithAi($uid, $ex['text'], $a);
 			} elseif ($a['confidence'] < 0.6 && $ex['text'] !== '') {
 				$a = $this->refineWithAi($uid, $ex['text'], $a);
@@ -256,6 +296,9 @@ class Processor {
 				'title' => $a['title'], 'vat' => $a['vat'], 'typeScores' => $a['typeScores'], 'thumb' => $ex['thumb'] !== null, 'ocr' => $ex['ocr'],
 				'suggestion' => ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'tags' => $a['tags']], 'ai' => $a['ai'] ?? false,
 			];
+			if ($inv !== null) {
+				$fields['einvoice'] = EInvoice::summary($inv, $invFile);
+			}
 			$view = ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'], 'currency' => $a['currency'],
 				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $file->getName(), 'text' => $ex['text']];
 			$rules = Rules::apply($this->store->rules($uid), $view);

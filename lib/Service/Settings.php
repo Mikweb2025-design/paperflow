@@ -41,7 +41,7 @@ class Settings {
 
 	public const USER_DEFAULTS = [
 		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
-		'notify_review' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '',
+		'notify_review' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
 	];
 
 	public function __construct(

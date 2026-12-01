@@ -28,12 +28,19 @@ for (const k of ['type', 'correspondent', 'date', 'amount', 'iban', 'due', 'invo
 for (const k of ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt']) { ok(('op_' + k) in S.en, 'op ' + k); }
 for (const k of ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review']) { ok(('ra_' + k) in S.en, 'action ' + k); }
 for (const k of ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title']) { ok(('rf_' + k) in S.en, 'rule field ' + k); }
+for (const k of ['bill', 'overdue', 'expected', 'income', 'cancel_by']) { ok(('cf_k_' + k) in S.en, 'cash flow kind ' + k); }
+for (const k of ['sent', 'confirmed', 'ended', 'no_reply', 'billed_after']) { ok(('cx_st_' + k) in S.en, 'cancellation status ' + k); }
+for (const k of ['customer', 'contract', 'policy', 'phone', 'meter']) { ok(('cx_ref_' + k) in S.en, 'cancellation reference ' + k); }
+for (const l of ['de', 'it', 'en']) { for (const k of ['cx_subject_', 'cx_body_', 'cx_body_asap_']) { ok((k + l) in S.en && S.en[k + l] === S.de[k + l] && S.de[k + l] === S.it[k + l], 'letter text ' + k + l + ' is the same in every UI language'); } }
+for (const k of ['cx_no_reply', 'cx_billed_after']) { ok(('alert_' + k) in S.en, 'alert ' + k); }
+for (const v of ['cashflow']) { ok(('nav_' + v) in S.en, 'nav ' + v); }
 
 // helpers
 ok(PF.parseAmount('1.234,56') === 123456 && PF.parseAmount('1,234.56') === 123456 && PF.parseAmount('12') === 1200 && PF.parseAmount('12,5') === 1250 && PF.parseAmount('') === null && PF.parseAmount('-3,10') === -310, 'parseAmount');
 ok(PF.amountInput(123456, 'de') === '1234,56' && PF.amountInput(5, 'en') === '0.05', 'amountInput');
 ok(PF.days('2026-11-29', '2026-12-02') === 3 && PF.addDays('2026-12-31', 1) === '2027-01-01', 'date math');
 ok(PF.urgency('2026-11-28', '2026-11-29') === 'overdue' && PF.urgency('2026-12-01', '2026-11-29') === 'urgent' && PF.urgency('2026-12-10', '2026-11-29') === 'soon' && PF.urgency('2027-02-01', '2026-11-29') === 'later', 'urgency');
+ok(PF.date('2027-03-14', 'long', 'de') === '14. März 2027' && PF.date('2027-03-14', 'long', 'it') === '14 marzo 2027', 'long date: ' + PF.date('2027-03-14', 'long', 'de'));
 ok(PF.ibanFormat('DE89370400440532013000') === 'DE89 3704 0044 0532 0130 00', 'iban format');
 ok(PF.t('n_docs', { n: 4 }) === '4 documents', 't() params');
 PF.lang = 'de';

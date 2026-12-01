@@ -9,6 +9,7 @@ namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\AskParser;
+use OCA\Paperflow\Domain\Cashflow;
 use OCA\Paperflow\Domain\Recurrence;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
@@ -51,6 +52,13 @@ class Insights {
 
 	public function subscriptions(string $uid): array {
 		return Recurrence::analyze($this->records($uid), $this->today());
+	}
+
+	/** cash flow history and forecast; $ended: subscription id => end date of a sent cancellation */
+	public function cashflow(string $uid, int $days = 90, array $ended = []): array {
+		$records = $this->records($uid);
+		$today = $this->today();
+		return Cashflow::build($records, Recurrence::analyze($records, $today), $today, ['days' => $days, 'ended' => $ended]);
 	}
 
 	public function warranties(string $uid): array {
