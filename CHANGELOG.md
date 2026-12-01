@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-01
+
+* App Store listing: fewer screenshots so the store can fetch and show all of them
+
 ## 0.1.0 - 2026-11-29
 
 First release.

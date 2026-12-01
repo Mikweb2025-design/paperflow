@@ -21,7 +21,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -39,12 +39,8 @@ Optional AI refinement uses only the text-generation provider configured in your
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/2-overview.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/3-review.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/4-subscriptions.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/5-warranty.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/8-document.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/9-statement-dark.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/10-tax.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/6-scan.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/7-phone.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>
