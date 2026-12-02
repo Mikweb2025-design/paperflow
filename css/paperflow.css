@@ -1012,3 +1012,10 @@
   .pf-root *, .pf-root *::before, .pf-root *::after, .pf-modal-wrap * { animation: none !important; transition: none !important; }
   .pf-rw-line { stroke-dashoffset: 0 !important; } .pf-rw-area, .pf-rw-dot { opacity: 1 !important; }
 }
+
+/* in-app original viewer (review card and document sheet) */
+.pf-viewer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.pf-viewer { margin: 6px 0 10px; }
+.pf-viewer[hidden] { display: none; }
+.pf-viewer-frame { width: 100%; height: min(62vh, 560px); border: 1px solid var(--color-border, #ddd); border-radius: 10px; background: #fff; display: block; object-fit: contain; }
+.pf-viewer-hint { font-size: 12px; margin: 6px 0 0; }

@@ -19,6 +19,7 @@ return [
 		['name' => 'api#ignore', 'url' => '/api/doc/{id}/ignore', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'api#reprocess', 'url' => '/api/doc/{id}/reprocess', 'verb' => 'POST', 'requirements' => ['id' => '\d+']],
 		['name' => 'api#thumb', 'url' => '/api/doc/{id}/thumb', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+		['name' => 'api#file', 'url' => '/api/doc/{id}/file', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
 		['name' => 'api#undo', 'url' => '/api/undo/{logId}', 'verb' => 'POST', 'requirements' => ['logId' => '\d+']],
 		['name' => 'api#history', 'url' => '/api/history', 'verb' => 'GET'],
 		['name' => 'api#overview', 'url' => '/api/overview', 'verb' => 'GET'],

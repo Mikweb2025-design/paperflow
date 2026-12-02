@@ -27,7 +27,7 @@
       }
       page.insertBefore(lines, boxes.parentNode === page ? boxes : null);
     };
-    var src = doc.thumbUrl || (doc.fileId && /^image\//.test(doc.mime || '') ? (root.OC ? root.OC.generateUrl('/core/preview?fileId=' + doc.fileId + '&x=600&y=800&a=1') : null) : null);
+    var src = doc.thumbUrl || (doc.fileId && /^(image\/|application\/pdf)/.test(doc.mime || '') ? (root.OC ? root.OC.generateUrl('/core/preview?fileId=' + doc.fileId + '&x=600&y=800&a=1') : null) : null);
     if (src && !opts.textOnly) {
       var img = h('img', { src: src, alt: '', loading: opts.lazy ? 'lazy' : 'eager', decoding: 'async' });
       img.addEventListener('error', fallback);

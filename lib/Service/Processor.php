@@ -860,6 +860,7 @@ class Processor {
 		unset($doc['learned'], $doc['minhash']);
 		$f = $doc['fields'];
 		$doc['thumbUrl'] = !empty($f['thumb']) ? $this->urls->linkToRoute('paperflow.api.thumb', ['id' => $doc['id']]) . '?v=' . $doc['updated'] : null;
+		$doc['viewUrl'] = $this->urls->linkToRoute('paperflow.api.file', ['id' => $doc['id']]);
 		$doc['deadlines'] = $f['deadlines'] ?? [];
 		$doc['urgency'] = !empty($doc['due']) ? Deadlines::urgency($doc['due'], $this->today()) : null;
 		unset($doc['fields']['typeScores'], $doc['fields']['ruleFolder'], $doc['fields']['ruleName']);
@@ -891,6 +892,16 @@ class Processor {
 		} catch (\Throwable) {
 			return null;
 		}
+	}
+
+	/** the stored file of a document of this user, for the in-app viewer (null if the document or file is gone) */
+	public function documentFile(string $uid, int $id): ?File {
+		$d = $this->store->getDoc($uid, $id);
+		if ($d === null || empty($d['fileId'])) {
+			return null;
+		}
+		$n = $this->nodeById($uid, (int)$d['fileId']);
+		return $n instanceof File ? $n : null;
 	}
 
 	public function deleteThumb(int $id): void {

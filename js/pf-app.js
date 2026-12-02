@@ -450,11 +450,32 @@
     return '/' + PF.pattern(st.folderPattern, merged, true) + '/' + PF.pattern(st.namePattern, merged, false);
   }
 
+  /* the original file in the browser's own viewer: works without any preview tool on the server */
+  function viewer(doc) {
+    var url = doc.viewUrl;
+    if (!url) { return null; }
+    var box = h('div', { class: 'pf-viewer', hidden: true }), shown = false;
+    var btn = h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-view-btn', 'aria-expanded': 'false' }, PF.icon('search', 15), t('view_doc'));
+    btn.addEventListener('click', function () {
+      shown = !shown;
+      box.hidden = !shown;
+      btn.setAttribute('aria-expanded', shown ? 'true' : 'false');
+      btn.lastChild.textContent = shown ? t('hide_doc') : t('view_doc');
+      if (shown && !box.firstChild) {
+        box.appendChild(h(/^image\//.test(doc.mime || '') ? 'img' : 'iframe', { src: url + (/^image\//.test(doc.mime || '') ? '' : '#toolbar=0&navpanes=0'), title: doc.original || doc.name || '', class: 'pf-viewer-frame', loading: 'lazy' }));
+        box.appendChild(h('p', { class: 'pf-muted pf-viewer-hint', text: t('viewer_hint') }));
+      }
+    });
+    var open = h('a', { class: 'pf-btn pf-btn-s', href: url, target: '_blank', rel: 'noopener' }, PF.icon('link', 15), t('open_orig'));
+    return { buttons: h('div', { class: 'pf-viewer-actions' }, btn, open), box: box };
+  }
+
   function reviewCard(doc) {
     var dest = h('code', { class: 'pf-dest' });
     var form = fieldForm(doc, function () { dest.textContent = targetPath(doc, form.values()); });
     dest.textContent = targetPath(doc, form.values());
     var paper = PF.paper(doc, {});
+    var vw = viewer(doc);
     setTimeout(function () { PF.drawBoxes(paper, doc, true); }, 200);
     var stampA = h('span', { class: 'pf-stamp ok', text: t('stamp_file') }), stampS = h('span', { class: 'pf-stamp skip', text: t('stamp_skip') });
     var card = h('article', { class: 'pf-rcard', tabindex: '-1', 'aria-label': doc.original },
@@ -465,6 +486,7 @@
           doc.dupOf ? h('div', { class: 'pf-note warn pf-dup-note' }, PF.icon('link', 16), h('span', { text: t('dup_review', { n: Math.round(((doc.fields.duplicate || {}).score || 0.9) * 100) }) })) : null),
         form.el,
         h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
+        vw ? vw.buttons : null, vw ? vw.box : null,
         h('div', { class: 'pf-rcard-actions' },
           h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'S / ←', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip')),
           h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'X', onclick: function () { ignoreDoc(card, doc); } }, PF.icon('trash', 16), t('not_doc')),
@@ -655,6 +677,7 @@
       S.sheet = id;
       var existing = sheetHost.firstChild;
       var paper = PF.paper(doc, {});
+      var vw = viewer(doc);
       var form = fieldForm(doc, function () { save.disabled = false; });
       var save = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', disabled: true, onclick: function () {
         save.disabled = true;
@@ -674,7 +697,7 @@
           h('h2', { text: doc.correspondent || doc.name }), h('p', { class: 'pf-sub pf-path', text: doc.path }),
           h('button', { type: 'button', class: 'pf-icon-btn pf-sheet-close', 'aria-label': t('close'), onclick: function () { closeSheet(); } }, PF.icon('close', 20))),
         h('div', { class: 'pf-sheet-body' },
-          h('div', { class: 'pf-sheet-paper' }, paper,
+          h('div', { class: 'pf-sheet-paper' }, paper, vw ? vw.buttons : null, vw ? vw.box : null,
             h('div', { class: 'pf-sheet-tools' },
               h('a', { class: 'pf-btn pf-btn-s', href: doc.fileUrl }, PF.icon('open', 15), t('open_files')),
               h('a', { class: 'pf-btn pf-btn-s', href: doc.davUrl, download: doc.name }, PF.icon('download', 15), t('download')),

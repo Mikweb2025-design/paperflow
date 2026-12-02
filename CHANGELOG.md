@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2026-12-02
+
+* Fix: the Review card and the document sheet showed only a placeholder instead of the PDF when the server has no preview or OCR tools (thanks @andreasloeffl, issue #1). New "View document" button shows the original PDF or image in the browser's own viewer, plus "Open original"; Nextcloud's own preview is tried first for PDFs
+
 ## 0.2.0 - 2026-12-01
 
 * **Cash flow forecast.** Weekly money in and out around a zero line and the running balance as an animated line; how far the money reaches (runway) from your documents and the subscriptions the radar found.

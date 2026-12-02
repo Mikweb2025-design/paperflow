@@ -22,7 +22,9 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataDisplayResponse;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\StreamResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\NotFoundException;
@@ -244,6 +246,37 @@ class ApiController extends Controller {
 		}
 		$r = new DataDisplayResponse($jpeg, Http::STATUS_OK, ['Content-Type' => 'image/jpeg']);
 		$r->cacheFor(86400, false, true);
+		return $r;
+	}
+
+	/** the original file, shown inline in the viewer of the app (own documents only; works without any server side preview tool) */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function file(int $id): Response {
+		$uid = $this->uid();
+		if ($uid === '' || !$this->settings->allowed($uid)) {
+			return new Response(Http::STATUS_FORBIDDEN);
+		}
+		$f = $this->processor->documentFile($uid, $id);
+		if ($f === null) {
+			return new Response(Http::STATUS_NOT_FOUND);
+		}
+		$h = $f->fopen('r');
+		if (!is_resource($h)) {
+			return new Response(Http::STATUS_NOT_FOUND);
+		}
+		$mime = $f->getMimetype();
+		$inline = $mime === 'application/pdf' || str_starts_with($mime, 'image/');
+		$name = str_replace(['"', "\r", "\n", '\\'], '', $f->getName());
+		$r = new StreamResponse($h);
+		$r->addHeader('Content-Type', $inline ? $mime : 'application/octet-stream');
+		$r->addHeader('Content-Disposition', ($inline ? 'inline' : 'attachment') . '; filename="' . $name . '"');
+		$r->addHeader('X-Content-Type-Options', 'nosniff');
+		$r->cacheFor(300, false, true);
+		$csp = new ContentSecurityPolicy();
+		$csp->addAllowedObjectDomain("'self'");
+		$csp->addAllowedFrameAncestorDomain("'self'");
+		$r->setContentSecurityPolicy($csp);
 		return $r;
 	}
 
