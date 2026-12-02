@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 - 2026-12-02
+
+* Review card: new "Full text" section with everything the built-in PHP reader / OCR found in the document (and which engine read it), loaded when you open it. Same text as in the document sheet; the review shortcuts do not fire while you read it (idea and patch by @andreasloeffl)
+
 ## 0.2.1 - 2026-12-02
 
 * Fix: the Review card and the document sheet showed only a placeholder instead of the PDF when the server has no preview or OCR tools (thanks @andreasloeffl, issue #1). New "View document" button shows the original PDF or image in the browser's own viewer, plus "Open original"; Nextcloud's own preview is tried first for PDFs

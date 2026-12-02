@@ -470,6 +470,20 @@
     return { buttons: h('div', { class: 'pf-viewer-actions' }, btn, open), box: box };
   }
 
+  /* the text Paperflow read from the document (PHP reader / OCR), loaded on first open: the same findings as in the document sheet */
+  function textDetails(doc) {
+    var pre = h('pre', { class: 'pf-fulltext', text: '…' });
+    var det = h('details', { class: 'pf-details pf-rcard-text' }, h('summary', { text: t('full_text') + ' · ' + (doc.engine || '-') }), pre);
+    det.addEventListener('toggle', function () {
+      if (!det.open || det._loaded) { return; }
+      det._loaded = true;
+      PF.api('GET', '/api/doc/' + doc.id).then(function (full) { pre.textContent = full.text || t('no_text'); }).catch(function () { pre.textContent = t('no_text'); });
+    });
+    // arrow keys and letters of the review shortcuts must not fire while the text is being read or selected
+    det.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    return det;
+  }
+
   function reviewCard(doc) {
     var dest = h('code', { class: 'pf-dest' });
     var form = fieldForm(doc, function () { dest.textContent = targetPath(doc, form.values()); });
@@ -487,6 +501,7 @@
         form.el,
         h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
         vw ? vw.buttons : null, vw ? vw.box : null,
+        textDetails(doc),
         h('div', { class: 'pf-rcard-actions' },
           h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'S / ←', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip')),
           h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'X', onclick: function () { ignoreDoc(card, doc); } }, PF.icon('trash', 16), t('not_doc')),
