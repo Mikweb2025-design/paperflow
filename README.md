@@ -44,6 +44,10 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   dashboard widget "Due soon".
 * **Search**: full text (also of scans) in the app and in the Nextcloud unified search; filters by type, sender,
   tag, amount range and a month/year timeline scrubber.
+* **Workspace** (0.3): grouped top bar with live badges, notification bell, global search and a Ctrl/Cmd+K command
+  palette; saved views (smart folders) pinned in the menu; bulk actions with one undo in the archive; a page per
+  sender (spend, payment behaviour, IBANs, notes, safe merge of duplicate senders); "send to your accountant" as an
+  expiring, optionally password-protected Nextcloud link with a log and revoke.
 
 **Things no other paperless tool does this way**
 

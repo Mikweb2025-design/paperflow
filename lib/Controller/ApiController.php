@@ -288,7 +288,19 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function history(): Response {
 		return $this->guard(function (string $uid) {
-			$logs = $this->store->logs($uid, null, 60);
+			$logs = $this->store->logs($uid, null, 90);
+			// the per-document entries of a batch are shown (and undone) as one line
+			$grouped = [];
+			foreach ($logs as $l) {
+				if ($l['kind'] === 'bulk') {
+					foreach ($l['entries'] as $e) {
+						foreach ((array)($e['logIds'] ?? []) as $i) {
+							$grouped[(int)$i] = true;
+						}
+					}
+				}
+			}
+			$logs = array_slice(array_values(array_filter($logs, fn ($l) => !isset($grouped[$l['id']]))), 0, 60);
 			$ids = array_values(array_unique(array_column($logs, 'docId')));
 			$docs = [];
 			foreach ($this->store->docs($uid, ['ids' => $ids, 'status' => ['filed', 'review', 'ignored', 'error', 'processing']], 200) as $d) {

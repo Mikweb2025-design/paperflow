@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Static harness for the navigation (PFNav) and the command palette (PFPalette); no Nextcloud needed.
+     Serve the repository root:  python3 -m http.server 8765   then open http://localhost:8765/tests/frontend/harness-nav.html
+     Query: ?lang=en|de|it  ?scheme=dark (emulates the Nextcloud dark theme variables)  ?theme=auto|light|dark  ?density=compact  ?empty=1 (no notifications)
+     window.H exposes {nav, pal, log} for the headless checks (docs/dev/nav-ui.md). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paperflow nav (harness)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../../css/paperflow.css">
+<link rel="stylesheet" href="../../css/pf-nav.css">
+<style>
+  html, body { margin: 0; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--color-main-background, #fff); color: var(--color-main-text, #1d2030); }
+  body[data-scheme-demo="dark"] { --color-main-background: #171923; --color-main-text: #eceef7; --color-text-maxcontrast: #a3a7bc; }
+  #pf-root { min-height: 100vh; }
+  .demo { max-width: 1100px; margin: 0 auto; padding: 8px 16px calc(var(--pf-nav-tabbar-space, 0px) + 40px); }
+  .demo h1 { font-size: 30px; letter-spacing: -.03em; margin: 8px 0 4px; }
+  .demo p { color: var(--color-text-maxcontrast, #5f657a); margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .card { height: 120px; border-radius: 18px; padding: 16px; border: 1px solid rgba(128,128,160,.2); background: color-mix(in srgb, var(--color-main-background, #fff) 80%, #6d5bf4 5%); }
+  .card b { display: block; margin-bottom: 4px; }
+  .card i { display: block; height: 8px; border-radius: 4px; margin-top: 10px; background: rgba(128,128,160,.18); }
+</style>
+</head>
+<body>
+<div id="pf-root" class="pf-root">
+  <div id="nav"></div>
+  <main class="demo" id="main">
+    <h1>Inbox</h1>
+    <p>Harness content. Scroll to see the header glide and, on phones, the bar hide and return.</p>
+    <div class="grid" id="cards"></div>
+  </main>
+</div>
+<script src="../../js/pf-nav.js"></script>
+<script src="../../js/pf-palette.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), lang = q.get('lang') || 'en';
+  if (q.get('scheme') === 'dark') { document.body.setAttribute('data-scheme-demo', 'dark'); document.body.setAttribute('data-themes', 'dark'); }
+  var APP = {
+    en: { nav_inbox: 'Inbox', nav_review: 'Review', nav_overview: 'Overview', nav_cashflow: 'Money', nav_subscriptions: 'Subscriptions', nav_warranties: 'Warranties', nav_tax: 'Tax', nav_archive: 'Archive', nav_rules: 'Rules', nav_settings: 'Settings', search_ph: 'Search everything…' },
+    de: { nav_inbox: 'Eingang', nav_review: 'Prüfen', nav_overview: 'Übersicht', nav_cashflow: 'Geld', nav_subscriptions: 'Abos', nav_warranties: 'Garantien', nav_tax: 'Steuer', nav_archive: 'Archiv', nav_rules: 'Regeln', nav_settings: 'Einstellungen', search_ph: 'Alles durchsuchen…' },
+    it: { nav_inbox: 'Posta', nav_review: 'Da controllare', nav_overview: 'Panoramica', nav_cashflow: 'Soldi', nav_subscriptions: 'Abbonamenti', nav_warranties: 'Garanzie', nav_tax: 'Tasse', nav_archive: 'Archivio', nav_rules: 'Regole', nav_settings: 'Impostazioni', search_ph: 'Cerca ovunque…' }
+  };
+  var dict = Object.assign({}, PFNav.STRINGS[lang] || PFNav.STRINGS.en, PFPalette.STRINGS[lang] || PFPalette.STRINGS.en, APP[lang] || APP.en);
+  function t(k, p) { var s = dict[k]; if (s == null) { return k; } return String(s).replace(/\{(\w+)\}/g, function (m, n) { return p && p[n] != null ? p[n] : m; }); }
+  document.documentElement.lang = lang;
+
+  var cards = document.getElementById('cards');
+  for (var i = 0; i < 40; i++) { var c = document.createElement('div'); c.className = 'card'; c.innerHTML = '<b>Document ' + (i + 1) + '</b><i></i><i style="width:70%"></i><i style="width:45%"></i>'; cards.appendChild(c); }
+
+  var log = [];
+  var DOCS = [
+    { id: 11, title: 'Stadtwerke Nordhafen - Rechnung 2026-11', meta: 'Invoice · 86,35 EUR · 3 Nov 2026' },
+    { id: 12, title: 'Stadtwerke Nordhafen - Jahresabrechnung', meta: 'Invoice · 412,10 EUR · 12 Oct 2026' },
+    { id: 21, title: 'Versicherung Allianz Police Hausrat', meta: 'Insurance · renews 1 Jan 2027' },
+    { id: 31, title: 'Mietvertrag Hafenstrasse 12', meta: 'Contract · signed 2024' },
+    { id: 41, title: 'Gehaltsabrechnung November', meta: 'Payslip · 3.120,00 EUR' },
+    { id: 51, title: 'Garantie Waschmaschine Bosch', meta: 'Warranty · until 14 Mar 2027' },
+    { id: 61, title: 'Steuerbescheid 2025', meta: 'Tax · 8 Jun 2026' }
+  ];
+  var CORR = [{ id: 'c1', title: 'Stadtwerke Nordhafen GmbH', meta: '14 documents', count: 14 }, { id: 'c2', title: 'Allianz Versicherungs-AG', meta: '6 documents', count: 6 }, { id: 'c3', title: 'Finanzamt Hamburg', meta: '4 documents', count: 4 }, { id: 'c4', title: 'Telekom Deutschland', meta: '9 documents', count: 9 }];
+  var TAGS = [{ id: 't1', title: 'Strom', count: 12 }, { id: 't2', title: 'Steuer 2026', count: 31 }, { id: 't3', title: 'Versicherung', count: 8 }];
+  function has(x, s) { return PFNav.fold(x).indexOf(PFNav.fold(s)) >= 0; }
+  function navSearch(qs, o) {
+    return new Promise(function (res, rej) {
+      setTimeout(function () {
+        if (/^fail/i.test(qs)) { return rej(new Error('boom')); }
+        res({ documents: DOCS.filter(function (d) { return has(d.title, qs) || has(d.meta, qs); }), correspondents: CORR.filter(function (d) { return has(d.title, qs); }), tags: TAGS.filter(function (d) { return has(d.title, qs); }) });
+      }, /^slow/i.test(qs) ? 900 : 160);
+    });
+  }
+  function palSearch(qs) {
+    return new Promise(function (res, rej) {
+      setTimeout(function () {
+        if (/^fail/i.test(qs)) { return rej(new Error('boom')); }
+        res(DOCS.filter(function (d) { return has(d.title, qs) || has(d.title.split(' ').join(''), qs); }).map(function (d) { return { id: 'doc' + d.id, group: 'documents', title: d.title, subtitle: d.meta, icon: 'file' }; })
+          .concat(CORR.filter(function (d) { return has(d.title, qs); }).map(function (d) { return { id: d.id, group: 'correspondents', title: d.title, subtitle: d.meta }; })));
+      }, 200);
+    });
+  }
+  var NOTIFS = q.get('empty') ? [] : [
+    { id: 'n1', section: 'due', urgency: 'overdue', title: 'Stadtwerke Nordhafen invoice', meta: 'Overdue by 3 days · 86,35 EUR', unread: true, action: { id: 'paid', label: 'Mark paid' } },
+    { id: 'n2', section: 'due', urgency: 'urgent', title: 'Allianz Hausrat renews', meta: 'Cancel by tomorrow', unread: true, action: { id: 'cancel', label: 'Cancel…' } },
+    { id: 'n3', section: 'due', urgency: 'soon', title: 'Telekom monthly invoice', meta: 'Due in 6 days · 39,99 EUR', unread: false },
+    { id: 'n4', section: 'review', urgency: 'info', title: '3 scans need a quick look', meta: 'Paperflow is unsure about the sender', unread: true, action: { id: 'review', label: 'Review' } },
+    { id: 'n5', section: 'failed', urgency: 'urgent', title: 'IMG_20261120_0042.pdf could not be read', meta: 'Stuck in inbox for 4 days', unread: false, action: { id: 'retry', label: 'Retry' } }
+  ];
+  var PALITEMS = function () {
+    var nav = [['inbox', 'inbox', 'Inbox', 'G I'], ['review', 'review', 'Review', 'G R'], ['overview', 'chart', 'Overview', 'G O'], ['cashflow', 'wallet', 'Money', ''], ['subscriptions', 'repeat', 'Subscriptions', ''], ['warranties', 'shield', 'Warranties', ''], ['tax', 'briefcase', 'Tax', ''], ['archive', 'archive', 'Archive', 'G A'], ['rules', 'rules', 'Rules', ''], ['settings', 'settings', 'Settings', 'G S']]
+      .map(function (n) { return { id: 'nav:' + n[0], group: 'navigation', title: 'Go to ' + n[2], subtitle: undefined, icon: n[1], shortcut: n[3], keywords: n[0] }; });
+    var act = [['upload', 'upload', 'Upload files', 'U'], ['scan', 'phone', 'Scan with phone', 'S'], ['new-rule', 'bolt', 'New rule', 'R'], ['ask', 'ask', 'Ask your documents', 'A'], ['export-tax', 'download', 'Export tax package', ''], ['dark', 'moon', 'Switch theme', '']]
+      .map(function (a) { return { id: 'act:' + a[0], group: 'actions', title: a[2], icon: a[1], shortcut: a[3] ? a[3] : '', keywords: a[0] }; });
+    var saved = [{ id: 'view:1', group: 'saved', title: 'Tax 2026 - open', subtitle: 'Saved view', icon: 'tag' }, { id: 'view:2', group: 'saved', title: 'Unpaid invoices', subtitle: 'Saved view', icon: 'pin' }];
+    var corr = CORR.slice(0, 3).map(function (c) { return { id: c.id, group: 'correspondents', title: c.title, subtitle: c.meta }; });
+    return nav.concat(act, saved, corr);
+  };
+
+  var nav = PFNav.mount(document.getElementById('nav'), {
+    t: t, theme: q.get('theme') || 'auto', density: q.get('density') || 'comfortable', active: (location.hash || '#inbox').slice(1) || 'inbox',
+    badges: { inbox: 14, review: 3 }, notifications: NOTIFS,
+    items: PFNav.DEFAULT_ITEMS.concat([
+      { id: 'view:1', icon: 'tag', label: 'Tax 2026 - open', group: 'library', pinned: true },
+      { id: 'view:2', icon: 'pin', label: 'Unpaid invoices', group: 'library', pinned: true },
+      { id: 'view:3', icon: 'mail', label: 'Letters from the Finanzamt', group: 'library', pinned: true }
+    ]),
+    search: navSearch,
+    onNavigate: function (id) { log.push(['navigate', id]); document.querySelector('h1').textContent = t('nav_' + id) === 'nav_' + id ? id : t('nav_' + id); history.replaceState(null, '', '#' + id); },
+    onAction: function (id, p) { log.push(['action', id, p]); if (id === 'palette') { pal.toggle(); } if (id === 'theme' || id === 'density') { /* app would persist */ } }
+  });
+  var recent = [];
+  var pal = PFPalette.mount({
+    t: t, getItems: PALITEMS, search: palSearch,
+    storage: { get: function () { return recent; }, set: function (v) { recent = v; } },
+    shortcuts: [
+      { group: 'Global', keys: 'Mod+K', label: 'Open the command palette' }, { group: 'Global', keys: '/', label: 'Focus the search box' },
+      { group: 'Go to', keys: 'G I', label: 'Inbox' }, { group: 'Go to', keys: 'G R', label: 'Review' }, { group: 'Go to', keys: 'G A', label: 'Archive' },
+      { group: 'Create', keys: 'U', label: 'Upload files' }, { group: 'Create', keys: 'S', label: 'Scan with phone' }, { group: 'Create', keys: 'R', label: 'New rule' }
+    ],
+    onRun: function (it) { log.push(['run', it.id]); if (it.id.indexOf('nav:') === 0) { nav.setActive(it.id.slice(4)); } }
+  });
+  window.H = { nav: nav, pal: pal, log: log, notifs: NOTIFS };
+  document.addEventListener('keydown', function (e) { if (e.key === '/' && !/INPUT|TEXTAREA/.test((e.target.tagName || ''))) { e.preventDefault(); nav.focusSearch(); } });
+})();
+</script>
+</body>
+</html>

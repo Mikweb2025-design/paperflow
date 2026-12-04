@@ -1,0 +1,25 @@
+/* Pure parts of js/pf-workspace.js: archive filters <-> saved view schema, matching. Run: node tests/frontend/workspace.test.js */
+const path = require('path');
+const PF = require('../../js/pf-core.js');
+global.PF = PF; global.window = global;
+const WS = require('../../js/pf-workspace.js');
+let ok = 0, bad = 0;
+const check = (c, m) => { if (c) { ok++; } else { bad++; console.log('FAIL', m); } };
+const f = { q: 'strom', type: 'invoice', correspondent: 'Stadtwerke', tag: 'Haus', year: '2026', min: 1000, max: 20000, range: ['2026-03', '2026-05'], status: 'open' };
+const v = WS.pickFilters(f);
+check(JSON.stringify(v.types) === '["invoice"]' && v.year === 2026 && v.from === '2026-03-01' && v.to === '2026-05-31' && v.paid === false && v.hasDeadline === true, 'archive state -> saved view filters ' + JSON.stringify(v));
+const back = WS.toState(v);
+check(JSON.stringify(back) === JSON.stringify(f), 'round trip ' + JSON.stringify(back));
+check(WS.pickFilters({}).q === undefined && !WS.hasFilters({}) && WS.hasFilters({ type: 'tax' }), 'empty filters');
+check(JSON.stringify(WS.pickFilters({ range: ['2026-02', '2026-02'] })) === '{"from":"2026-02-01","to":"2026-02-28"}', 'February range ends on the 28th');
+check(WS.sameFilters({ type: 'tax' }, { type: 'tax', q: '' }), 'same filters');
+const d = { id: 1, type: 'invoice', correspondent: 'Stadtwerke', tags: ['Haus'], date: '2026-04-03', amount: 5000, status: 'filed', paid: false, due: '2026-04-20', name: 'strom.pdf', invoiceNo: 'SW-1' };
+check(WS.match(d, f, null), 'document passes');
+check(!WS.match(Object.assign({}, d, { paid: true }), f, null), 'paid bill is not an open bill');
+check(!WS.match(Object.assign({}, d, { amount: 30000 }), f, null) && !WS.match(Object.assign({}, d, { date: '2026-08-01' }), f, null), 'amount and range filters');
+check(WS.match(d, { status: 'paid' }, null) === false && WS.match(Object.assign({}, d, { paid: true }), { status: 'paid' }, null), 'paid status');
+check(WS.match(d, { q: 'sw-1' }, null) && !WS.match(d, { q: 'zzz' }, null) && WS.match(d, { q: 'zzz' }, [1]), 'text filter local and with server hits');
+check(WS.describe({ types: ['tax'], year: 2026 }).length === 2, 'describe');
+check(WS.hex('indigo') === '#6d5bf4' && WS.hex('#abc') === '#abc', 'colour names');
+console.log((bad ? 'FAILED' : 'OK') + ': workspace ' + ok + ' checks, ' + bad + ' failed');
+process.exit(bad ? 1 : 0);

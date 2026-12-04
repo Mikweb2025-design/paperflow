@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-12-03
+
+* **New top bar.** Frosted, sticky header with an animated logo and grouped navigation: Inbox and Review with live counts, an "Insights" menu (Overview, Money, Subscriptions, Warranties, Tax) and a "Library" menu (Archive, Rules, Settings and your pinned views). Accessible menus (arrows, Home/End, Esc), a gliding active indicator, a quick-add "+" (upload, scan with phone, new rule, ask), a notification bell (deadlines, documents waiting for review, failed documents) with direct actions, global search with live suggestions, and a light/dark and density switch that is remembered per user. On phones: bottom tab bar with a "More" sheet and a header that hides while you scroll down.
+* **Command palette** (Ctrl/Cmd+K, `/` to search, `?` for the shortcut sheet): fuzzy search over pages, actions, documents (title, sender, number, amount) and saved views, with recent items.
+* **Saved views.** Save the Archive filters (type, sender, tag, year, amount, status, text) as a named view with icon and colour, pinned in the Library menu and the palette, with live counts.
+* **Bulk actions** in the Archive: select with checkboxes, shift-click ranges or "select all in filter", then tag, change type, set sender, mark paid, move to a folder, read again or remove. One request, a result per document and a single undo.
+* **Sender pages.** Click any sender: total spend and trend, payment behaviour, documents, subscriptions, next and last deadlines, IBANs, notes, and a safe preview to merge duplicate senders ("Telekom" / "Deutsche Telekom AG").
+* **Send to your accountant.** Selected documents or a tax year become a ZIP with a cover sheet behind a read-only Nextcloud link with expiry and optional password (optionally mailed); a log shows what was shared and lets you revoke it.
+* Polish: skeleton loaders, richer empty states, smoother chart entrances, consistent card elevation.
+
 ## 0.2.2 - 2026-12-02
 
 * Review card: new "Full text" section with everything the built-in PHP reader / OCR found in the document (and which engine read it), loaded when you open it. Same text as in the document sheet; the review shortcuts do not fire while you read it (idea and patch by @andreasloeffl)

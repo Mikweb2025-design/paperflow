@@ -158,7 +158,8 @@
       var country = h('select', { class: 'pf-input pf-inline', 'aria-label': t('tax_country') }, ['DE', 'AT', 'IT', 'CH', 'EN'].map(function (x) { return h('option', { value: x, selected: x === r.countrySetting, text: t('country_' + x) }); }));
       country.addEventListener('change', function () { PF.api('POST', '/api/settings', { country: country.value }).then(function () { main.innerHTML = ''; PF.views.tax(main, c, r.year); }).catch(c.fail); });
       var dl = h('a', { class: 'pf-btn pf-btn-hero', href: PF.url('/api/tax/' + r.year + '/package'), download: r.root + '.zip' }, PF.icon('download', 18), h('span', { text: t('tax_download', { y: r.year }) }));
-      host.appendChild(h('div', { class: 'pf-tax-bar pf-card' }, years, h('label', { class: 'pf-tax-country' }, t('tax_country'), ' ', country), dl));
+      var send = h('button', { type: 'button', class: 'pf-btn', onclick: function () { PF.ws.shareDialog({ year: r.year, ctx: c }); } }, PF.icon('send', 16), t('ws_c_share'));
+      host.appendChild(h('div', { class: 'pf-tax-bar pf-card' }, years, h('label', { class: 'pf-tax-country' }, t('tax_country'), ' ', country), send, dl));
       if (!r.categories.length) {
         host.appendChild(h('div', { class: 'pf-empty' }, c.emptyArt('search'), h('h3', { text: t('tax_empty', { y: r.year }) }), h('p', { class: 'pf-sub', text: t('tax_empty_text') })));
         return;

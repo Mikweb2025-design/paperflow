@@ -777,6 +777,9 @@ class Processor {
 		if ($log === null || $log['undone'] !== null) {
 			throw new NotFoundException('log');
 		}
+		if ($log['kind'] === 'bulk') {
+			return $this->undoBulk($uid, $log);
+		}
 		$doc = $this->store->getDoc($uid, $log['docId']);
 		$home = $this->userFolder($uid);
 		$plan = UndoPlanner::plan($log['entries'], fn (string $p) => $home->nodeExists(ltrim($p, '/')));
@@ -845,6 +848,51 @@ class Processor {
 		}
 		$this->store->markUndone($uid, $logId, $this->now());
 		return ['doc' => $doc === null ? null : $this->present($this->store->getDoc($uid, $doc['id'])), 'problems' => $plan['problems'], 'steps' => count($plan['steps'])];
+	}
+
+	/** one entry that undoes a whole batch: every per-document log it was made of, newest first */
+	private function undoBulk(string $uid, array $log): array {
+		$ids = [];
+		foreach ($log['entries'] as $e) {
+			foreach ((array)($e['logIds'] ?? []) as $i) {
+				$ids[] = (int)$i;
+			}
+		}
+		$problems = [];
+		$steps = 0;
+		$done = 0;
+		foreach (array_reverse($ids) as $i) {
+			try {
+				$r = $this->undo($uid, $i);
+				$steps += $r['steps'];
+				$done++;
+				$problems = array_merge($problems, $r['problems']);
+			} catch (NotFoundException) {
+				// already undone one by one, or gone
+			}
+		}
+		$this->store->markUndone($uid, (int)$log['id'], $this->now());
+		return ['doc' => null, 'problems' => $problems, 'steps' => $steps, 'bulk' => true, 'undone' => $done, 'total' => count($ids)];
+	}
+
+	/** moves a filed document into a folder of the user's choice (kept for later edits) */
+	public function moveTo(string $uid, int $id, string $folder): array {
+		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
+		$clean = Settings::cleanPath($folder);
+		if ($clean === '') {
+			throw new \InvalidArgumentException('folder');
+		}
+		$oldFields = $doc['fields'];
+		$newFields = $oldFields;
+		$newFields['ruleFolder'] = $clean;
+		$this->store->updateDoc($uid, $id, ['fields' => $newFields]);
+		$r = $this->file($uid, $id, 'refile', [['op' => 'fields', 'before' => ['fields' => $oldFields], 'after' => ['fields' => $newFields]]]);
+		return $r;
+	}
+
+	/** the file of a document is no longer needed in Paperflow (the file itself stays where it is) */
+	public function lastLogId(string $uid, int $docId): int {
+		return (int)($this->store->logs($uid, $docId, 1)[0]['id'] ?? 0);
 	}
 
 	// ---- presentation ------------------------------------------------------------------------------------------

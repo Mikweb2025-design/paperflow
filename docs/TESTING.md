@@ -3,8 +3,11 @@
 ## Unit tests (no Nextcloud needed)
 
 ```sh
-php tests/run.php                 # OK: 110 tests, 1132 checks, 0 failed
-node tests/frontend/run.js        # OK: 994 checks, 0 failed
+php tests/run.php                 # OK: 190 tests, 1845 checks, 0 failed
+node tests/frontend/run.js        # OK: 2012 checks, 0 failed
+node tests/frontend/fuzzy.test.js # OK: 50 checks (same numbers as lib/Domain/Fuzzy.php)
+node tests/frontend/nav-palette.test.js   # OK: 125 checks (top bar and palette helpers)
+node tests/frontend/workspace.test.js     # OK: 12 checks (saved views, filters)
 node tests/frontend/qr.test.js    # OK: qr 56 checks, 0 failed
 node tests/frontend/scan.test.js  # OK: 163 scan checks, 0 failed (detect 5.6 ms/frame)
 ```
@@ -40,6 +43,14 @@ going to review, paid-matching from the bank statement, subscriptions (monthly, 
 deadline), warranty wallet, tax package ZIP (documents + CSV + summary PDF), three questions in DE/IT/EN, the EPC
 payload and its QR decoded with OpenCV, unified search, notifications, undo and filing again.
 `browse.py` opens every view logged in (Playwright + Chrome), fails on JavaScript errors and reports horizontal overflow.
+
+Workspace in the browser (top bar, palette, bell, quick add, theme, saved views, bulk + undo, sender page, share link opened logged out, 1280/768/390 px, light and dark):
+
+```sh
+python3 tests/e2e/workspace.py --base http://localhost:8740 --user demo --password <pw> --out /tmp/pf-ws
+```
+
+Results for 0.3.0 (2026-12-04): NC 32.0.x and 35.0.x, 26 checks each, no JavaScript errors, no horizontal overflow, `nextcloud.log` without Paperflow warnings; `api_check.py` all checks passed.
 
 ## Results for 0.1.0 (2026-11-30)
 

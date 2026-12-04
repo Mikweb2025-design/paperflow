@@ -42,6 +42,7 @@ class Settings {
 	public const USER_DEFAULTS = [
 		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
+		'ui' => '{}', 'views' => '[]', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]',
 	];
 
 	public function __construct(
@@ -102,6 +103,16 @@ class Settings {
 
 	public function set(string $uid, string $key, string $value): void {
 		$this->config->setUserValue($uid, Application::APP_ID, $key, $value);
+	}
+
+	/** a JSON value stored in a user setting */
+	public function json(string $uid, string $key, array $default): array {
+		$v = json_decode($this->get($uid, $key), true);
+		return is_array($v) ? $v : $default;
+	}
+
+	public function setJson(string $uid, string $key, array $value): void {
+		$this->set($uid, $key, (string)json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 	}
 
 	public function activate(string $uid): void {
@@ -187,6 +198,7 @@ class Settings {
 			'typeTag' => $this->get($uid, 'type_tag') === '1',
 			'notifyReview' => $this->get($uid, 'notify_review') === '1',
 			'onboarded' => $this->get($uid, 'onboarded') === '1',
+			'ui' => $this->json($uid, 'ui', []) + ['theme' => 'auto', 'density' => 'comfortable'],
 			'lang' => $this->lang($uid),
 			'country' => $this->country($uid),
 		];
