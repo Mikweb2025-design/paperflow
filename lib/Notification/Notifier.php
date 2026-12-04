@@ -41,6 +41,12 @@ class Notifier implements INotifier {
 			'no_reply' => '%s non ha ancora confermato la tua disdetta', 'billed_after' => '%s continua a fatturare dopo la fine del contratto', 'cancel_m' => 'Inviata il %s. Apri il radar abbonamenti.'],
 	];
 
+	private const YEAR = [
+		'en' => ['Your Paperwork Year %d is ready', 'See what Paperflow filed, found and saved for you.'],
+		'de' => ['Dein Papierkram-Jahr %d ist fertig', 'Sieh, was Paperflow für dich abgelegt, gefunden und gespart hat.'],
+		'it' => ['Il tuo anno di documenti %d è pronto', 'Scopri cosa Paperflow ha archiviato, trovato e risparmiato per te.'],
+	];
+
 	public static function date(string $d, string $lang): string {
 		$t = strtotime($d . ' 12:00 UTC');
 		return $lang === 'en' ? gmdate('j M Y', $t) : gmdate($lang === 'de' ? 'd.m.Y' : 'd/m/Y', $t);
@@ -59,6 +65,11 @@ class Notifier implements INotifier {
 		if ($notification->getSubject() === 'review') {
 			$n = (int)($p['n'] ?? 1);
 			$notification->setParsedSubject($n === 1 ? $t['review1'] : sprintf($t['review'], $n))->setParsedMessage($t['review_msg'])->setLink($base . '#review')->setIcon($icon);
+			return $notification;
+		}
+		if ($notification->getSubject() === 'year') {
+			$y = self::YEAR[$lang];
+			$notification->setParsedSubject(sprintf($y[0], (int)($p['year'] ?? 0)))->setParsedMessage($y[1])->setLink($base . '#insights/year')->setIcon($icon);
 			return $notification;
 		}
 		if ($notification->getSubject() === 'warranty') {

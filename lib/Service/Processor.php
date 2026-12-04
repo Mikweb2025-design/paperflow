@@ -24,6 +24,7 @@ use OCA\Paperflow\Domain\Products;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
 use OCA\Paperflow\Domain\Rules;
+use OCA\Paperflow\Domain\StackSplit;
 use OCA\Paperflow\Domain\UndoPlanner;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\Exception as DbException;
@@ -52,6 +53,7 @@ class Processor {
 		private Tags $tags,
 		private Calendar $calendar,
 		private Ai $ai,
+		private Stacks $stacks,
 		private ITimeFactory $time,
 		private IURLGenerator $urls,
 		private LoggerInterface $logger,
@@ -335,7 +337,28 @@ class Processor {
 				$fields['duplicate'] = $dup;
 				$upd['fields'] = $fields;
 			}
-			$autofile = $dup !== null ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
+			// a scan of several documents in one PDF (Stack Splitter): separator sheets cut right away, other findings wait for the user's cut lines
+			$stack = null;
+			if ($existing === null || empty($existing['fields']['stackKept'])) {
+				try {
+					$stack = !$isXml && ($ex['pages'] ?? 0) > 1 && preg_match('/\.pdf$/i', $file->getName()) === 1 ? $this->stacks->analyze($local, $uid) : null;
+				} catch (\Throwable $e) {
+					$this->logger->info('Paperflow: stack analysis failed: ' . $e->getMessage(), ['app' => 'paperflow']);
+				}
+			}
+			if ($stack !== null && count($stack['documents']) > 1 && $stack['explicit'] && $stack['uncertain'] === [] && $this->settings->get($uid, 'stack_auto') === '1') {
+				$ranges = array_map(fn ($d) => ['from' => (int)$d['from'], 'to' => (int)$d['to']], $stack['documents']);
+				$res = $this->splitStack($uid, $id, $ranges, true);
+				if ($res !== null) {
+					return null;
+				}
+			}
+			if ($stack !== null) {
+				$fields['stack'] = ['pages' => $stack['pages'], 'documents' => array_map(fn ($d) => ['from' => (int)$d['from'], 'to' => (int)$d['to'], 'confidence' => $d['confidence'] ?? null], $stack['documents']),
+					'separators' => $stack['separators'], 'uncertain' => $stack['uncertain'], 'boundaries' => $stack['boundaries'], 'duplex' => $stack['duplex']];
+				$upd['fields'] = $fields;
+			}
+			$autofile = ($dup !== null || $stack !== null) ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
 			$upd['status'] = 'review';
 			$this->store->updateDoc($uid, $id, $upd);
 			if ($entries !== []) {
@@ -782,6 +805,27 @@ class Processor {
 		}
 		$doc = $this->store->getDoc($uid, $log['docId']);
 		$home = $this->userFolder($uid);
+		$partProblems = [];
+		foreach ($log['entries'] as $e) {
+			if (($e['op'] ?? '') !== 'split_parts') {
+				continue;
+			}
+			foreach ((array)$e['fileIds'] as $fid) {
+				try {
+					$pd = $this->store->byFileId($uid, (int)$fid);
+					$pn = $this->nodeById($uid, (int)$fid);
+					if ($pn instanceof File) {
+						$pn->delete();
+					}
+					if ($pd !== null) {
+						$this->store->deleteDoc($uid, $pd['id']);
+						$this->deleteThumb($pd['id']);
+					}
+				} catch (\Throwable $x) {
+					$partProblems[] = ['op' => 'split_parts', 'reason' => $x->getMessage()];
+				}
+			}
+		}
 		$plan = UndoPlanner::plan($log['entries'], fn (string $p) => $home->nodeExists(ltrim($p, '/')));
 		$upd = [];
 		foreach ($plan['steps'] as $s) {
@@ -846,6 +890,7 @@ class Processor {
 			$upd['updated'] = $this->now();
 			$this->store->updateDoc($uid, $doc['id'], $upd);
 		}
+		$plan['problems'] = array_merge($plan['problems'], $partProblems);
 		$this->store->markUndone($uid, $logId, $this->now());
 		return ['doc' => $doc === null ? null : $this->present($this->store->getDoc($uid, $doc['id'])), 'problems' => $plan['problems'], 'steps' => count($plan['steps'])];
 	}
@@ -873,6 +918,136 @@ class Processor {
 		}
 		$this->store->markUndone($uid, (int)$log['id'], $this->now());
 		return ['doc' => null, 'problems' => $problems, 'steps' => $steps, 'bulk' => true, 'undone' => $done, 'total' => count($ids)];
+	}
+
+	/**
+	 * Stack Splitter: cuts the PDF of a document into parts that land in the inbox (and are processed one by one); the original moves
+	 * to "Paperflow/Originals" and the whole step is one undoable log entry.
+	 * @param list<array{from:int,to:int}> $ranges page ranges (1-based, inclusive); pages outside the ranges (separator sheets) are dropped
+	 * @return array{parts:list<string>,logId:int}|null null when the file cannot be cut
+	 */
+	public function splitStack(string $uid, int $docId, array $ranges, bool $auto = false): ?array {
+		$doc = $this->store->getDoc($uid, $docId) ?? throw new NotFoundException('doc');
+		$node = $this->nodeById($uid, $doc['fileId']);
+		if (!$node instanceof File) {
+			throw new NotFoundException('file');
+		}
+		$tmp = null;
+		$parts = [];
+		try {
+			$local = $node->getStorage()->getLocalFile($node->getInternalPath());
+			if (!is_string($local) || !is_file($local)) {
+				$tmp = tempnam(sys_get_temp_dir(), 'pfsrc');
+				file_put_contents($tmp, $node->fopen('r'));
+				$local = $tmp;
+			}
+			$pages = $this->stacks->pages($local);
+			if ($pages === null || !Stacks::validRanges($ranges, count($pages))) {
+				if ($auto) {
+					return null;
+				}
+				throw new \InvalidArgumentException('ranges');
+			}
+			$plan = StackSplit::plan(['documents' => $ranges], $node->getName());
+			$files = $this->stacks->cut($local, $ranges);
+			$inbox = $this->ensureInbox($uid);
+			$entries = [];
+			$ids = [];
+			$names = [];
+			foreach ($files as $i => $f) {
+				$name = Pattern::unique($plan['parts'][$i]['name'] . ($plan['ext'] !== '' ? $plan['ext'] : '.pdf'), fn ($n) => $inbox->nodeExists($n));
+				$nf = $inbox->newFile($name, (string)file_get_contents($f));
+				@unlink($f);
+				$ids[] = (int)$nf->getId();
+				$names[] = $name;
+			}
+			$created = [];
+			$orig = $this->ensureFolder($uid, Stacks::ORIGINALS, $created);
+			foreach ($created as $p) {
+				$entries[] = ['op' => 'mkdir', 'path' => $p];
+			}
+			$from = $this->rel($uid, $node);
+			$oname = Pattern::unique($node->getName(), fn ($n) => $orig->nodeExists($n));
+			$node = $node->move($orig->getPath() . '/' . $oname);
+			$entries[] = ['op' => 'move', 'from' => $from, 'to' => $this->rel($uid, $node), 'fileId' => $doc['fileId']];
+			$entries[] = ['op' => 'split_parts', 'fileIds' => $ids, 'names' => $names];
+			$entries[] = ['op' => 'status', 'before' => $doc['status'] === 'processing' ? 'review' : $doc['status'], 'after' => 'ignored'];
+			$old = $doc['fields'];
+			$new = $old;
+			unset($new['stack']);
+			$new['splitInto'] = $ids;
+			$this->store->updateDoc($uid, $docId, ['status' => 'ignored', 'name' => $node->getName(), 'path' => $this->rel($uid, $node), 'fields' => $new, 'updated' => $this->now()]);
+			$entries[] = ['op' => 'fields', 'before' => ['fields' => $old], 'after' => ['fields' => $new]];
+			$logId = $this->store->addLog($uid, $docId, 'split', $entries, $this->now());
+			return ['parts' => $names, 'logId' => $logId, 'count' => count($names)];
+		} finally {
+			if ($tmp !== null) {
+				@unlink($tmp);
+			}
+		}
+	}
+
+	/** the user wants this PDF kept as one document: the proposal is not made again */
+	public function keepTogether(string $uid, int $docId): array {
+		$doc = $this->store->getDoc($uid, $docId) ?? throw new NotFoundException('doc');
+		$f = $doc['fields'];
+		unset($f['stack']);
+		$f['stackKept'] = true;
+		$this->store->updateDoc($uid, $docId, ['fields' => $f]);
+		return $this->present($this->store->getDoc($uid, $docId));
+	}
+
+	/**
+	 * A document that may leave the archive (Retention Advisor): its file moves to a "Removed" folder, which keeps it recoverable;
+	 * the undo of the logged batch moves it back. Nothing is deleted here: emptyRemoved() sends the files to the Nextcloud trash.
+	 * @return array{id:int,path:string,logId:int}
+	 */
+	public function retire(string $uid, int $id, string $folder): array {
+		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
+		$node = $this->nodeById($uid, $doc['fileId']);
+		if (!$node instanceof File) {
+			throw new NotFoundException('file');
+		}
+		$entries = [];
+		$created = [];
+		$dir = $this->ensureFolder($uid, Settings::cleanPath($folder), $created);
+		foreach ($created as $p) {
+			$entries[] = ['op' => 'mkdir', 'path' => $p];
+		}
+		$from = $this->rel($uid, $node);
+		$name = Pattern::unique($node->getName(), fn ($n) => $dir->nodeExists($n));
+		$node = $node->move($dir->getPath() . '/' . $name);
+		$entries[] = ['op' => 'move', 'from' => $from, 'to' => $this->rel($uid, $node), 'fileId' => $doc['fileId']];
+		$old = $doc['fields'];
+		$new = $old;
+		$new['retiredFrom'] = $from;
+		$entries[] = ['op' => 'fields', 'before' => ['fields' => $old], 'after' => ['fields' => $new]];
+		$entries[] = ['op' => 'status', 'before' => $doc['status'], 'after' => 'ignored'];
+		$this->store->updateDoc($uid, $id, ['status' => 'ignored', 'name' => $node->getName(), 'path' => $this->rel($uid, $node), 'fields' => $new, 'updated' => $this->now()]);
+		$logId = $this->store->addLog($uid, $id, 'remove', $entries, $this->now());
+		return ['id' => $id, 'path' => $this->rel($uid, $node), 'logId' => $logId];
+	}
+
+	/** the files in the "Removed" folder go to the Nextcloud trash and leave Paperflow for good @return int how many */
+	public function emptyRemoved(string $uid): int {
+		$n = 0;
+		foreach ($this->store->docs($uid, ['status' => ['ignored']], 5000) as $d) {
+			if (empty($d['fields']['retiredFrom'])) {
+				continue;
+			}
+			$node = $this->nodeById($uid, $d['fileId']);
+			try {
+				if ($node instanceof File) {
+					$node->delete();
+				}
+				$this->store->deleteDoc($uid, $d['id']);
+				$this->deleteThumb($d['id']);
+				$n++;
+			} catch (\Throwable $e) {
+				$this->logger->warning('Paperflow: could not remove ' . $d['id'] . ': ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
+		return $n;
 	}
 
 	/** moves a filed document into a folder of the user's choice (kept for later edits) */

@@ -36,13 +36,13 @@ class Settings {
 		'default_folder' => Pattern::DEFAULT_FOLDER,
 		'default_inbox' => 'Paperflow/Inbox',
 		'default_threshold' => '65',
-		'path_pdftotext' => '', 'path_pdftoppm' => '', 'path_ocrmypdf' => '', 'path_tesseract' => '',
+		'path_pdftotext' => '', 'path_pdftoppm' => '', 'path_ocrmypdf' => '', 'path_tesseract' => '', 'path_pdfseparate' => '', 'path_pdfunite' => '', 'path_qpdf' => '',
 	];
 
 	public const USER_DEFAULTS = [
 		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
-		'notify_review' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
-		'ui' => '{}', 'views' => '[]', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]',
+		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
+		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]',
 	];
 
 	public function __construct(
@@ -197,6 +197,7 @@ class Settings {
 			'calendar' => $this->get($uid, 'calendar') === '1',
 			'typeTag' => $this->get($uid, 'type_tag') === '1',
 			'notifyReview' => $this->get($uid, 'notify_review') === '1',
+			'notifyYear' => $this->get($uid, 'notify_year') === '1',
 			'onboarded' => $this->get($uid, 'onboarded') === '1',
 			'ui' => $this->json($uid, 'ui', []) + ['theme' => 'auto', 'density' => 'comfortable'],
 			'lang' => $this->lang($uid),
@@ -208,7 +209,7 @@ class Settings {
 	public function saveUser(string $uid, array $in): array {
 		$bad = [];
 		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
-			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'onboarded' => 'onboarded', 'country' => 'country'];
+			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'notifyYear' => 'notify_year', 'onboarded' => 'onboarded', 'country' => 'country'];
 		foreach ($map as $k => $key) {
 			if (!array_key_exists($k, $in)) {
 				continue;

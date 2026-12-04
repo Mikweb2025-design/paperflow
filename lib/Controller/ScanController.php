@@ -151,8 +151,8 @@ class ScanController extends Controller {
 		$icon = fn (string $s) => $this->urls->linkToRoute('paperflow.scan.asset', ['asset' => 'icon-' . $s . '.png']);
 		return [
 			'id' => $scan,
-			'name' => self::NAME[$lang] ?? self::NAME['en'],
-			'short_name' => 'Scan',
+			'name' => 'Paperflow',
+			'short_name' => 'Paperflow',
 			'description' => self::DESCRIPTION[$lang] ?? self::DESCRIPTION['en'],
 			'lang' => $lang,
 			'start_url' => $scan,
@@ -163,6 +163,11 @@ class ScanController extends Controller {
 			'theme_color' => self::BG,
 			'categories' => ['productivity', 'utilities'],
 			'prefer_related_applications' => false,
+			// Android: "Share -> Paperflow" from any app. A worker catches the POST (see serviceWorker()); the share endpoint is the fallback
+			'share_target' => [
+				'action' => $scan . '/share', 'method' => 'POST', 'enctype' => 'multipart/form-data',
+				'params' => ['title' => 'title', 'text' => 'text', 'url' => 'url', 'files' => [['name' => 'files', 'accept' => ['application/pdf', 'image/*', 'application/xml', 'text/xml', '.pdf', '.jpg', '.jpeg', '.png', '.heic', '.heif', '.tif', '.tiff', '.webp', '.xml']]]],
+			],
 			'icons' => [
 				['src' => $icon('192'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
 				['src' => $icon('512'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
@@ -181,7 +186,7 @@ class ScanController extends Controller {
 			$this->urls->linkTo(Application::APP_ID, 'js/pf-scan.js') . $q,
 		];
 		$page = $this->urls->linkToRoute('paperflow.scan.index');
-		$cfg = json_encode(['cache' => 'pf-scan-' . $v, 'shell' => $shell, 'page' => $page], JSON_UNESCAPED_SLASHES);
+		$cfg = json_encode(['cache' => 'pf-scan-' . $v, 'shell' => $shell, 'page' => $page, 'share' => $this->urls->linkToRoute('paperflow.share.receive'), 'app' => $this->urls->linkToRoute('paperflow.page.index')], JSON_UNESCAPED_SLASHES);
 		return <<<JS
 /* Paperflow Scan service worker */
 'use strict';
@@ -194,8 +199,21 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const r = e.request;
-  if (r.method !== 'GET') { return; }
   const u = new URL(r.url);
+  if (r.method === 'POST' && u.origin === self.location.origin && u.pathname === CFG.share) {
+    // Android share sheet: keep the files in the cache; the app page uploads them with its own login and request token
+    e.respondWith((async () => {
+      try {
+        const files = (await r.formData()).getAll('files').filter((f) => f && f.name);
+        const c = await caches.open('pf-share'), stamp = Date.now();
+        let i = 0;
+        for (const f of files) { await c.put('/pf-share/' + stamp + '-' + (i++), new Response(f, { headers: { 'Content-Type': f.type || 'application/octet-stream', 'X-Name': encodeURIComponent(f.name) } })); }
+        return Response.redirect(CFG.app + '#inbox', 303);
+      } catch (err) { return Response.redirect(CFG.app + '#inbox', 303); }
+    })());
+    return;
+  }
+  if (r.method !== 'GET') { return; }
   if (u.origin !== self.location.origin) { return; }
   if (CFG.shell.indexOf(u.pathname + u.search) >= 0) {
     e.respondWith(caches.match(r).then((hit) => hit || fetch(r).then((res) => { const cp = res.clone(); caches.open(CFG.cache).then((c) => c.put(r, cp)); return res; })));

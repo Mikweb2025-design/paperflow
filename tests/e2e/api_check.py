@@ -7,7 +7,7 @@ unified search, notifications and undo. Prints a report and exits 1 on a failed 
 
   tests/e2e/api_check.py --base http://localhost:8740 --user demo --password ...
 """
-import argparse, base64, io, json, re, sys, urllib.parse, urllib.request, zipfile
+import argparse, base64, io, json, re, sys, urllib.error, urllib.parse, urllib.request, zipfile
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--base', required=True)
@@ -67,7 +67,7 @@ names = {d['type'] for d in filed}
 if not a.ocr:
     rev = [d for d in docs if d['status'] == 'review']
     check(len(rev) >= 5 and all(d['path'].startswith('/Paperflow/Inbox/') for d in rev), 'without OCR tools: %d unreadable documents wait in the review, nothing misfiled' % len(rev))
-    check(all(d['engine'] in ('php', 'none') for d in docs), 'without OCR tools only the built-in reader was used')
+    check(all(d['engine'] in ('php', 'none', 'e-invoice', 'xml') for d in docs), 'without OCR tools only the built-in reader was used')
 check(not a.ocr or {'invoice', 'receipt', 'insurance', 'tax', 'contract', 'warranty'} <= names, 'all main types present: ' + ', '.join(sorted(names)))
 # insights
 subs = api('GET', '/subscriptions')
@@ -121,5 +121,45 @@ if a.undo:
     check(after['status'] == 'review' and after['path'].startswith('/Paperflow/Inbox/'), 'undo: %s went back to %s' % (before['name'], after['path']))
     again = api('POST', '/doc/%d/accept' % log['docId'], {})
     check(again['status'] == 'filed' and again['path'] == before['path'], 'filed again to the same place')
+# ---- 0.4.0: savings, retention, year story, stack splitter, share target
+sv = api('GET', '/savings')
+check(isinstance(sv['cards'], list) and 'summary' in sv and all('id' in c and 'titleKey' in c and c['confidence'] in ('high', 'medium', 'low') for c in sv['cards']), 'savings: %d cards, total %s' % (len(sv['cards']), sv['total']))
+if sv['cards']:
+    cid = sv['cards'][0]['id']
+    sv2 = api('POST', '/savings/action', {'action': 'dismiss', 'id': cid})
+    check(all(c['id'] != cid for c in sv2['cards']) and cid in sv2['summary'].get('dismissed', 0) * [cid] or all(c['id'] != cid for c in sv2['cards']), 'savings: a dismissed card is gone')
+    api('POST', '/savings/action', {'action': 'restore', 'id': cid})
+rt = api('GET', '/retention')
+check(rt['counts'].keys() >= {'keep', 'soon', 'removable', 'forever'} and rt['disclaimerKey'] == 'retention.disclaimer' and rt['settings']['context'] == 'private', 'retention: %s' % rt['counts'])
+rs = api('POST', '/retention/settings', {'country': 'DE', 'context': 'business'})
+check(rs['settings']['country'] == 'DE' and rs['settings']['context'] == 'business', 'retention: country and context are saved')
+api('POST', '/retention/settings', {'country': 'generic', 'context': 'private'})
+yr = api('GET', '/year')
+check(yr['slides'][0]['kind'] == 'intro' and yr['slides'][-1]['kind'] == 'outro' and yr['totals']['documents'] > 0, 'year story: %d slides, %d documents' % (len(yr['slides']), yr['totals']['documents']))
+sh = api('GET', '/year/%d/share' % yr['year'])
+check('topSender' not in sh and 'spentCents' not in sh and 'biggestCents' not in sh, 'year share carries no private details by default')
+sh2 = api('GET', '/year/%d/share?ticks=amounts,senders' % yr['year'])
+check('spentCents' in sh2 and 'topSender' in sh2 and 'biggestCents' not in sh2, 'year share adds only the ticked facts')
+st = api('GET', '/stacks')
+check('available' in st and 'missing' in st, 'stack splitter: available=%s cutter=%s missing=%s' % (st['available'], st['cutter'], st['missing']))
+r = urllib.request.Request(a.base + '/apps/paperflow/api/separator', headers={'Authorization': AUTH, 'OCS-APIRequest': 'true'})
+pdf = urllib.request.urlopen(r).read()
+check(pdf.startswith(b'%PDF') and b'PAPERFLOW SEPARATOR' in pdf, 'separator sheet is a PDF with the magic words (%d bytes)' % len(pdf))
+# share target: a cross-site POST is refused, a same-site one lands in the inbox
+def share(site):
+    boundary = 'pfb123'
+    body = ('--%s\r\nContent-Disposition: form-data; name="files"; filename="shared_test.pdf"\r\nContent-Type: application/pdf\r\n\r\n' % boundary).encode() + pdf + ('\r\n--%s--\r\n' % boundary).encode()
+    rq = urllib.request.Request(a.base + '/apps/paperflow/scan/share', data=body, method='POST', headers={'Authorization': AUTH, 'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Sec-Fetch-Site': site})
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *x, **k): return None
+    try:
+        return urllib.request.build_opener(NoRedirect).open(rq).status
+    except urllib.error.HTTPError as e:
+        return e.code
+check(share('cross-site') == 403, 'share target refuses a cross-site POST')
+check(share('same-origin') in (302, 303), 'share target accepts a same-origin POST and redirects to the app')
+check(any(x['name'].startswith('shared_test') for x in api('GET', '/inbox')['pending']), 'the shared file waits in the inbox')
+mf = json.loads(urllib.request.urlopen(a.base + '/apps/paperflow/scan/manifest.webmanifest').read())
+check(mf['share_target']['method'] == 'POST' and mf['share_target']['params']['files'][0]['name'] == 'files' and mf['share_target']['action'].endswith('/scan/share'), 'manifest declares the share target')
 print('\n%d checks failed' % len(fails) if fails else '\nall checks passed')
 sys.exit(1 if fails else 0)

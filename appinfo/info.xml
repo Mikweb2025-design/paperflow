@@ -17,13 +17,15 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 * **reminds** you: notifications before due dates, an optional private calendar "Paperflow", and a dashboard widget "Due soon"
 * **finds** everything: full-text search inside the app and in the Nextcloud unified search, filters by type, sender, tag, year and amount
 
-A **grouped top bar** with live counts, a notification bell and a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
+A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
+
+New in 0.4: a **Savings Finder** (money you could keep, with evidence), a **Stack Splitter** (one scan with many documents becomes many documents), a **Retention Advisor** (how long to keep what, guarded clean-up), **Your Paperwork Year** (an animated, shareable year in review) and **Share to Paperflow** from the Android share sheet.
 
 Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rules ("if sender is X then tag Y and file to Z") automate the rest.
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -37,11 +39,11 @@ Optional AI refinement uses only the text-generation provider configured in your
     <website>https://github.com/Mikweb2025-design/paperflow</website>
     <bugs>https://github.com/Mikweb2025-design/paperflow/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/paperflow.git</repository>
-    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/ws-menu.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/ws-menu.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/ws-palette.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/ws-bulk.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/ws-sender.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/ws-share.png</screenshot>
+    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v4-menu.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v4-menu.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v4-savings.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v4-stack.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v4-retention.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v4-story.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>

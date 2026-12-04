@@ -44,7 +44,8 @@ class Insights {
 				'id' => $d['id'], 'type' => $d['type'], 'correspondent' => $d['correspondent'], 'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'],
 				'tags' => $tags, 'text' => $texts[$d['id']] ?? '', 'due' => $d['due'], 'dueKind' => $d['dueKind'], 'paid' => $d['paid'], 'product' => $d['product'],
 				'title' => $d['fields']['title'] ?? null, 'name' => $d['name'], 'filename' => $d['name'], 'path' => $d['path'], 'fileId' => $d['fileId'], 'status' => $d['status'], 'invoiceNo' => $d['invoiceNo'],
-				'warrantyEnd' => $d['warrantyEnd'], 'period' => $d['period'], 'thumb' => !empty($d['fields']['thumb']), 'updated' => $d['updated'],
+				'warrantyEnd' => $d['warrantyEnd'], 'period' => $d['period'], 'pages' => max(1, (int)$d['pages']), 'size' => $d['size'], 'paidAt' => $d['paidAt'], 'category' => $d['taxCat'] ?? null,
+				'legalHold' => !empty($d['fields']['hold']), 'taxRelevant' => !empty($d['taxCat']), 'created' => $d['created'], 'thumb' => !empty($d['fields']['thumb']), 'updated' => $d['updated'],
 			];
 		}
 		return $out;

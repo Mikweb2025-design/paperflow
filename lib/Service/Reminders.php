@@ -41,7 +41,30 @@ class Reminders {
 			$this->store->updateDoc($uid, $d['id'], ['reminded' => $d['due']]);
 			$sent++;
 		}
-		return $sent + $this->warranties($today) + $this->cancellationFollowUps();
+		return $sent + $this->warranties($today) + $this->cancellationFollowUps() + $this->yearStories($today);
+	}
+
+	/** "Your Paperwork Year" is ready: once per user and year, from 20 December until 10 January (users can switch it off) */
+	public function yearStories(string $today): int {
+		$md = substr($today, 5);
+		$year = $md >= '12-20' ? (int)substr($today, 0, 4) : ($md <= '01-10' ? (int)substr($today, 0, 4) - 1 : 0);
+		if ($year === 0) {
+			return 0;
+		}
+		$sent = 0;
+		foreach ($this->settings->activeUsers() as $uid) {
+			if ($this->settings->get($uid, 'notify_year') !== '1' || $this->settings->get($uid, 'story_year') === (string)$year) {
+				continue;
+			}
+			$n = $this->notifications->createNotification();
+			$n->setApp('paperflow')->setUser($uid)->setObject('year', (string)$year);
+			$this->notifications->markProcessed($n);
+			$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('year', ['year' => $year]);
+			$this->notifications->notify($n);
+			$this->settings->set($uid, 'story_year', (string)$year);
+			$sent++;
+		}
+		return $sent;
 	}
 
 	/** a sent cancellation without an answer after 21 days, or bills after the end: one notification per state */

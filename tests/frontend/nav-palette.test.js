@@ -1,5 +1,5 @@
 'use strict';
-/* node tests/frontend/nav-palette.test.js - pure helpers of js/pf-nav.js and js/pf-palette.js.
+/* node tests/frontend/nav-palette.test.js - pure helpers of js/pf-nav.js (routes, badges, menu keys) and js/pf-palette.js.
  * From the frontend runner: require('./nav-palette.test.js')(ok) (same signature as extra.js). */
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
@@ -47,85 +47,59 @@ function run(ok) {
   ok(P.navKey({ idx: 0 }, { key: '?' }, { count: 1, emptyQuery: false }).fx === null && P.navKey({ idx: 0, showKeys: true }, { key: 'Escape' }, ctx).fx === 'keys-off', 'esc leaves the cheat sheet first');
 
   /* badges */
-  ok(N.formatBadge(0) === '' && N.formatBadge(-3) === '' && N.formatBadge(NaN) === '' && N.formatBadge(7) === '7' && N.formatBadge(99) === '99' && N.formatBadge(100) === '99+' && N.formatBadge({ n: 250 }) === '99+' && N.formatBadge('12') === '12' && N.formatBadge(150, 999) === '150', 'badge format');
+  ok(N.formatBadge(0) === '' && N.formatBadge(-3) === '' && N.formatBadge(NaN) === '' && N.formatBadge(7) === '7' && N.formatBadge(99) === '99' && N.formatBadge(100) === '99+' && N.formatBadge({ n: 250 }) === '99+' && N.formatBadge('x') === '', 'badge text');
+  ok(N.badgeCount({ n: 4 }) === 4 && N.badgeCount('3') === 3 && N.badgeCount(null) === 0, 'badge count');
 
-  /* model */
-  const m = N.buildModel(N.DEFAULT_ITEMS.concat([{ id: 'view:1', label: 'Tax 2026', group: 'library', pinned: true }]), null, {});
-  ok(m.bar.map((e) => e.id).join() === 'inbox,review,insights,library', 'bar: primary links then groups');
-  ok(m.bar[2].items.map((i) => i.id).join() === 'overview,cashflow,subscriptions,warranties,tax' && m.bar[3].pinned.length === 1 && m.bar[3].items.length === 3, 'group contents and pinned views');
-  ok(m.tabs.map((i) => i.id).join() === 'inbox,review,overview,archive', 'phone tabs');
-  ok(m.sections.map((s) => s.id).join() === 'insights,library' && m.sections[0].items.length === 4 && m.sections[1].pinned.length === 1, 'More sheet sections hold everything else');
-  ok(N.entryIndexFor(m, 'tax') === 2 && N.entryIndexFor(m, 'inbox') === 0 && N.entryIndexFor(m, 'view:1') === 3 && N.entryIndexFor(m, 'nope') === -1, 'entry for an item');
-  ok(N.tabIndexFor(m, 'review') === 1 && N.tabIndexFor(m, 'tax') === 4 && N.tabIndexFor(m, 'nope') === -1, 'tab for an item (More slot = 4)');
-  ok(N.buildModel([{ id: 'x', group: 'ghost' }], [], {}).bar[0].kind === 'link', 'unknown group falls back to a link');
+  /* the bar is exactly five plain tabs, the phone bar four */
+  ok(N.TABS.map((x) => x.id).join() === 'inbox,review,archive,insights,settings', 'five tabs');
+  ok(N.TABS.filter((x) => x.badge).map((x) => x.id).join() === 'inbox,review', 'badges only on Inbox and Review');
+  ok(N.PHONE_TABS.join() === 'inbox,review,archive,insights', 'four phone tabs');
+  ok(N.INSIGHTS.join() === 'overview,money,subscriptions,warranties,tax,savings,year,retention', 'insights pills in order');
+  ok(N.SETTINGS.join() === 'general,rules,scanning', 'settings pills');
 
-  /* keyboard state machines */
-  ok(N.barKey({ bar: 1 }, 'ArrowRight', { kinds: ['link', 'link', 'group', 'group'] }).bar === 2 && N.barKey({ bar: 0 }, 'ArrowLeft', { kinds: ['link', 'group'] }).bar === 1 && N.barKey({ bar: 1 }, 'Home', { kinds: ['link', 'link', 'group'] }).bar === 0 && N.barKey({ bar: 0 }, 'End', { kinds: ['link', 'link', 'group'] }).bar === 2, 'bar arrows wrap, Home/End');
-  ok(N.barKey({ bar: 2 }, 'ArrowDown', { kinds: ['link', 'link', 'group'] }).fx === 'open-first' && N.barKey({ bar: 2 }, 'ArrowUp', { kinds: ['link', 'link', 'group'] }).fx === 'open-last' && N.barKey({ bar: 0 }, 'ArrowDown', { kinds: ['link', 'group'] }).fx === null, 'down/up open only groups');
-  ok(N.barKey({ bar: 1 }, 'Enter', { kinds: ['link', 'group'] }).fx === 'toggle' && N.barKey({ bar: 0 }, ' ', { kinds: ['link', 'group'] }).fx === 'activate' && N.barKey({ bar: 1, open: true }, 'ArrowRight', { kinds: ['link', 'group', 'group'] }).fx === 'switch' && N.barKey({ bar: 1, open: true }, 'Escape', { kinds: ['link', 'group'] }).fx === 'close', 'enter/space/escape and menu following');
-  const mc = { count: 5, labels: ['Overview', 'Money', 'Subscriptions', 'Warranties', 'Tax'], now: 1000 };
-  ok(N.menuKey({ index: 4 }, { key: 'ArrowDown' }, mc).index === 0 && N.menuKey({ index: 0 }, { key: 'ArrowUp' }, mc).index === 4 && N.menuKey({ index: -1 }, { key: 'ArrowUp' }, mc).index === 4 && N.menuKey({ index: 2 }, { key: 'End' }, mc).index === 4 && N.menuKey({ index: 2 }, { key: 'Home' }, mc).index === 0, 'menu arrows');
-  ok(N.menuKey({ index: 1 }, { key: 'Enter' }, mc).fx === 'activate' && N.menuKey({ index: 1 }, { key: 'Escape' }, mc).fx === 'close-focus' && N.menuKey({ index: 1 }, { key: 'Tab' }, mc).fx === 'close' && N.menuKey({ index: 1 }, { key: 'ArrowRight' }, mc).fx === 'next-menu' && N.menuKey({ index: 1 }, { key: 'ArrowLeft' }, mc).fx === 'prev-menu', 'menu enter/esc/tab/left/right');
-  let r = N.menuKey({ index: 0, buf: '', at: 0 }, { key: 't' }, mc);
-  ok(r.index === 4, 'typeahead t -> Tax');
-  r = N.menuKey({ index: 0, buf: '', at: 0 }, { key: 's' }, mc); ok(r.index === 2, 'typeahead s -> Subscriptions');
-  r = N.menuKey({ index: 2, buf: 's', at: 900 }, { key: 'u' }, Object.assign({}, mc, { now: 1000 })); ok(r.index === 2 && r.buf === 'su', 'typeahead refines');
-  r = N.typeahead(['Warranties', 'Wallet', 'Tax'], 0, 'w', 'w', 1100, 1000); ok(r.index === 1 && r.buf === 'ww' || r.index === 1, 'same letter cycles');
-  ok(N.typeahead(['Ärger', 'Bar'], -1, '', 'a', 10, 0).index === 0, 'typeahead folds diacritics');
-  ok(N.menuKey({ index: 0 }, { key: 'k', ctrlKey: true }, mc).index === 0, 'modified keys do not type ahead');
+  /* routes, including the hashes of 0.3.0 */
+  const r = (h) => N.resolveHash(h);
+  ok(r('').page === 'inbox' && !r('').redirect && r('#inbox').page === 'inbox' && r('#nonsense').page === 'inbox' && r('#nonsense').redirect, 'inbox is the default');
+  ok(r('#overview').page === 'insights' && r('#overview').sub === 'overview' && r('#overview').canonical === 'insights' && r('#overview').redirect, '#overview -> insights');
+  ok(r('#cashflow').canonical === 'insights/money' && r('#subscriptions').canonical === 'insights/subscriptions' && r('#warranties').canonical === 'insights/warranties' && r('#tax').canonical === 'insights/tax', 'old money hashes redirect');
+  ok(r('#rules').page === 'settings' && r('#rules').sub === 'rules' && r('#rules').canonical === 'settings/rules' && r('#rules').redirect, '#rules -> settings/rules');
+  ok(r('#insights').sub === 'overview' && !r('#insights').redirect && r('#insights/savings').sub === 'savings' && !r('#insights/savings').redirect && r('#insights/zzz').canonical === 'insights' && r('#insights/zzz').redirect, 'insights sub pages');
+  ok(r('#insights/year').sub === 'year' && r('#insights/retention').sub === 'retention', 'year and retention');
+  ok(r('#settings').sub === 'general' && !r('#settings').redirect && r('#settings/scanning').sub === 'scanning' && r('#settings/zzz').canonical === 'settings', 'settings sub pages');
+  ok(r('#doc/12').page === 'doc' && r('#doc/12').arg === 12 && r('#c/Stadtwerke%20Nord').arg === 'Stadtwerke Nord' && r('#c/%E0%A4%A').page === 'sender' && r('#v/ab12').page === 'view' && r('#v/ab12').arg === 'ab12', 'doc, sender and saved view routes');
+  ok(r('#archive').page === 'archive' && r('#review').page === 'review' && r('#Insights/Tax').sub === 'tax', 'case and plain pages');
+  ok(N.tabFor(r('#c/x')) === 'archive' && N.tabFor(r('#v/x')) === 'archive' && N.tabFor(r('#cashflow')) === 'insights' && N.tabFor(r('#rules')) === 'settings' && N.tabFor(r('#doc/3')) === null, 'which tab lights up');
+  const every = ['inbox', 'review', 'overview', 'cashflow', 'archive', 'subscriptions', 'warranties', 'tax', 'rules', 'settings'];
+  ok(every.every((h) => N.tabFor(r('#' + h)) !== null), 'every 0.3.0 hash lands on a tab');
 
-  /* overflow */
-  let o = N.overflowPlan({ widths: [100, 100, 100, 100], gap: 4, available: 1000, moreWidth: 80, active: 0 });
-  ok(o.visible.length === 4 && o.overflow.length === 0, 'everything fits');
-  o = N.overflowPlan({ widths: [100, 100, 100, 100], gap: 4, available: 330, moreWidth: 80, active: 0 });
-  ok(o.visible.join() === '0,1' && o.overflow.join() === '2,3', 'trailing entries overflow: ' + JSON.stringify(o));
-  o = N.overflowPlan({ widths: [100, 100, 100, 100], gap: 4, available: 330, moreWidth: 80, active: 3 });
-  ok(o.visible.indexOf(3) >= 0 && o.visible.length === 2 && o.overflow.length === 2, 'the active entry is never hidden: ' + JSON.stringify(o));
-  o = N.overflowPlan({ widths: [300, 300], gap: 4, available: 100, moreWidth: 80, active: 1 });
-  ok(o.visible.join() === '1', 'at least the active entry stays');
+  /* + menu keys */
+  ok(N.menuKey(-1, 'ArrowDown', 2).index === 0 && N.menuKey(1, 'ArrowDown', 2).index === 0 && N.menuKey(0, 'ArrowUp', 2).index === 1 && N.menuKey(-1, 'ArrowUp', 2).index === 1 && N.menuKey(1, 'Home', 2).index === 0 && N.menuKey(0, 'End', 2).index === 1, 'menu arrows wrap');
+  ok(N.menuKey(0, 'Escape', 2).close === true && N.menuKey(0, 'Escape', 2).focus === true && N.menuKey(0, 'Tab', 2).close === true && !N.menuKey(0, 'Tab', 2).focus && N.menuKey(0, 'x', 0).index === -1, 'menu escape and tab');
 
-  /* header scroll behaviour */
-  let s = { y: 0, hidden: false };
-  s = N.scrollStep(s, 30, { top: 56 }); ok(!s.hidden, 'near the top never hides');
-  s = N.scrollStep(s, 200, { top: 56 }); ok(s.hidden && s.y === 200, 'scrolling down hides');
-  s = N.scrollStep(s, 203, { top: 56 }); ok(s.hidden && s.y === 200, 'jitter is ignored');
-  s = N.scrollStep(s, 150, { top: 56 }); ok(!s.hidden, 'scrolling up shows');
-  s = N.scrollStep({ y: 400, hidden: true }, 20, { top: 56 }); ok(!s.hidden, 'back at the top shows');
-  ok(N.scrollStep({ y: 10, hidden: false }, -40, {}).y === 0, 'rubber band clamps');
+  /* scheme */
+  ok(N.resolveScheme('dark', '#fff', false) === 'dark' && N.resolveScheme('light', '#000', true) === 'light' && N.resolveScheme('auto', '#171923', false) === 'dark' && N.resolveScheme('auto', 'rgb(255, 255, 255)', true) === 'light' && N.resolveScheme('auto', '', true) === 'dark', 'scheme');
 
-  /* notifications, search results, highlight, scheme */
-  const gn = N.groupNotifications([
-    { id: 1, section: 'review', title: 'r', unread: true }, { id: 2, section: 'due', urgency: 'later', title: 'l' }, { id: 3, section: 'due', urgency: 'overdue', title: 'o', unread: true },
-    { id: 4, section: 'failed', title: 'f' }, { id: 5, section: 'custom', title: 'c' }, { id: null, title: 'dropped' }
-  ]);
-  ok(gn.sections.map((x) => x.id).join() === 'due,review,failed,custom' && gn.sections[0].items[0].id === 3 && gn.unread === 2 && gn.total === 5, 'notifications grouped and sorted by urgency');
-  ok(N.groupNotifications([]).sections.length === 0 && N.groupNotifications(null).total === 0, 'empty notifications');
-  let nr = N.normalizeResults({ documents: [{ id: 1, title: 'A' }, { id: 2, title: 'B' }, { id: 3, title: 'C' }, { id: 4, title: 'D' }, { id: 5, title: 'E' }, { id: 6, title: 'F' }], tags: ['x'], correspondents: [{ name: 'Acme', count: 3 }, { id: 9 }] }, { cap: 5 });
-  ok(nr.map((x) => x.kind).join() === 'documents,correspondents,tags' && nr[0].items.length === 5 && nr[1].items.length === 1 && nr[1].items[0].title === 'Acme' && nr[2].items[0].title === 'x', 'object results normalised, capped, bad rows dropped');
-  nr = N.normalizeResults([{ kind: 'tags', items: [{ id: 1, title: 'T' }] }, { kind: 'documents', items: [{ id: 2, title: 'D' }] }], { kind: 'tags' });
-  ok(nr.length === 1 && nr[0].kind === 'tags', 'array results filtered by kind');
-  ok(N.normalizeResults(null).length === 0 && N.normalizeResults('x').length === 0, 'garbage results');
-  ok(JSON.stringify(N.highlightParts('Stadtwerke Rechnung', 'stad rech')) === '[["Stad",true],["twerke ",false],["Rech",true],["nung",false]]', 'search highlight: ' + JSON.stringify(N.highlightParts('Stadtwerke Rechnung', 'stad rech')));
-  ok(N.highlightParts('Über', 'uber')[0][1] === true && N.highlightParts('abc', '').length === 1, 'highlight folds diacritics, empty query');
-  ok(N.resolveScheme('dark', '#fff', false) === 'dark' && N.resolveScheme('light', '#000', true) === 'light' && N.resolveScheme('auto', '#171923', false) === 'dark' && N.resolveScheme('auto', 'rgb(255, 255, 255)', true) === 'light' && N.resolveScheme('auto', '', true) === 'dark' && N.resolveScheme('auto', '', false) === 'light', 'scheme resolution');
-
-  /* strings */
-  for (const [name, M] of [['nav', N], ['palette', P]]) {
-    const en = Object.keys(M.STRINGS.en);
-    for (const l of ['de', 'it']) {
-      ok(en.every((k) => k in M.STRINGS[l]) && Object.keys(M.STRINGS[l]).every((k) => k in M.STRINGS.en), name + ' strings ' + l + ' have the same keys');
-      ok(en.every((k) => (M.STRINGS.en[k].match(/\{\w+\}/g) || []).sort().join() === (M.STRINGS[l][k].match(/\{\w+\}/g) || []).sort().join()), name + ' placeholders ' + l);
-    }
-  }
+  /* strings: the nav calls the app translator with keys that exist in pf-i18n */
   const fs = require('fs');
-  for (const [f, M] of [['js/pf-nav.js', N], ['js/pf-palette.js', P]]) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8'), used = new Set();
-    for (const x of src.matchAll(/\bL\('([a-z0-9_]+)'/g)) { used.add(x[1]); }
-    const all = Object.assign({}, N.STRINGS.en, P.STRINGS.en, { nav_inbox: 1, nav_review: 1, nav_overview: 1, nav_cashflow: 1, nav_subscriptions: 1, nav_warranties: 1, nav_tax: 1, nav_archive: 1, nav_rules: 1, nav_settings: 1, search_ph: 1 });
-    for (const k of used) { ok(k.endsWith('_') || k in all, f + ' uses unknown string ' + k); }
-  }
+  const S = require(path.join(root, 'js/pf-i18n.js'));
+  const src = fs.readFileSync(path.join(root, 'js/pf-nav.js'), 'utf8'), used = new Set();
+  for (const x of src.matchAll(/\bL\('([a-z0-9_]+)'/g)) { used.add(x[1]); }
+  for (const id of N.TABS.map((x) => x.id)) { used.add('nav_' + id); }
+  for (const id of N.INSIGHTS.concat(N.SETTINGS)) { used.add('sub_' + id); used.add('nvd_' + (id === 'overview' ? 'insights' : (id === 'general' ? 'settings' : id))); }
+  for (const id of ['upload', 'scan']) { used.add('nv_add_' + id); used.add('nv_add_' + id + '_d'); }
+  for (const k of used) { ok(k.endsWith('_') || k in S.en, 'pf-i18n lacks ' + k); }
   const T = N.mkL((k) => k);
-  ok(T('nv_more') === 'More' && T('nv_badge_sr', { n: 3 }) === '3 waiting' && T('zzz') === 'zzz', 'fallback translator');
+  ok(T('nv_home') === 'Paperflow home' && T('nv_badge_sr', { n: 3 }) === '3 waiting' && T('zzz') === 'zzz', 'fallback translator');
+  /* palette strings */
+  const en = Object.keys(P.STRINGS.en);
+  for (const l of ['de', 'it']) {
+    ok(en.every((k) => k in P.STRINGS[l]) && Object.keys(P.STRINGS[l]).every((k) => k in P.STRINGS.en), 'palette strings ' + l + ' have the same keys');
+    ok(en.every((k) => (P.STRINGS.en[k].match(/\{\w+\}/g) || []).sort().join() === (P.STRINGS[l][k].match(/\{\w+\}/g) || []).sort().join()), 'palette placeholders ' + l);
+  }
+  const psrc = fs.readFileSync(path.join(root, 'js/pf-palette.js'), 'utf8');
+  for (const x of psrc.matchAll(/\bL\('([a-z0-9_]+)'/g)) { ok(x[1].endsWith('_') || x[1] in P.STRINGS.en, 'palette uses unknown string ' + x[1]); }
+  /* nothing of the old mega menu is left */
+  for (const dead of ['mega', 'notification', 'overflowPlan', 'groupNotifications', 'DEFAULT_GROUPS', 'themeb']) { ok(src.indexOf(dead) < 0, 'dead code left in pf-nav.js: ' + dead); }
 }
 
 module.exports = run;

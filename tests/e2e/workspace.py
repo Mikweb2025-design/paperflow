@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Browser check of the 0.3.0 workspace (top bar, palette, bell, quick-add, theme, saved views, bulk actions + undo,
+Browser check of the 0.4.0 navigation (five tabs, + menu, palette, old hashes, pills, Insights pages, saved views, bulk actions + undo,
 sender page, send to accountant) at 1280 / 768 / 390 px, light and dark. Fails on JavaScript errors.
 
   tests/e2e/workspace.py --base http://localhost:8740 --user demo --password ... --out /tmp/pf-ws
@@ -35,34 +35,42 @@ with sync_playwright() as p:
     login(pg); open_app(pg, '#overview')
     # leftovers of an earlier failed run
     pg.evaluate("fetch(OC.generateUrl('/apps/paperflow/api/views'),{headers:{requesttoken:OC.requestToken}}).then(r=>r.json()).then(j=>Promise.all(j.views.filter(v=>v.name==='E2E view').map(v=>fetch(OC.generateUrl('/apps/paperflow/api/views/'+v.id),{method:'DELETE',headers:{requesttoken:OC.requestToken}}))))")
-    bar = pg.locator('.pf-nav-bar [aria-haspopup]')
-    # mouse: hover opens a group menu, click works too
-    bar.nth(0).click(); pg.wait_for_timeout(400)
-    check(pg.locator('.pf-nav-mega:visible, .pf-nav-menu:visible').count() >= 1 and bar.nth(0).get_attribute('aria-expanded') == 'true', 'Insights menu opens by click (aria-expanded=true)')
-    pg.screenshot(path=a.out + '/menu-insights.png')
-    # keyboard: Escape closes, ArrowDown opens, arrows move, Home/End
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
-    check(bar.nth(0).get_attribute('aria-expanded') == 'false', 'Escape closes the menu')
-    bar.nth(0).focus(); pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(300)
-    check(bar.nth(0).get_attribute('aria-expanded') == 'true', 'ArrowDown opens the menu')
-    pg.keyboard.press('ArrowDown'); pg.keyboard.press('End'); pg.keyboard.press('Home'); pg.keyboard.press('Enter'); pg.wait_for_timeout(600)
-    check('#overview' in pg.url or '#' in pg.url, 'Enter on a menu item navigates: ' + pg.url.split('#')[-1])
-    # quick add
+    tabs = pg.locator('.pf-nav-tabs .pf-nav-tab')
+    check(tabs.count() == 5, 'the bar has exactly five tabs (%d)' % tabs.count())
+    check(pg.locator('.pf-nav-header [aria-haspopup]').count() == 1 and pg.locator('.pf-nav-bellb, .pf-nav-themeb, .pf-nav-mega').count() == 0, 'one menu only (+): no bell, no toggles, no mega menus')
+    check(pg.locator('.pf-nav-tab.is-active').count() == 1 and pg.locator('.pf-nav-tab[aria-current=page]').count() == 1, 'exactly one active tab with aria-current')
+    pg.screenshot(path=a.out + '/bar.png')
+    # mouse: every tab opens its page
+    for i, name in enumerate(['inbox', 'review', 'archive', 'insights', 'settings']):
+        tabs.nth(i).click(); pg.wait_for_timeout(500)
+        check(pg.url.split('#')[-1].split('/')[0] == name and tabs.nth(i).get_attribute('aria-current') == 'page', 'tab %s opens its page' % name)
+    # keyboard: Tab reaches the tabs, Enter follows
+    pg.locator('.pf-nav-brand').focus(); pg.keyboard.press('Tab'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
+    check(pg.url.endswith('#inbox'), 'Tab + Enter follows the first tab: ' + pg.url.split('#')[-1])
+    # Insights: pills
+    tabs.nth(3).click(); pg.wait_for_selector('.pf-tabpills'); 
+    check(pg.locator('.pf-tabpills .pf-tabpill').count() == 8, 'Insights has eight pills')
+    for sub in ['money', 'subscriptions', 'warranties', 'tax', 'savings', 'year', 'retention']:
+        pg.locator('.pf-tabpills a[href$="insights/%s"]' % sub).click(); pg.wait_for_timeout(1300)
+        check(pg.url.endswith('insights/' + sub) and pg.locator('.pf-subbody *').count() > 0, 'pill %s renders' % sub)
+    # + menu: mouse and keyboard, two entries
     pg.locator('.pf-nav-add').click(); pg.wait_for_timeout(400)
-    items = pg.locator('.pf-nav-addm [role=menuitem]').count()
-    check(items >= 4, 'quick add lists %d actions' % items)
-    pg.screenshot(path=a.out + '/quickadd.png'); pg.keyboard.press('Escape')
-    # bell
-    pg.locator('.pf-nav-bellb').click(); pg.wait_for_timeout(500)
-    n = pg.locator('.pf-nav-bellp .pf-nav-n').count()
-    check(n > 0, 'bell lists %d items' % n)
-    pg.screenshot(path=a.out + '/bell.png')
-    pg.keyboard.press('Escape')
-    # search suggestions
-    s = pg.locator('.pf-nav-search input'); s.fill('stadt'); pg.wait_for_timeout(900)
-    check(pg.locator('.pf-nav-opt').count() >= 2, 'search suggestions (%d)' % pg.locator('.pf-nav-opt').count())
-    pg.screenshot(path=a.out + '/search.png'); s.fill(''); pg.keyboard.press('Escape'); pg.locator('body').click(position={'x': 5, 'y': 400})
-    # palette
+    items = pg.locator('.pf-nav-pop [role=menuitem]').count()
+    check(items == 2 and pg.locator('.pf-nav-add').get_attribute('aria-expanded') == 'true', '+ lists two actions (%d)' % items)
+    pg.screenshot(path=a.out + '/quickadd.png'); pg.keyboard.press('ArrowDown'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    check(pg.locator('.pf-nav-add').get_attribute('aria-expanded') == 'false' and pg.evaluate("document.activeElement.classList.contains('pf-nav-add')"), 'Escape closes the + menu and returns focus')
+    pg.locator('.pf-nav-add').focus(); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    check(pg.locator('.pf-nav-pop').is_visible(), 'Enter opens the + menu'); pg.keyboard.press('Escape')
+    # old hashes keep working
+    for old, new in [('#overview', 'insights'), ('#cashflow', 'insights/money'), ('#subscriptions', 'insights/subscriptions'), ('#warranties', 'insights/warranties'), ('#tax', 'insights/tax'), ('#rules', 'settings/rules')]:
+        open_app(pg, old); pg.wait_for_timeout(500)
+        check(pg.url.split('#')[-1] == new, 'old %s redirects to %s (now %s)' % (old, new, pg.url.split('#')[-1]))
+    # palette: icon, Ctrl+K and "/"
+    open_app(pg, '#inbox')
+    pg.locator('.pf-nav-searchb').click(); pg.wait_for_timeout(400)
+    check(pg.locator('.pf-pal').is_visible(), 'the search icon opens the palette'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('/'); pg.wait_for_timeout(400)
+    check(pg.locator('.pf-pal').is_visible(), '/ opens the palette'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.keyboard.press('Control+k'); pg.wait_for_timeout(500)
     check(pg.locator('.pf-pal').is_visible(), 'Ctrl+K opens the palette')
     pg.keyboard.type('tax'); pg.wait_for_timeout(500); pg.screenshot(path=a.out + '/palette.png')
@@ -70,24 +78,22 @@ with sync_playwright() as p:
     check(not pg.locator('.pf-pal').is_visible(), 'Esc closes the palette')
     pg.keyboard.press('?'); pg.wait_for_timeout(500)
     check(pg.locator('.pf-pal-keys').is_visible(), '? opens the shortcut sheet'); pg.screenshot(path=a.out + '/shortcuts.png'); pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    pg.keyboard.press('/'); pg.wait_for_timeout(200)
-    check(pg.evaluate("document.activeElement && document.activeElement.closest && !!document.activeElement.closest('.pf-nav-search')"), '/ focuses the search')
-    pg.keyboard.press('Escape')
-    # theme toggle persists
-    pg.locator('.pf-nav-themeb').click(); pg.wait_for_timeout(300)
-    pg.locator('.pf-nav-themem [data-v=dark], .pf-nav-themem button:has-text("Dunkel"), .pf-nav-themem button:has-text("Dark")').first.click(); pg.wait_for_timeout(500)
-    check(pg.evaluate("document.documentElement.getAttribute('data-pf-ui-theme')") == 'dark', 'dark theme applied')
-    pg.screenshot(path=a.out + '/dark-overview.png')
+    # Inbox: needs attention
+    check(pg.locator('.pf-attn').count() == 1, 'Inbox shows the Needs attention card')
+    # appearance lives in Settings and persists
+    open_app(pg, '#settings'); pg.wait_for_timeout(600)
+    pg.locator('.pf-seg[aria-label] .pf-seg-b').nth(2).click(); pg.wait_for_timeout(600)
+    check(pg.evaluate("document.documentElement.getAttribute('data-pf-ui-theme')") == 'dark', 'dark theme applied from Settings')
+    pg.screenshot(path=a.out + '/dark-settings.png')
     pg.reload(); pg.wait_for_selector('.pf-nav-header', state='attached'); pg.wait_for_timeout(800)
     check(pg.evaluate("document.documentElement.getAttribute('data-pf-ui-theme')") == 'dark', 'theme is remembered after reload')
-    pg.locator('.pf-nav-themeb').click(); pg.locator('.pf-nav-themem button:has-text("Hell"), .pf-nav-themem button:has-text("Light")').first.click(); pg.wait_for_timeout(300); pg.keyboard.press('Escape')
+    pg.locator('.pf-seg[aria-label] .pf-seg-b').nth(1).click(); pg.wait_for_timeout(400)
     # archive: saved view
     open_app(pg, '#archive'); pg.wait_for_selector('.pf-doc-wrap')
     pg.select_option('.pf-filter-row select:nth-of-type(1)', index=1); pg.wait_for_timeout(400)
     pg.locator('.pf-view-save').click(); pg.wait_for_selector('.pf-modal'); pg.fill('.pf-modal input[type=text]', 'E2E view'); pg.locator('.pf-modal .pf-btn-primary').click(); pg.wait_for_timeout(800)
     check(pg.locator('.pf-view:has-text("E2E view")').count() == 1, 'saved view appears with a count')
-    pg.locator('.pf-nav-bar [aria-haspopup]').nth(1).click(); pg.wait_for_timeout(500)
-    check(pg.locator('.pf-nav-pin').count() >= 1, 'saved view is pinned in the Library menu'); pg.screenshot(path=a.out + '/menu-library.png'); pg.keyboard.press('Escape')
+    pg.screenshot(path=a.out + '/archive-views.png')
     pg.keyboard.press('Control+k'); pg.keyboard.type('E2E'); pg.wait_for_timeout(500)
     check(pg.locator('.pf-pal-item, .pf-pal [role=option]').count() >= 1, 'saved view found in the palette'); pg.keyboard.press('Escape')
     # edit + delete the view
@@ -124,7 +130,7 @@ with sync_playwright() as p:
     check(pg.locator('.pf-share-log li.s-revoked').count() >= 1, 'revoked share shows as revoked')
     c.close()
     # ---------------------------------------------------------------- every view, three widths, light and dark
-    views = ['inbox', 'review', 'overview', 'cashflow', 'archive', 'subscriptions', 'warranties', 'tax', 'rules', 'settings', 'c/Stadtwerke%20Nordhafen%20GmbH']
+    views = ['inbox', 'review', 'archive', 'insights', 'insights/money', 'insights/subscriptions', 'insights/warranties', 'insights/tax', 'insights/savings', 'insights/year', 'insights/retention', 'settings', 'settings/rules', 'settings/scanning', 'c/Stadtwerke%20Nordhafen%20GmbH']
     for w, h in ((1280, 900), (768, 1024), (390, 800)):
         for scheme in ('light', 'dark'):
             c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=scheme, is_mobile=w < 500, has_touch=w < 500)
@@ -135,7 +141,9 @@ with sync_playwright() as p:
                 ov = pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
                 inner = pg.evaluate("(function(){var r=document.getElementById('pf-root');return r?r.scrollWidth-r.clientWidth:0})()")
                 if ov > 2: print('  overflow %s %s %s: %s/%s' % (w, scheme, v, ov, inner)); fails.append('overflow %s %s %s' % (w, scheme, v))
-                if v in ('overview', 'archive', 'inbox', 'c/Stadtwerke%20Nordhafen%20GmbH'): pg.screenshot(path=a.out + '/%s-%s-%s.png' % (v.split('/')[0], w, scheme))
+                pg.screenshot(path=a.out + '/%s-%s-%s.png' % (v.replace('/', '-').split('%')[0], w, scheme))
+                if w < 500:
+                    check(pg.locator('.pf-nav-tabbar .pf-nav-ptab').count() == 4 and pg.locator('.pf-nav-tab-add').is_visible(), 'phone bar: four tabs and + (%s)' % v) if v == 'inbox' and scheme == 'light' else None
             c.close()
     b.close()
 check(not errors, 'no JavaScript errors %s' % errors[:3])

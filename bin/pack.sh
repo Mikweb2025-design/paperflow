@@ -16,6 +16,7 @@ node tests/frontend/run.js >/dev/null
 node tests/frontend/fuzzy.test.js >/dev/null
 node tests/frontend/workspace.test.js >/dev/null
 node tests/frontend/nav-palette.test.js >/dev/null
+node tests/frontend/mega-widgets.test.js >/dev/null
 xmllint --noout appinfo/info.xml 2>/dev/null || true
 
 STAGE="$(mktemp -d)"

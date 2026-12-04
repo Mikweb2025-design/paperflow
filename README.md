@@ -44,10 +44,16 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   dashboard widget "Due soon".
 * **Search**: full text (also of scans) in the app and in the Nextcloud unified search; filters by type, sender,
   tag, amount range and a month/year timeline scrubber.
-* **Workspace** (0.3): grouped top bar with live badges, notification bell, global search and a Ctrl/Cmd+K command
-  palette; saved views (smart folders) pinned in the menu; bulk actions with one undo in the archive; a page per
-  sender (spend, payment behaviour, IBANs, notes, safe merge of duplicate senders); "send to your accountant" as an
-  expiring, optionally password-protected Nextcloud link with a log and revoke.
+* **Calm navigation** (0.4): five tabs (Inbox, Review, Archive, Insights, Settings), search and "+" on the right, a
+  Ctrl/Cmd+K command palette, a bottom bar on phones. Saved views, bulk actions with one undo, a page per sender and
+  "send to your accountant" as an expiring Nextcloud link live inside those pages.
+* **Savings Finder**: price increases, duplicate contracts, Skonto, fee risks, cancellation windows, unmatched credit
+  notes and unusual bills, each with evidence and a one-click action.
+* **Stack Splitter**: one scan with many documents is cut into separate documents (separator sheet, blank pages,
+  sender change), with movable cut lines, the original kept and undo. Needs poppler and qpdf.
+* **Retention Advisor**: how long to keep what (DE, AT, CH, IT, generic), what can go now, guarded clean-up with undo.
+* **Your Paperwork Year**: an animated year-in-review story, shareable as an anonymised picture.
+* **Share to Paperflow**: Android share sheet straight into the inbox.
 
 **Things no other paperless tool does this way**
 
@@ -97,6 +103,8 @@ Everything stays on your server. See [docs/PRIVACY.md](docs/PRIVACY.md).
 php tests/run.php              # domain tests (no Nextcloud needed)
 node tests/frontend/run.js     # strings, syntax, pure frontend helpers
 bin/demo-docs.py               # renders fictional demo documents (DE/IT/EN, PDFs, scans, photos)
+bin/demo-stacks.py             # two fictional batch scans for the Stack Splitter
+bin/demo-mega.py               # documents that trigger the Savings Finder and the Retention Advisor
 bin/deploy-local.sh nc-paperflow   # copy into a local Docker Nextcloud
 bin/pack.sh                    # dist/paperflow-<version>.tar.gz
 ```

@@ -14,7 +14,7 @@ use OCA\Paperflow\Domain\Tools;
  * path an admin set. Commands run with proc_open (argument arrays, no shell) and a timeout.
  */
 class ToolBox {
-	public const NAMES = ['pdftotext', 'pdftoppm', 'ocrmypdf', 'tesseract', 'heif-convert'];
+	public const NAMES = ['pdftotext', 'pdftoppm', 'ocrmypdf', 'tesseract', 'heif-convert', 'pdfseparate', 'pdfunite', 'qpdf'];
 	private const DIRS = ['/usr/bin', '/usr/local/bin', '/bin', '/opt/homebrew/bin', '/opt/local/bin', '/snap/bin'];
 
 	private array $cache = [];
@@ -115,7 +115,7 @@ class ToolBox {
 			$p = $this->path($n);
 			$v = null;
 			if ($p !== null) {
-				$r = $this->run($n, $n === 'pdftotext' || $n === 'pdftoppm' ? ['-v'] : ['--version'], 15);
+				$r = $this->run($n, in_array($n, ['pdftotext', 'pdftoppm', 'pdfseparate', 'pdfunite'], true) ? ['-v'] : ['--version'], 15);
 				$v = Tools::version($r['out'] . "\n" . $r['err']);
 			}
 			$out['tools'][$n] = ['path' => $p, 'version' => $v];

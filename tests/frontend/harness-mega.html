@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- Static harness for the three mega widgets (PFSavings, PFStory, PFSplit); no Nextcloud needed, fake data.
+     Open it straight from disk or serve the repository root (python3 -m http.server 8765) and visit /tests/frontend/harness-mega.html
+     Query: ?w=savings|story|split  ?state=full|empty|few (savings) | clean|messy (split)  ?lang=en|de|it  ?scheme=dark  ?thumbs=1 (generated page pictures)  ?rm=1 (story starts paused)  ?slide=N  ?open=0
+     window.H exposes {widget, log, data} for the headless checks (docs/dev/mega-ui.md). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paperflow mega widgets (harness)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../../css/pf-mega.css">
+<style>
+  html, body { margin: 0; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--color-main-background, #fff); color: var(--color-main-text, #1d2030); }
+  body[data-scheme-demo="dark"] { --color-main-background: #171923; --color-main-text: #eceef7; --color-text-maxcontrast: #a3a7bc; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid rgba(128,128,160,.25); align-items: center; }
+  .bar a { padding: 6px 12px; border-radius: 99px; text-decoration: none; color: inherit; border: 1px solid rgba(128,128,160,.3); font-size: 13px; }
+  .bar a.on { background: #6d5bf4; color: #fff; border-color: transparent; }
+  .bar b { margin-right: 6px; }
+  #stage { max-width: 1180px; margin: 0 auto; padding: 16px 16px 60px; }
+  #log { font: 12px/1.4 ui-monospace, monospace; padding: 8px 16px; color: var(--color-text-maxcontrast, #666); max-width: 1180px; margin: 0 auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="stage"></div>
+<div id="log" aria-hidden="true"></div>
+<script src="../../js/pf-savings.js"></script>
+<script src="../../js/pf-story.js"></script>
+<script src="../../js/pf-split.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), lang = q.get('lang') || 'en', w = q.get('w') || 'savings', state = q.get('state') || 'full';
+  if (q.get('scheme') === 'dark') { document.body.setAttribute('data-scheme-demo', 'dark'); document.body.setAttribute('data-themes', 'dark'); }
+  document.documentElement.lang = lang;
+  var log = [], logEl = document.getElementById('log');
+  function note() { log.push([].slice.call(arguments)); logEl.textContent = log.slice(-6).map(function (l) { return JSON.stringify(l); }).join('\n'); }
+
+  /* the app would pass its own t(); the harness only translates the card titles (the widgets bring their own catalogue for everything else) */
+  var CARD_TITLES = {
+    en: { sv_card_unused_sub: 'Streaming plan you have not used for 5 months', sv_card_dup: 'You pay for two similar cloud storage plans', sv_card_price: 'Your electricity price went up by 18%', sv_card_ins: 'Household and liability insurance overlap', sv_card_fee: 'Account fee you could avoid', sv_card_gym: 'Gym membership with 3 visits this year', sv_card_phone: 'Mobile plan: a cheaper tariff fits your usage' },
+    de: { sv_card_unused_sub: 'Streaming-Abo, seit 5 Monaten nicht genutzt', sv_card_dup: 'Du zahlst für zwei ähnliche Cloud-Speicher', sv_card_price: 'Dein Strompreis ist um 18 % gestiegen', sv_card_ins: 'Hausrat- und Haftpflicht überschneiden sich', sv_card_fee: 'Kontogebühr, die du vermeiden kannst', sv_card_gym: 'Fitnessstudio mit 3 Besuchen in diesem Jahr', sv_card_phone: 'Handytarif: ein günstigerer passt zu deiner Nutzung' },
+    it: { sv_card_unused_sub: 'Abbonamento streaming non usato da 5 mesi', sv_card_dup: 'Paghi due servizi cloud simili', sv_card_price: 'Il prezzo della luce è salito del 18%', sv_card_ins: 'Polizza casa e responsabilità civile si sovrappongono', sv_card_fee: 'Canone del conto che puoi evitare', sv_card_gym: 'Palestra con 3 ingressi quest’anno', sv_card_phone: 'Piano mobile: una tariffa più economica fa per te' }
+  };
+  function t(k, p) { var d = CARD_TITLES[lang] || CARD_TITLES.en; return d[k] || k; }
+
+  var SAV = {
+    total: { perYearCents: 126480, items: 7 },
+    saved: { cents: 48200, count: 3 },
+    cards: [
+      { id: 'c1', kind: 'subscription', titleKey: 'sv_card_unused_sub', params: {}, evidenceDocIds: [101, 102], yearlyCents: 23880, confidence: 'high', actions: ['cancel', 'dismiss', 'snooze'], dismissible: true },
+      { id: 'c2', kind: 'duplicate', titleKey: 'sv_card_dup', params: {}, evidenceDocIds: [111, 112, 113, 114, 115], yearlyCents: 11880, confidence: 'high', actions: ['cancel', 'dismiss'], dismissible: true },
+      { id: 'c3', kind: 'price_increase', titleKey: 'sv_card_price', params: {}, evidenceDocIds: [121], yearlyCents: 31200, confidence: 'medium', actions: ['switch', 'dismiss'], dismissible: true },
+      { id: 'c4', kind: 'insurance', titleKey: 'sv_card_ins', params: {}, evidenceDocIds: [131, 132], yearlyCents: 28440, confidence: 'medium', actions: ['review', 'dismiss'], dismissible: true },
+      { id: 'c5', kind: 'fees', titleKey: 'sv_card_fee', params: {}, evidenceDocIds: [141], yearlyCents: 4800, confidence: 'low', actions: ['dismiss'], dismissible: true },
+      { id: 'c6', kind: 'subscription', titleKey: 'sv_card_gym', params: {}, evidenceDocIds: [151, 152], yearlyCents: 29900, confidence: 'low', actions: ['cancel', 'dismiss'], dismissible: true },
+      { id: 'c7', kind: 'subscription', titleKey: 'sv_card_phone', params: {}, evidenceDocIds: [161], yearlyCents: 12480, confidence: 'high', actions: ['switch', 'dismiss'], dismissible: false }
+    ]
+  };
+  var SAV_FEW = { total: { perYearCents: 23880, items: 1 }, saved: { cents: 0, count: 0 }, cards: SAV.cards.slice(0, 2) };
+  var SAV_EMPTY = { total: { perYearCents: 0, items: 0 }, saved: { cents: 126400, count: 5 }, cards: [] };
+
+  var STORY = {
+    totals: { year: 2026, docs: 412, hoursSaved: 18.5, savedCents: 126480, onTimePct: 96, currency: 'EUR' },
+    slides: [
+      { kind: 'intro', key: 'story_intro', params: { year: 2026 } },
+      { kind: 'volume', key: 'story_volume', params: { n: 412 }, chart: { count: 412 } },
+      { kind: 'hoursSaved', key: 'story_hours', params: { h: 18.5 }, chart: { hours: 18.5 } },
+      { kind: 'money', key: 'story_money', params: {}, chart: { inCents: 4182000, outCents: 3126400, currency: 'EUR' } },
+      { kind: 'biggest', key: 'story_biggest', params: {}, chart: { cents: 184000, currency: 'EUR', who: 'Hausverwaltung Nord', date: '12 Mar 2026' } },
+      { kind: 'topSender', key: 'story_sender', params: {}, chart: { senders: [{ name: 'Stadtwerke Nordhafen', count: 38 }, { name: 'Allianz Versicherung', count: 24 }, { name: 'Telekom', count: 21 }, { name: 'Finanzamt Hamburg', count: 14 }, { name: 'Amazon', count: 33 }, { name: 'Hausarzt Dr. Brandt', count: 9 }] } },
+      { kind: 'busiestMonth', key: 'story_month', params: {}, chart: { months: [22, 18, 31, 27, 24, 20, 17, 19, 44, 38, 33, 29], peak: 8 } },
+      { kind: 'onTime', key: 'story_ontime', params: {}, chart: { pct: 96 } },
+      { kind: 'savings', key: 'story_savings', params: {}, chart: { cents: 126480, currency: 'EUR' } },
+      { kind: 'subscriptions', key: 'story_subs', params: {}, chart: { removed: 4, added: 1, netCents: -58800, currency: 'EUR' } },
+      { kind: 'funFact', key: 'story_fun', params: { height: 'a 1.2 m tower' }, chart: {} },
+      { kind: 'outro', key: 'story_outro', params: {} }
+    ]
+  };
+
+  function splitData(messy) {
+    var n = messy ? 16 : 12, pages = []; for (var i = 0; i < n; i++) { pages.push({ index: i }); }
+    if (messy) {
+      return { pages: pages, separators: [5, 11], uncertain: 3, documents: [
+        { from: 0, to: 2, confidence: 1, reasons: [] }, { from: 3, to: 4, confidence: 0.62, reasons: ['letterhead', 'date_change'] }, { from: 6, to: 9, confidence: 0.97, reasons: ['barcode'] },
+        { from: 10, to: 10, confidence: 0.55, reasons: ['sender_change'] }, { from: 12, to: 15, confidence: 0.88, reasons: ['page_one', 'invoice_no'] } ] };
+    }
+    return { pages: pages, separators: [], uncertain: 0, documents: [{ from: 0, to: 3, confidence: 1, reasons: [] }, { from: 4, to: 6, confidence: 0.94, reasons: ['letterhead'] }, { from: 7, to: 11, confidence: 0.91, reasons: ['barcode', 'page_one'] }] };
+  }
+  function thumbUrl(i) {
+    var hue = (i * 47) % 360, l = '';
+    for (var k = 0; k < 9; k++) { l += '<rect x="14" y="' + (46 + k * 14) + '" width="' + (60 + ((i * 13 + k * 29) % 90)) + '" height="5" rx="2.5" fill="#cfcde0"/>'; }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 200"><rect width="150" height="200" fill="#fdfcf8"/><rect x="14" y="14" width="46" height="18" rx="4" fill="hsl(' + hue + ' 70% 55%)"/><text x="136" y="28" font-family="sans-serif" font-size="11" text-anchor="end" fill="#8a8aa0">No. ' + (1000 + i * 7) + '</text>' + l + '</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  var stage = document.getElementById('stage'), widget = null;
+  function mountSavings() {
+    widget = PFSavings.mount(stage, { t: t, lang: lang, onOpenDoc: function (id) { note('openDoc', id); }, onAction: function (id, a) { note('action', id, a); } });
+    widget.set(state === 'empty' ? SAV_EMPTY : (state === 'few' ? SAV_FEW : SAV));
+  }
+  function mountStory() {
+    var btn = document.createElement('button'); btn.textContent = 'Open story'; btn.className = 'pf-mega-btn'; btn.style.margin = '20px'; stage.appendChild(btn);
+    var s = PFStory.mount(stage, { t: function (k) { return k; }, lang: lang, autoOpen: false, autoplay: q.get('rm') ? false : true, onClose: function () { note('close'); }, onShare: function (blob) { note('share', blob.type, blob.size); window.__blob = blob; } });
+    s.set(STORY); widget = s;
+    btn.addEventListener('click', function () { s.open(0); });
+    if (q.get('open') !== '0') { s.open(+(q.get('slide') || 0)); }
+  }
+  function mountSplit() {
+    widget = PFSplit.mount(stage, { lang: lang, pageThumb: q.get('thumbs') ? thumbUrl : null, onConfirm: function (parts) { note('confirm', parts); }, onCancel: function () { note('cancel'); } });
+    widget.set(splitData(state === 'messy'));
+  }
+  var bar = document.getElementById('bar');
+  function link(label, params) { var u = new URLSearchParams(q); Object.keys(params).forEach(function (k) { u.set(k, params[k]); }); var a = document.createElement('a'); a.href = '?' + u.toString(); a.textContent = label; if (Object.keys(params).every(function (k) { return (q.get(k) || (k === 'w' ? 'savings' : k === 'lang' ? 'en' : 'full')) === params[k]; })) { a.className = 'on'; } bar.appendChild(a); }
+  bar.appendChild(Object.assign(document.createElement('b'), { textContent: 'Mega widgets' }));
+  ['savings', 'story', 'split'].forEach(function (x) { link(x, { w: x }); });
+  ['en', 'de', 'it'].forEach(function (x) { link(x, { lang: x }); });
+  link('dark', { scheme: q.get('scheme') === 'dark' ? 'light' : 'dark' });
+  if (w === 'savings') { mountSavings(); } else if (w === 'story') { mountStory(); } else { mountSplit(); }
+  window.H = { widget: widget, log: log, data: { SAV: SAV, STORY: STORY, splitData: splitData } };
+})();
+</script>
+</body>
+</html>
