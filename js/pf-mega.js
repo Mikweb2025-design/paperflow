@@ -4,6 +4,56 @@
   var PF = root.PF, h = PF.h, t = function (k, p) { return PF.t(k, p); };
   PF.views = PF.views || {};
 
+
+  /* ---- "Viewer check": does this browser + proxy show an embedded PDF? Reports the headers seen, so a bug report can be precise */
+  function viewerCheck() {
+    var out = h('div', { class: 'pf-vc-out', 'aria-live': 'polite' });
+    var run = h('button', { type: 'button', class: 'pf-btn', onclick: function () { go(); } }, PF.icon('refresh', 15), t('vc_run'));
+    var card = h('section', { class: 'pf-card pf-sc-card pf-viewercheck' }, h('h3', null, PF.icon('eye', 18), ' ', t('vc_title')), h('p', { class: 'pf-muted', text: t('vc_text') }), run, out);
+    function go() {
+      run.disabled = true; out.innerHTML = ''; out.appendChild(h('p', { class: 'pf-muted', text: t('vc_running') }));
+      var url = PF.url('/api/viewer-test'), info = { status: null, type: null, xfo: null, csp: null, verdict: 'pending' };
+      var frame = h('iframe', { src: url + '#toolbar=0&navpanes=0', title: t('vc_title'), class: 'pf-vc-frame', tabindex: '-1' });
+      var started = Date.now(), loaded = false, headersDone = false, finished = false;
+      var conclude = function () {
+        if (finished || !headersDone) { return; }
+        var acc = false, href = null, empty = false;
+        try { var d = frame.contentDocument; acc = !!d; if (d) { href = d.location && d.location.href; empty = !d.body || d.body.children.length === 0; } } catch (e) { acc = false; }
+        var v = PF.frameVerdict({ loaded: loaded, accessible: acc, href: href, empty: empty, waited: Date.now() - started, limit: 5000 });
+        if (v === 'pending') { return; }
+        finished = true; info.verdict = v; run.disabled = false; draw(info, frame);
+      };
+      fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        info.status = r.status; info.type = r.headers.get('content-type'); info.xfo = r.headers.get('x-frame-options'); info.csp = r.headers.get('content-security-policy');
+      }).catch(function () { info.status = 0; }).then(function () { headersDone = true; conclude(); });
+      frame.addEventListener('load', function () { loaded = true; setTimeout(conclude, 200); });
+      out.appendChild(frame);
+      setTimeout(function () { headersDone = true; conclude(); }, 5200);
+    }
+    function reportText(info) {
+      var lines = [t('vc_report'), '', '- ' + t('vc_r_embed') + ': ' + t('vc_' + (info.verdict === 'ok' ? 'ok' : (info.verdict === 'slow' ? 'slow' : (info.verdict === 'empty' ? 'empty' : 'blocked')))) + ' (' + info.verdict + ')',
+        '- ' + t('vc_r_status') + ': ' + info.status, '- ' + t('vc_r_type') + ': ' + (info.type || t('vc_none')), '- ' + t('vc_r_xfo') + ': ' + (info.xfo || t('vc_none')), '- ' + t('vc_r_csp') + ': ' + (info.csp || t('vc_none')),
+        '- ' + t('vc_r_browser') + ': ' + navigator.userAgent, '- Nextcloud: ' + (root.OC && root.OC.config && root.OC.config.versionstring || '?') + ' · Paperflow'];
+      return lines.join('\n');
+    }
+    function draw(info, frame) {
+      out.innerHTML = '';
+      var ok = info.verdict === 'ok';
+      out.appendChild(h('div', { class: 'pf-vc-verdict ' + (ok ? 'ok' : 'bad') }, PF.icon(ok ? 'check' : 'alert', 18), h('b', { text: ok ? t('vc_ok') : t('vc_' + (info.verdict === 'slow' ? 'slow' : (info.verdict === 'empty' ? 'empty' : 'blocked'))) })));
+      var rows = [[t('vc_r_status'), String(info.status)], [t('vc_r_type'), info.type || t('vc_none')], [t('vc_r_xfo'), info.xfo || t('vc_none')], [t('vc_r_csp'), info.csp || t('vc_none')], [t('vc_r_browser'), navigator.userAgent]];
+      out.appendChild(h('dl', { class: 'pf-vc-rows' }, rows.map(function (r) { return h('div', null, h('dt', { text: r[0] }), h('dd', { text: r[1] })); })));
+      var hints = PF.frameHints(info.xfo, info.csp);
+      if (hints.length) { hints.forEach(function (x) { out.appendChild(h('p', { class: 'pf-note warn' }, PF.icon('alert', 16), h('span', { text: t(x.code === 'xfo' ? 'vc_hint_xfo' : 'vc_hint_csp', { v: x.value }) }))); }); }
+      else if (ok) { out.appendChild(h('p', { class: 'pf-muted', text: t('vc_hint_ok') })); }
+      else if (info.verdict === 'empty') { out.appendChild(h('p', { class: 'pf-note warn' }, PF.icon('alert', 16), h('span', { text: t('vc_hint_empty') }))); }
+      var pre = reportText(info);
+      out.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { try { navigator.clipboard.writeText(pre); } catch (e) { /* older browsers: the text is shown below */ } PF.toast(t('vc_copied')); } }, PF.icon('copy', 14), t('vc_copy')));
+      out.appendChild(h('pre', { class: 'pf-sc-hint pf-vc-pre', text: pre }));
+      if (frame) { frame.remove(); }
+    }
+    return card;
+  }
+
   /* ---------------- settings: scanning ---------------- */
   PF.views.scanning = function (host, c) {
     host.appendChild(c.section(t('sc_title'), t('sc_sub')));
@@ -15,7 +65,7 @@
       h('ol', { class: 'pf-sc-steps' }, [t('sc_share_1'), t('sc_share_2'), t('sc_share_3')].map(function (x) { return h('li', { text: x }); })),
       h('p', { class: 'pf-note' }, PF.icon('alert', 16), h('span', { text: t('sc_share_ios') })));
     var stackBox = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('copy', 18), ' ', t('sc_stack')), h('p', { class: 'pf-muted', text: t('sc_stack_text') }), h('div', { class: 'pf-sc-stack' }, h('span', { class: 'pf-muted', text: '…' })));
-    wrap.appendChild(stackBox); wrap.appendChild(phone); wrap.appendChild(share);
+    wrap.appendChild(stackBox); wrap.appendChild(phone); wrap.appendChild(share); wrap.appendChild(viewerCheck());
     PF.api('GET', '/api/stacks').then(function (s) {
       var body = stackBox.querySelector('.pf-sc-stack');
       body.innerHTML = '';

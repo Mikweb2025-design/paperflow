@@ -301,6 +301,26 @@ folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1
     }
   };
 
+
+  /* ---- the embedded viewer: did the frame really show the file? (pure, tested in tests/frontend/run.js) ----
+   * s = {loaded: the load event came, accessible: the frame's document can be read (an error page of a blocked frame cannot), href: its address, empty: no content in it,
+   *      waited: ms since it started, limit: ms to wait for the load event}
+   * -> 'ok' | 'blocked' (X-Frame-Options / CSP of the server or proxy, or an error page) | 'empty' (no PDF viewer in the browser) | 'slow' (no answer yet) | 'pending' */
+  PF.frameVerdict = function (s) {
+    if (!s.loaded) { return s.waited >= s.limit ? 'slow' : 'pending'; }
+    if (!s.accessible) { return 'blocked'; }
+    if (s.empty && (!s.href || s.href === 'about:blank')) { return 'empty'; }
+    return 'ok';
+  };
+  /* what in the headers of the document response keeps a page from framing it: [{code: 'xfo'|'csp', value}] */
+  PF.frameHints = function (xfo, csp) {
+    var out = [], x = String(xfo || '').trim();
+    if (x && !/^sameorigin$/i.test(x)) { out.push({ code: 'xfo', value: x }); }
+    var m = /(?:^|;)\s*frame-ancestors\s+([^;]*)/i.exec(String(csp || ''));
+    if (m && !/'self'/i.test(m[1]) && m[1].trim() !== '*') { out.push({ code: 'csp', value: m[1].trim() }); }
+    return out;
+  };
+
   /* ---- toasts ---- */
   PF.toast = function (msg, action, onAction, kind) {
     var host = document.getElementById('pf-toasts') || document.body.appendChild(PF.h('div', { id: 'pf-toasts', class: 'pf-toasts', role: 'status', 'aria-live': 'polite' }));

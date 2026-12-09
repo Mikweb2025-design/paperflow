@@ -42,7 +42,7 @@ class Settings {
 	public const USER_DEFAULTS = [
 		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
-		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]',
+		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}',
 	];
 
 	public function __construct(

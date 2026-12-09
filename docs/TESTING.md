@@ -3,13 +3,22 @@
 ## Unit tests (no Nextcloud needed)
 
 ```sh
-php tests/run.php                 # OK: 190 tests, 1845 checks, 0 failed
-node tests/frontend/run.js        # OK: 2012 checks, 0 failed
+php tests/run.php                 # OK: 262 tests, 2940 checks, 0 failed
+node tests/frontend/run.js        # OK: 3153 checks, 0 failed
 node tests/frontend/fuzzy.test.js # OK: 50 checks (same numbers as lib/Domain/Fuzzy.php)
 node tests/frontend/nav-palette.test.js   # OK: 125 checks (top bar and palette helpers)
 node tests/frontend/workspace.test.js     # OK: 12 checks (saved views, filters)
 node tests/frontend/qr.test.js    # OK: qr 56 checks, 0 failed
 node tests/frontend/scan.test.js  # OK: 163 scan checks, 0 failed (detect 5.6 ms/frame)
+```
+
+Expense reports and the viewer (real Nextcloud; receipts from `bin/demo-expenses.py`):
+
+```sh
+node tests/frontend/expenses.test.js
+python3 tests/e2e/expenses.py --base http://localhost:8740 --user demo --password <pw>      # API, real PDF/CSV/ZIP
+python3 tests/e2e/expenses_ui.py --base http://localhost:8740 --user demo --password <pw>   # wizard, keyboard, 1280/768/390, light/dark
+python3 tests/e2e/viewer.py --base http://localhost:8740 --user demo --password <pw>        # original viewer, blocked frame, viewer check
 ```
 
 Covered: type detection in DE/IT/EN, dates in every common format, amounts (EU/US/CH), IBAN checksum, VAT ids,

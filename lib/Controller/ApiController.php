@@ -11,6 +11,7 @@ use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\DocTypes;
 use OCA\Paperflow\Domain\Epc;
+use OCA\Paperflow\Domain\MiniPdf;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\Rules;
 use OCA\Paperflow\Domain\Stats;
@@ -280,6 +281,26 @@ class ApiController extends Controller {
 		return $r;
 	}
 
+	/**
+	 * "Viewer check" (Settings > Scanning): a tiny generated PDF served exactly like a document, so the browser can show whether
+	 * embedding works behind this proxy (X-Frame-Options, Content-Security-Policy). No document data is involved.
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function viewerTest(): Response {
+		$uid = $this->uid();
+		if ($uid === '' || !$this->settings->allowed($uid)) {
+			return new Response(Http::STATUS_FORBIDDEN);
+		}
+		$pdf = MiniPdf::render('Paperflow viewer check', [['b', 'If you can read this, embedded PDFs work.'], ['', 'Served by the app itself, inline, same headers as your documents.']]);
+		$r = new DataDisplayResponse($pdf, Http::STATUS_OK, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="paperflow-viewer-check.pdf"', 'X-Content-Type-Options' => 'nosniff']);
+		$csp = new ContentSecurityPolicy();
+		$csp->addAllowedObjectDomain("'self'");
+		$csp->addAllowedFrameAncestorDomain("'self'");
+		$r->setContentSecurityPolicy($csp);
+		return $r;
+	}
+
 	#[NoAdminRequired]
 	public function undo(int $logId): Response {
 		return $this->guard(fn (string $uid) => $this->processor->undo($uid, $logId));
@@ -288,7 +309,7 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function history(): Response {
 		return $this->guard(function (string $uid) {
-			$logs = $this->store->logs($uid, null, 90);
+			$logs = array_values(array_filter($this->store->logs($uid, null, 90), fn ($l) => $l['kind'] !== 'expense_del'));
 			// the per-document entries of a batch are shown (and undone) as one line
 			$grouped = [];
 			foreach ($logs as $l) {

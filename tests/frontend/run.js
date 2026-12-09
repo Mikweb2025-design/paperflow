@@ -6,6 +6,7 @@ let failed = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { failed++; console.error('FAIL', m); } };
 
 const S = require(path.join(root, 'js/pf-i18n.js'));
+require(path.join(root, 'js/pf-i18n-050.js')); // merges the expense strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {
   ok(keys.every((k) => k in S[l]), l + ' misses keys: ' + keys.filter((k) => !(k in S[l])).join(','));
@@ -35,6 +36,27 @@ for (const l of ['de', 'it', 'en']) { for (const k of ['cx_subject_', 'cx_body_'
 for (const k of ['cx_no_reply', 'cx_billed_after']) { ok(('alert_' + k) in S.en, 'alert ' + k); }
 for (const v of ['cashflow']) { ok(('nav_' + v) in S.en, 'nav ' + v); }
 
+// expense report builder: dynamic keys
+for (const k of ['draft', 'submitted', 'reimbursed']) { for (const p of ['ex_st_', 'ex_st_toast_', 'ex_h_']) { if (p !== 'ex_h_') { ok((p + k) in S.en, 'expense ' + p + k); } } }
+for (const k of ['pdf', 'csv', 'zip']) { for (const p of ['ex_dl_', 'ex_x_', 'ex_x_']) { ok((p + k) in S.en, 'expense ' + p + k); } ok(('ex_x_' + k + '_d') in S.en, 'expense ex_x_' + k + '_d'); }
+for (const k of ['period', 'receipts', 'details', 'review', 'export']) { ok(('ex_step_' + k) in S.en, 'expense step ' + k); }
+for (const k of ['month', 'quarter', 'custom']) { ok(('ex_k_' + k) in S.en, 'expense kind ' + k); }
+for (const k of ['receipt', 'manual', 'mileage', 'perdiem']) { ok(('ex_kind_' + k) in S.en, 'expense line kind ' + k); }
+for (const k of ['travel', 'meals', 'accommodation', 'fuel', 'parking', 'office', 'telecom', 'mileage', 'perdiem', 'other']) { ok(('ex_cat_' + k) in S.en, 'expense category ' + k); }
+for (const k of ['private', 'company']) { ok(('ex_pay_' + k) in S.en, 'expense payment ' + k); }
+for (const k of ['date', 'currency', 'amount', 'km', 'rate', 'qty', 'unit', 'vat', 'empty', 'fx']) { ok(('ex_e_' + k) in S.en, 'expense error ' + k); }
+for (const k of ['created', 'submitted', 'unreimbursed', 'reimbursed', 'reopened', 'restored', 'exported', 'shared']) { ok(('ex_h_' + k) in S.en, 'expense history ' + k); }
+for (const k of ['ex_next', 'ex_find', 'ex_to_details', 'ex_to_review', 'ex_to_export']) { ok(k in S.en, 'expense button ' + k); }
+for (const k of ['sub_expenses', 'nvd_expenses', 'ex_pal_new', 'ex_pal_new_d']) { ok(k in S.en, 'expense nav ' + k); }
+
+// viewer detection
+ok(PF.frameVerdict({ loaded: true, accessible: true, href: '/apps/paperflow/api/doc/1/file', empty: false, waited: 300, limit: 5000 }) === 'ok', 'frame ok');
+ok(PF.frameVerdict({ loaded: true, accessible: false, href: null, empty: true, waited: 300, limit: 5000 }) === 'blocked', 'frame blocked: the error page cannot be read');
+ok(PF.frameVerdict({ loaded: true, accessible: true, href: 'about:blank', empty: true, waited: 900, limit: 5000 }) === 'empty', 'frame empty (no PDF viewer)');
+ok(PF.frameVerdict({ loaded: false, accessible: false, waited: 1000, limit: 5000 }) === 'pending' && PF.frameVerdict({ loaded: false, accessible: false, waited: 5000, limit: 5000 }) === 'slow', 'frame pending, then slow');
+ok(JSON.stringify(PF.frameHints('SAMEORIGIN', "default-src 'self'; frame-ancestors 'self'")) === '[]', 'headers that allow framing');
+ok(JSON.stringify(PF.frameHints('DENY', '')) === JSON.stringify([{ code: 'xfo', value: 'DENY' }]) && JSON.stringify(PF.frameHints(null, "frame-ancestors 'none'")) === JSON.stringify([{ code: 'csp', value: "'none'" }]), 'DENY and frame-ancestors none are named');
+ok(PF.frameHints('', "frame-ancestors https://example.org").length === 1 && PF.frameHints('', 'frame-ancestors *').length === 0 && PF.frameHints('', "script-src 'self'").length === 0, 'frame-ancestors without self');
 // helpers
 ok(PF.parseAmount('1.234,56') === 123456 && PF.parseAmount('1,234.56') === 123456 && PF.parseAmount('12') === 1200 && PF.parseAmount('12,5') === 1250 && PF.parseAmount('') === null && PF.parseAmount('-3,10') === -310, 'parseAmount');
 ok(PF.amountInput(123456, 'de') === '1234,56' && PF.amountInput(5, 'en') === '0.05', 'amountInput');

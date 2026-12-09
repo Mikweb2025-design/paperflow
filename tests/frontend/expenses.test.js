@@ -1,0 +1,44 @@
+'use strict';
+/* node tests/frontend/expenses.test.js - pure helpers of js/pf-expenses.js (periods, titles, reorder, donut arcs, candidate -> line).
+ * The title and range helpers must give exactly what lib/Domain/ExpenseReport.php gives (tests/Domain/ExpenseReportTest.php). */
+const path = require('path');
+const root = path.join(__dirname, '..', '..');
+const X = require(path.join(root, 'js/pf-expenses.js'));
+let failed = 0, checks = 0;
+const ok = (c, m) => { checks++; if (!c) { failed++; console.error('FAIL', m); } };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ': ' + JSON.stringify(a) + ' != ' + JSON.stringify(b));
+
+eq(X.range('month', '2026-11'), { from: '2026-11-01', to: '2026-11-30' }, 'month');
+eq(X.range('month', '2028-02'), { from: '2028-02-01', to: '2028-02-29' }, 'leap february');
+eq(X.range('quarter', '2026-Q4'), { from: '2026-10-01', to: '2026-12-31' }, 'quarter');
+eq(X.range('quarter', '2026-Q1'), { from: '2026-01-01', to: '2026-03-31' }, 'quarter 1');
+eq(X.range('year', '2026'), { from: '2026-01-01', to: '2026-12-31' }, 'year');
+ok(X.range('month', '2026-13') === null && X.range('quarter', '2026-Q5') === null && X.range('x', '2026') === null, 'invalid ranges');
+eq(X.title('en', 'Daniele Michelin', '2026-11-01', '2026-11-30'), 'Expense report – Daniele Michelin – November 2026', 'title en');
+eq(X.title('de', 'Daniele Michelin', '2026-11-01', '2026-11-30'), 'Spesenabrechnung – Daniele Michelin – November 2026', 'title de');
+eq(X.title('it', 'Daniele Michelin', '2026-12-01', '2026-12-31'), 'Nota spese – Daniele Michelin – dicembre 2026', 'title it');
+eq(X.title('de', '', '2026-10-01', '2026-12-31'), 'Spesenabrechnung – Q4 2026', 'title quarter');
+eq(X.title('it', '', '2026-11-03', '2026-11-15'), 'Nota spese – 03.11.2026 – 15.11.2026', 'title custom it');
+eq(X.title('en', '', '2026-11-03', '2026-11-15'), 'Expense report – 2026-11-03 – 2026-11-15', 'title custom en');
+eq(X.defaultMonth('2026-12-09'), '2026-12', 'month of today');
+eq(X.defaultMonth('2026-12-03'), '2026-11', 'previous month in the first days');
+eq(X.defaultMonth('2026-01-02'), '2025-12', 'previous december');
+eq(X.move([1, 2, 3, 4], 0, 2), [2, 3, 1, 4], 'move down');
+eq(X.move([1, 2, 3, 4], 3, 0), [4, 1, 2, 3], 'move up');
+eq(X.move([1, 2], 0, 5), [1, 2], 'move out of range is a no-op');
+const a = X.arcs([{ key: 'a', gross: 750 }, { key: 'b', gross: 250 }]);
+ok(Math.abs(a[0].len - 0.75) < 1e-9 && a[1].start === 0.75 && Math.abs(a[1].len - 0.25) < 1e-9, 'arcs');
+eq(X.arcs([]), [], 'no arcs'); ok(X.arcs([{ key: 'z', gross: 0 }])[0].len === 0, 'zero total');
+const def = { currency: 'EUR', vatPresets: [1900, 700, 0], billableTo: 'Acme' };
+let l = X.lineFromCandidate({ docId: 5, date: '2026-11-03', vendor: 'DB', amount: 4590, currency: null, category: 'travel', vat: { bp: 700, cents: 300, source: 'text' } }, def, 'n1');
+ok(l.vatBp === 700 && l.vatCents === 300 && l.vatSource === 'text' && l.currency === 'EUR' && l.payment === 'private' && l.billable === 'Acme', 'candidate with VAT');
+l = X.lineFromCandidate({ docId: 6, date: '2026-11-03', vendor: 'Shop', amount: 1000, currency: 'USD', category: 'other', vat: null }, def, 'n2');
+ok(l.vatBp === 1900 && l.vatSource === 'default' && l.currency === 'USD', 'candidate without VAT uses the standard rate');
+l = X.lineFromCandidate({ docId: 7, date: '2026-11-03', vendor: 'Mixed', amount: 2000, category: 'meals', vat: { bp: null, cents: 250, source: 'document' } }, def, 'n3');
+ok(l.vatBp === null && l.vatCents === 250 && X.vatMode(l) === 'amount', 'mixed VAT becomes an amount');
+ok(X.vatMode({ vatBp: 1900, vatCents: null }) === '1900' && X.vatMode({ vatBp: null, vatCents: null }) === 'none' && X.vatMode({ vatBp: 0, vatCents: null }) === '0', 'vat mode');
+ok(X.fmtBp(1900, 'de') === '19 %' && X.fmtBp(810, 'de') === '8,1 %' && X.fmtBp(260, 'en') === '2.6%' && X.fmtBp(700, 'it') === '7 %', 'fmtBp');
+ok(X.preTick({ type: 'receipt', category: 'other' }) && X.preTick({ type: 'invoice', category: 'accommodation' }) && X.preTick({ type: 'invoice', category: 'other', tags: ['Spesen'] }), 'pre-ticked: receipts, recognised categories, expense tags');
+ok(!X.preTick({ type: 'invoice', category: 'other' }) && !X.preTick({ type: 'receipt', category: 'meals', review: true }), 'not pre-ticked: a utility invoice, something still in review');
+console.log((failed ? 'FAILED' : 'OK') + ': expenses ' + checks + ' checks, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

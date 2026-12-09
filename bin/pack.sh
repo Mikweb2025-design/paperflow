@@ -17,7 +17,18 @@ node tests/frontend/fuzzy.test.js >/dev/null
 node tests/frontend/workspace.test.js >/dev/null
 node tests/frontend/nav-palette.test.js >/dev/null
 node tests/frontend/mega-widgets.test.js >/dev/null
-xmllint --noout appinfo/info.xml 2>/dev/null || true
+node tests/frontend/expenses.test.js >/dev/null
+# the App Store rejects a <summary> longer than 128 characters (any language)
+python3 - <<'PY' || exit 1
+import re, sys
+x = open('appinfo/info.xml', encoding='utf-8').read()
+bad = [(m.group(1).strip(), len(m.group(2))) for m in re.finditer(r'<summary([^>]*)>(.*?)</summary>', x, re.S) if len(m.group(2).strip()) > 128]
+if bad:
+    print('summary longer than 128 characters:', bad, file=sys.stderr); sys.exit(1)
+PY
+XSD="$(mktemp)"
+if curl -sf -m 20 -o "$XSD" https://apps.nextcloud.com/schema/apps/info.xsd; then xmllint --noout --schema "$XSD" appinfo/info.xml || exit 1; fi
+rm -f "$XSD"
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT

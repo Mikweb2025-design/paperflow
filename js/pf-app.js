@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { overview: 'chart', money: 'wallet', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
+  var SUB_ICONS = { overview: 'chart', money: 'wallet', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -98,6 +98,7 @@
       case 'ask': S.ask = ''; go('insights'); setTimeout(function () { var i = main.querySelector('.pf-ask input, .pf-ask textarea'); if (i) { i.focus(); } }, 500); break;
       case 'sort': go('inbox'); setTimeout(runMachine, 400); break;
       case 'export': case 'tax-package': location.href = PF.url('/api/tax/' + (S.taxYear || (new Date().getFullYear() - 1)) + '/package'); break;
+      case 'new-expense': PF.exNew(); go('insights/expenses'); break;
       case 'share': PF.ws.shareDialog({ ctx: ctx() }); break;
       case 'share-log': PF.ws.shareDialog({ ctx: ctx(), tab: 'log' }); break;
       case 'separator': location.href = PF.url('/api/separator'); break;
@@ -107,7 +108,7 @@
     }
   }
 
-  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'],
+  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
     ['insights/savings', 'savings'], ['insights/year', 'year'], ['insights/retention', 'retention'], ['settings', 'settings'], ['settings/rules', 'rules'], ['settings/scanning', 'scanning']];
   function paletteItems() {
     var items = [];
@@ -117,7 +118,7 @@
     });
     [['upload', 'upload', 'nv_add_upload', 'nv_add_upload_d'], ['scan', 'phone', 'nv_add_scan', 'nv_add_scan_d'], ['new-rule', 'bolt', 'nv_add_rule', 'nv_add_rule_d'], ['ask', 'ask', 'nv_add_ask', 'nv_add_ask_d'],
       ['sort', 'sparkle', 'ws_a_sort', 'ws_a_sort_d'], ['export', 'download', 'ws_a_export', 'ws_a_export_d'], ['tax-package', 'briefcase', 'ws_a_tax', 'ws_a_tax_d'], ['share', 'send', 'ws_share_title', 'ws_share_sub_short'], ['share-log', 'clock', 'ws_share_log', 'ws_share_sub_short'],
-      ['separator', 'download', 'sep_print', 'sep_print_d'], ['save-view', 'filter', 'ws_view_save', 'ws_view_sub'], ['theme', 'moon', 'ws_a_theme', 'ws_a_theme_d'], ['density', 'grid', 'ws_a_density', 'ws_a_density_d']].forEach(function (a) {
+      ['new-expense', 'receipt', 'ex_pal_new', 'ex_pal_new_d'], ['separator', 'download', 'sep_print', 'sep_print_d'], ['save-view', 'filter', 'ws_view_save', 'ws_view_sub'], ['theme', 'moon', 'ws_a_theme', 'ws_a_theme_d'], ['density', 'grid', 'ws_a_density', 'ws_a_density_d']].forEach(function (a) {
       items.push({ id: 'act:' + a[0], group: 'actions', title: t(a[2]), subtitle: t(a[3]), icon: a[1] });
     });
     PF.ws.views.forEach(function (v) { items.push({ id: 'view:' + v.id, group: 'saved', title: v.name, subtitle: PF.ws.describe(v.filters).join(' · '), icon: v.icon }); });
@@ -603,24 +604,69 @@
     return '/' + PF.pattern(st.folderPattern, merged, true) + '/' + PF.pattern(st.namePattern, merged, false);
   }
 
-  /* the original file in the browser's own viewer: works without any preview tool on the server */
-  function viewer(doc) {
+  /* the original file in the browser's own viewer: works without any preview tool on the server.
+   * opts.auto: open at once (used when there is no real thumbnail, so the original is never hidden behind a button).
+   * A frame that a proxy or server header blocks, or a browser without PDF viewer, is detected (load event + a short wait) and explained,
+   * with a prominent link to the original. */
+  var VIEWER_WAIT = 5000;
+  function viewer(doc, opts) {
+    opts = opts || {};
     var url = doc.viewUrl;
     if (!url) { return null; }
-    var box = h('div', { class: 'pf-viewer', hidden: true }), shown = false;
-    var btn = h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-view-btn', 'aria-expanded': 'false' }, PF.icon('search', 15), t('view_doc'));
-    btn.addEventListener('click', function () {
-      shown = !shown;
+    var isImg = /^image\//.test(doc.mime || '');
+    var box = h('div', { class: 'pf-viewer', hidden: true }), shown = false, built = false;
+    var btn = h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-view-btn', 'aria-expanded': 'false' }, PF.icon('search', 15), h('span', { text: t('view_doc') }));
+    var open = h('a', { class: 'pf-btn pf-btn-s pf-view-open', href: url, target: '_blank', rel: 'noopener' }, PF.icon('link', 15), t('open_orig'));
+    var note = h('div', { class: 'pf-viewer-note', role: 'status' });
+    function say(kind, withHelp) {
+      note.innerHTML = '';
+      note.className = 'pf-viewer-note ' + kind;
+      if (kind === 'ok') { note.appendChild(h('p', { class: 'pf-muted pf-viewer-hint', text: t('viewer_hint') })); return; }
+      if (kind === 'loading') { note.appendChild(h('p', { class: 'pf-muted pf-viewer-hint', text: t('vw_loading') })); return; }
+      var slow = kind === 'slow';
+      note.appendChild(h('div', { class: 'pf-note warn pf-viewer-warn' }, PF.icon('alert', 17), h('span', null, h('b', { text: slow ? t('vw_slow') : t('vw_blocked') }),
+        withHelp && !slow ? h('small', { class: 'pf-viewer-help', text: t('vw_blocked_help') }) : null),
+        h('a', { class: 'pf-btn pf-btn-primary pf-view-open-big', href: url, target: '_blank', rel: 'noopener' }, PF.icon('link', 15), t('vw_open_big'))));
+      if (withHelp && !slow) { note.appendChild(h('a', { class: 'pf-link pf-viewer-check', href: '#settings/scanning', text: t('vw_check_link') })); }
+    }
+    function build() {
+      built = true;
+      var started = Date.now(), loaded = false, finished = false, timer = null;
+      var frame = h(isImg ? 'img' : 'iframe', { src: url + (isImg ? '' : '#toolbar=0&navpanes=0'), title: doc.original || doc.name || '', class: 'pf-viewer-frame' });
+      var finish = function (v) {
+        if (v === 'pending') { return; }
+        if (v === 'ok') { finished = true; clearTimeout(timer); say('ok'); box.classList.remove('is-blocked'); return; }
+        box.classList.toggle('is-blocked', v === 'blocked' || v === 'empty');
+        say(v === 'slow' ? 'slow' : 'blocked', true);
+        if (v === 'slow') { return; }
+        finished = true; clearTimeout(timer);
+      };
+      var probe = function () {
+        if (finished) { return; }
+        var acc = false, href = null, empty = false;
+        if (isImg) { acc = true; empty = !frame.naturalWidth; } else {
+          try { var d = frame.contentDocument; acc = !!d; if (d) { href = d.location && d.location.href; empty = !d.body || d.body.children.length === 0; } } catch (e) { acc = false; }
+        }
+        finish(PF.frameVerdict({ loaded: loaded, accessible: acc, href: href, empty: empty, waited: Date.now() - started, limit: VIEWER_WAIT }));
+      };
+      frame.addEventListener('load', function () { loaded = true; setTimeout(probe, 150); });
+      frame.addEventListener('error', function () { loaded = true; finish('blocked'); });
+      box.appendChild(frame); box.appendChild(note);
+      say('loading');
+      timer = setTimeout(probe, VIEWER_WAIT);
+    }
+    function toggle(on) {
+      shown = on == null ? !shown : on;
       box.hidden = !shown;
       btn.setAttribute('aria-expanded', shown ? 'true' : 'false');
       btn.lastChild.textContent = shown ? t('hide_doc') : t('view_doc');
-      if (shown && !box.firstChild) {
-        box.appendChild(h(/^image\//.test(doc.mime || '') ? 'img' : 'iframe', { src: url + (/^image\//.test(doc.mime || '') ? '' : '#toolbar=0&navpanes=0'), title: doc.original || doc.name || '', class: 'pf-viewer-frame', loading: 'lazy' }));
-        box.appendChild(h('p', { class: 'pf-muted pf-viewer-hint', text: t('viewer_hint') }));
-      }
-    });
-    var open = h('a', { class: 'pf-btn pf-btn-s', href: url, target: '_blank', rel: 'noopener' }, PF.icon('link', 15), t('open_orig'));
-    return { buttons: h('div', { class: 'pf-viewer-actions' }, btn, open), box: box };
+      if (shown && !built) { build(); }
+      if (opts.onToggle) { opts.onToggle(shown); }
+    }
+    btn.addEventListener('click', function () { toggle(); });
+    var api = { buttons: h('div', { class: 'pf-viewer-actions' }, btn, open), box: box, toggle: toggle };
+    if (opts.auto) { setTimeout(function () { toggle(true); }, 0); }
+    return api;
   }
 
   /* the text Paperflow read from the document (PHP reader / OCR), loaded on first open: the same findings as in the document sheet */
@@ -680,18 +726,19 @@
     var form = fieldForm(doc, function () { dest.textContent = targetPath(doc, form.values()); });
     dest.textContent = targetPath(doc, form.values());
     var paper = PF.paper(doc, {});
-    var vw = viewer(doc);
+    var card = null;
+    // no real thumbnail (no preview tools on the server): the original opens by itself, collapsible; the controls sit right under the picture, above the fields
+    var vw = viewer(doc, { auto: !doc.thumbUrl, onToggle: function (on) { if (card) { card.classList.toggle('viewer-open', on); } } });
     setTimeout(function () { PF.drawBoxes(paper, doc, true); }, 200);
     var stampA = h('span', { class: 'pf-stamp ok', text: t('stamp_file') }), stampS = h('span', { class: 'pf-stamp skip', text: t('stamp_skip') });
-    var card = h('article', { class: 'pf-rcard', tabindex: '-1', 'aria-label': doc.original },
-      h('div', { class: 'pf-rcard-paper' }, paper, stampA, stampS),
+    card = h('article', { class: 'pf-rcard', tabindex: '-1', 'aria-label': doc.original },
+      h('div', { class: 'pf-rcard-left' }, h('div', { class: 'pf-rcard-paper' }, paper, stampA, stampS), vw ? vw.buttons : null, vw ? vw.box : null),
       h('div', { class: 'pf-rcard-body' },
         h('div', { class: 'pf-rcard-top' }, h('b', { class: 'pf-rcard-name', text: doc.original }), h('span', { class: 'pf-overall', style: { '--p': Math.round(doc.confidence * 100) } }, h('span', { text: Math.round(doc.confidence * 100) + '%' })),
           doc.error ? h('p', { class: 'pf-err', text: doc.error }) : null,
           doc.dupOf ? h('div', { class: 'pf-note warn pf-dup-note' }, PF.icon('link', 16), h('span', { text: t('dup_review', { n: Math.round(((doc.fields.duplicate || {}).score || 0.9) * 100) }) })) : null),
         form.el,
         h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
-        vw ? vw.buttons : null, vw ? vw.box : null,
         textDetails(doc),
         h('div', { class: 'pf-rcard-actions' },
           h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'S / ←', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip')),
@@ -787,7 +834,7 @@
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
     var c2 = Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } });
-    var fn = ({ overview: viewOverview, money: PF.views.cashflow, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
+    var fn = ({ overview: viewOverview, money: PF.views.cashflow, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
     if (fn) { fn(body, c2); }
   }
 
@@ -963,7 +1010,7 @@
       S.sheet = id;
       var existing = sheetHost.firstChild;
       var paper = PF.paper(doc, {});
-      var vw = viewer(doc);
+      var vw = viewer(doc, { auto: !doc.thumbUrl });
       var form = fieldForm(doc, function () { save.disabled = false; });
       var save = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', disabled: true, onclick: function () {
         save.disabled = true;

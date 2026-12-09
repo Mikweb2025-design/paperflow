@@ -49,8 +49,8 @@ with sync_playwright() as p:
     check(pg.url.endswith('#inbox'), 'Tab + Enter follows the first tab: ' + pg.url.split('#')[-1])
     # Insights: pills
     tabs.nth(3).click(); pg.wait_for_selector('.pf-tabpills'); 
-    check(pg.locator('.pf-tabpills .pf-tabpill').count() == 8, 'Insights has eight pills')
-    for sub in ['money', 'subscriptions', 'warranties', 'tax', 'savings', 'year', 'retention']:
+    check(pg.locator('.pf-tabpills .pf-tabpill').count() == 9, 'Insights has nine pills')
+    for sub in ['money', 'subscriptions', 'warranties', 'tax', 'expenses', 'savings', 'year', 'retention']:
         pg.locator('.pf-tabpills a[href$="insights/%s"]' % sub).click(); pg.wait_for_timeout(1300)
         check(pg.url.endswith('insights/' + sub) and pg.locator('.pf-subbody *').count() > 0, 'pill %s renders' % sub)
     # + menu: mouse and keyboard, two entries
@@ -130,7 +130,7 @@ with sync_playwright() as p:
     check(pg.locator('.pf-share-log li.s-revoked').count() >= 1, 'revoked share shows as revoked')
     c.close()
     # ---------------------------------------------------------------- every view, three widths, light and dark
-    views = ['inbox', 'review', 'archive', 'insights', 'insights/money', 'insights/subscriptions', 'insights/warranties', 'insights/tax', 'insights/savings', 'insights/year', 'insights/retention', 'settings', 'settings/rules', 'settings/scanning', 'c/Stadtwerke%20Nordhafen%20GmbH']
+    views = ['inbox', 'review', 'archive', 'insights', 'insights/money', 'insights/subscriptions', 'insights/warranties', 'insights/tax', 'insights/expenses', 'insights/savings', 'insights/year', 'insights/retention', 'settings', 'settings/rules', 'settings/scanning', 'c/Stadtwerke%20Nordhafen%20GmbH']
     for w, h in ((1280, 900), (768, 1024), (390, 800)):
         for scheme in ('light', 'dark'):
             c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=scheme, is_mobile=w < 500, has_touch=w < 500)

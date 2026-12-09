@@ -332,9 +332,75 @@ class Store {
 		}
 	}
 
+	// ---- expense reports ---------------------------------------------------------------------------------------
+
+	private const REPORT_COLS = ['number', 'status', 'title', 'currency', 'total', 'items', 'from_date', 'to_date', 'data', 'created', 'updated'];
+	private const REPORT_INTS = ['total', 'items', 'created', 'updated'];
+
+	public static function report(array $r): array {
+		$d = json_decode((string)($r['data'] ?? ''), true);
+		return ['id' => (int)$r['id'], 'number' => (string)$r['number'], 'status' => (string)$r['status'], 'title' => (string)$r['title'], 'currency' => (string)$r['currency'],
+			'total' => (int)$r['total'], 'items' => (int)$r['items'], 'from' => $r['from_date'], 'to' => $r['to_date'], 'created' => (int)$r['created'], 'updated' => (int)$r['updated'], 'data' => is_array($d) ? $d : []];
+	}
+
+	/** @return list<array> newest first, with the stored data */
+	public function reports(string $uid): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_reports')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->orderBy('created', 'DESC')->addOrderBy('id', 'DESC')->setMaxResults(500);
+		return array_map([self::class, 'report'], $q->executeQuery()->fetchAll());
+	}
+
+	public function getReport(string $uid, int $id): ?array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_reports')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? null : self::report($r);
+	}
+
+	/** @param array{number:string,status:string,title:string,currency:string,total:int,items:int,from_date:?string,to_date:?string,data:array,created:int,updated:int} $r */
+	public function insertReport(string $uid, array $r): int {
+		$q = $this->db->getQueryBuilder();
+		$q->insert('pf_reports')->setValue('uid', $q->createNamedParameter($uid));
+		foreach (self::REPORT_COLS as $c) {
+			$v = $r[$c] ?? null;
+			if ($c === 'data') {
+				$v = json_encode($v ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			}
+			$q->setValue($c, $q->createNamedParameter($v, in_array($c, self::REPORT_INTS, true) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR));
+		}
+		$q->executeStatement();
+		return $q->getLastInsertId();
+	}
+
+	public function updateReport(string $uid, int $id, array $r): void {
+		$q = $this->db->getQueryBuilder();
+		$q->update('pf_reports');
+		$n = 0;
+		foreach (self::REPORT_COLS as $c) {
+			if (!array_key_exists($c, $r)) {
+				continue;
+			}
+			$v = $r[$c];
+			if ($c === 'data') {
+				$v = json_encode($v ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			}
+			$q->set($c, $q->createNamedParameter($v, in_array($c, self::REPORT_INTS, true) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR));
+			$n++;
+		}
+		if ($n === 0) {
+			return;
+		}
+		$q->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+	}
+
+	public function deleteReport(string $uid, int $id): void {
+		$q = $this->db->getQueryBuilder();
+		$q->delete('pf_reports')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+	}
+
 	/** removes everything of a user (account deleted) */
 	public function purgeUser(string $uid): void {
-		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory'] as $t) {
+		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports'] as $t) {
 			$q = $this->db->getQueryBuilder();
 			$q->delete($t)->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 		}

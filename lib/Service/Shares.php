@@ -84,6 +84,17 @@ class Shares {
 		} else {
 			[$data, $count, $zipName] = $this->selectionZip($uid, $ids, $label, $note, $lang);
 		}
+		return $this->publish($uid, $data, $zipName, $label, $count, $year, $days, $password, $email, $note, $lang);
+	}
+
+	/**
+	 * writes a ready ZIP to /Paperflow/Shared and shares it as a read-only link with an expiry (and an optional password and e-mail)
+	 * @param array $extra more fields for the share log entry (e.g. the expense report it belongs to)
+	 */
+	public function publish(string $uid, string $data, string $zipName, string $label, int $count, int $year, int $days, string $password, string $email, string $note, string $lang, array $extra = []): array {
+		if (!$this->shares->shareApiAllowLinks()) {
+			throw new \InvalidArgumentException('links_disabled');
+		}
 		$label = $label !== '' ? $label : $zipName;
 		if (strlen($data) > self::MAX_BYTES) {
 			throw new \InvalidArgumentException('too_big');
@@ -114,7 +125,7 @@ class Shares {
 		$entry = [
 			'token' => $share->getToken(), 'shareId' => $share->getFullId(), 'name' => $label, 'file' => $file['path'], 'fileId' => $file['fileId'], 'count' => $count, 'year' => $year ?: null,
 			'created' => $this->time->getTime(), 'expires' => $share->getExpirationDate()?->getTimestamp(), 'password' => $password !== '', 'email' => $email !== '' ? $email : null, 'mailed' => $mailed, 'url' => $url,
-		];
+		] + $extra;
 		$log = $this->settings->json($uid, 'shares', []);
 		array_unshift($log, $entry);
 		$this->settings->setJson($uid, 'shares', array_slice($log, 0, 100));
