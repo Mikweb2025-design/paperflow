@@ -116,7 +116,7 @@
   /* the viewer: a blocked embedded PDF is detected and explained, and Settings > Scanning has a "Viewer check" */
   var V = {
     en: {
-      vw_loading: 'Loading the original…', vw_blocked: 'Your browser or proxy blocks embedded PDFs – open the original in a new tab',
+      vw_soft: 'If the preview stays empty, your browser or a proxy may block embedded PDFs.', vw_loading: 'Loading the original…', vw_blocked: 'Your browser or proxy blocks embedded PDFs – open the original in a new tab',
       vw_blocked_help: 'Server admins: check the response headers of the document file. X-Frame-Options must be SAMEORIGIN (or absent) and Content-Security-Policy must not set frame-ancestors to none. Settings, Scanning, Viewer check shows what your server sends.',
       vw_slow: 'Still loading. If nothing appears, open the original in a new tab.', vw_open_big: 'Open the original in a new tab', vw_check_link: 'Run the viewer check',
       vc_title: 'Viewer check', vc_text: 'Tests whether this browser can show a PDF inside Paperflow and which headers your server or proxy sends. Handy for a bug report.', vc_run: 'Run the check', vc_running: 'Checking…',
@@ -126,7 +126,7 @@
       vc_hint_ok: 'The headers allow embedding.', vc_hint_empty: 'Some mobile browsers do not show PDFs inside a page. Use “Open the original”.', vc_copy: 'Copy report for GitHub', vc_copied: 'Report copied', vc_report: 'Paperflow viewer check'
     },
     de: {
-      vw_loading: 'Das Original wird geladen…', vw_blocked: 'Dein Browser oder Proxy blockiert eingebettete PDFs – öffne das Original in einem neuen Tab',
+      vw_soft: 'Bleibt die Vorschau leer, blockiert dein Browser oder ein Proxy eingebettete PDFs.', vw_loading: 'Das Original wird geladen…', vw_blocked: 'Dein Browser oder Proxy blockiert eingebettete PDFs – öffne das Original in einem neuen Tab',
       vw_blocked_help: 'Für Administratoren: Prüfe die Antwort-Header der Dokumentdatei. X-Frame-Options muss SAMEORIGIN sein (oder fehlen) und Content-Security-Policy darf frame-ancestors nicht auf none setzen. Einstellungen, Scannen, Viewer-Check zeigt, was dein Server sendet.',
       vw_slow: 'Lädt noch. Wenn nichts erscheint, öffne das Original in einem neuen Tab.', vw_open_big: 'Original in neuem Tab öffnen', vw_check_link: 'Viewer-Check ausführen',
       vc_title: 'Viewer-Check', vc_text: 'Testet, ob dieser Browser ein PDF in Paperflow anzeigen kann und welche Header dein Server oder Proxy sendet. Praktisch für einen Fehlerbericht.', vc_run: 'Check ausführen', vc_running: 'Prüfe…',
@@ -136,7 +136,7 @@
       vc_hint_ok: 'Die Header erlauben das Einbetten.', vc_hint_empty: 'Manche mobilen Browser zeigen PDFs nicht innerhalb einer Seite. Nutze „Original öffnen“.', vc_copy: 'Bericht für GitHub kopieren', vc_copied: 'Bericht kopiert', vc_report: 'Paperflow Viewer-Check'
     },
     it: {
-      vw_loading: 'Caricamento dell’originale…', vw_blocked: 'Il tuo browser o proxy blocca i PDF incorporati – apri l’originale in una nuova scheda',
+      vw_soft: 'Se l’anteprima resta vuota, il browser o un proxy potrebbe bloccare i PDF incorporati.', vw_loading: 'Caricamento dell’originale…', vw_blocked: 'Il tuo browser o proxy blocca i PDF incorporati – apri l’originale in una nuova scheda',
       vw_blocked_help: 'Per gli amministratori: controlla gli header di risposta del file del documento. X-Frame-Options deve essere SAMEORIGIN (o assente) e Content-Security-Policy non deve impostare frame-ancestors su none. Impostazioni, Scansione, Verifica visualizzatore mostra cosa invia il tuo server.',
       vw_slow: 'Caricamento in corso. Se non appare nulla, apri l’originale in una nuova scheda.', vw_open_big: 'Apri l’originale in una nuova scheda', vw_check_link: 'Esegui la verifica del visualizzatore',
       vc_title: 'Verifica del visualizzatore', vc_text: 'Controlla se questo browser può mostrare un PDF dentro Paperflow e quali header invia il tuo server o proxy. Utile per una segnalazione di errore.', vc_run: 'Esegui la verifica', vc_running: 'Verifica in corso…',

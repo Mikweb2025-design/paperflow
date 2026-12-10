@@ -201,7 +201,6 @@
 .pf-rcard-left .pf-viewer-actions { margin: 2px 0 0; }
 .pf-rcard.viewer-open { grid-template-columns: minmax(300px, 46%) 1fr; }
 .pf-rcard.viewer-open .pf-viewer-frame { height: min(70vh, 640px); }
-.pf-viewer.is-blocked .pf-viewer-frame { display: none; }
 .pf-viewer-note { margin-top: 6px; }
 .pf-viewer-warn { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: start; margin: 0; }
 .pf-viewer-warn > span { display: grid; gap: 6px; }

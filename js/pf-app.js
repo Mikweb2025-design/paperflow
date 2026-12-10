@@ -606,8 +606,8 @@
 
   /* the original file in the browser's own viewer: works without any preview tool on the server.
    * opts.auto: open at once (used when there is no real thumbnail, so the original is never hidden behind a button).
-   * A frame that a proxy or server header blocks, or a browser without PDF viewer, is detected (load event + a short wait) and explained,
-   * with a prominent link to the original. */
+   * The frame is ALWAYS shown. If a proxy/header seems to block it, or the browser has no PDF viewer, a quiet hint with a link to the original appears under it
+   * (never hide the frame: the detection can be wrong, e.g. in privacy-hardened browsers: issue #3). */
   var VIEWER_WAIT = 5000;
   function viewer(doc, opts) {
     opts = opts || {};
@@ -618,16 +618,15 @@
     var btn = h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-view-btn', 'aria-expanded': 'false' }, PF.icon('search', 15), h('span', { text: t('view_doc') }));
     var open = h('a', { class: 'pf-btn pf-btn-s pf-view-open', href: url, target: '_blank', rel: 'noopener' }, PF.icon('link', 15), t('open_orig'));
     var note = h('div', { class: 'pf-viewer-note', role: 'status' });
-    function say(kind, withHelp) {
+    function say(kind) {
       note.innerHTML = '';
       note.className = 'pf-viewer-note ' + kind;
       if (kind === 'ok') { note.appendChild(h('p', { class: 'pf-muted pf-viewer-hint', text: t('viewer_hint') })); return; }
       if (kind === 'loading') { note.appendChild(h('p', { class: 'pf-muted pf-viewer-hint', text: t('vw_loading') })); return; }
-      var slow = kind === 'slow';
-      note.appendChild(h('div', { class: 'pf-note warn pf-viewer-warn' }, PF.icon('alert', 17), h('span', null, h('b', { text: slow ? t('vw_slow') : t('vw_blocked') }),
-        withHelp && !slow ? h('small', { class: 'pf-viewer-help', text: t('vw_blocked_help') }) : null),
-        h('a', { class: 'pf-btn pf-btn-primary pf-view-open-big', href: url, target: '_blank', rel: 'noopener' }, PF.icon('link', 15), t('vw_open_big'))));
-      if (withHelp && !slow) { note.appendChild(h('a', { class: 'pf-link pf-viewer-check', href: '#settings/scanning', text: t('vw_check_link') })); }
+      /* blocked / empty / slow: the frame STAYS visible (the check can be wrong in privacy-hardened browsers, and a working preview must never be hidden); only a quiet hint */
+      note.appendChild(h('p', { class: 'pf-muted pf-viewer-hint' }, t('vw_soft') + ' ',
+        h('a', { class: 'pf-link', href: url, target: '_blank', rel: 'noopener', text: t('open_orig') }), ' · ',
+        h('a', { class: 'pf-link pf-viewer-check', href: '#settings/scanning', text: t('vw_check_link') })));
     }
     function build() {
       built = true;
@@ -635,9 +634,8 @@
       var frame = h(isImg ? 'img' : 'iframe', { src: url + (isImg ? '' : '#toolbar=0&navpanes=0'), title: doc.original || doc.name || '', class: 'pf-viewer-frame' });
       var finish = function (v) {
         if (v === 'pending') { return; }
-        if (v === 'ok') { finished = true; clearTimeout(timer); say('ok'); box.classList.remove('is-blocked'); return; }
-        box.classList.toggle('is-blocked', v === 'blocked' || v === 'empty');
-        say(v === 'slow' ? 'slow' : 'blocked', true);
+        if (v === 'ok') { finished = true; clearTimeout(timer); say('ok'); return; }
+        say(v === 'slow' ? 'slow' : 'blocked');
         if (v === 'slow') { return; }
         finished = true; clearTimeout(timer);
       };
@@ -1262,6 +1260,6 @@
     });
   }
 
-  PF.app = { state: S, go: go, openDoc: openDoc, runMachine: runMachine, render: render, load: load };
+  PF.app = { state: S, go: go, openDoc: openDoc, runMachine: runMachine, render: render, load: load, viewer: viewer };
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })(window);

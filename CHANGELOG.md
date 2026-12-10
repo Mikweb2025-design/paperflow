@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 - 2026-12-11
+
+* **Fix: the embedded original in Review is back and can no longer disappear** (issue #3). 0.5.0 hid the PDF frame whenever its new "is it blocked?" check was unsure, which is wrongly the case in privacy-hardened browsers (for example Waterfox or Firefox with strict protection) even though they show PDFs fine. The frame is now always shown, as before 0.5.0. If a proxy or a missing PDF viewer really keeps it empty, a single quiet line under it links to the original and to the viewer check. Thanks to andreasloeffl for the clear reports.
+* The viewer check in Settings stays as a diagnostic, but its verdict no longer changes what Review shows.
+
 ## 0.5.0 - 2026-12-10
 
 * **Expense reports** (Insights, Expenses): turn receipts and invoices into an expense claim for your employer, a client or your own books. A calm five-step flow (Period, Receipts, Details, Review, Export): pick a month, quarter or custom period (optionally a tag or sender), tick the receipts Paperflow proposes, check category, VAT and payment per line, review the totals by category with an animated donut, export. VAT is read from the document when it is printed (also from e-invoices), otherwise taken from the rates of your country (DE, AT, CH, IT presets); VAT is calculated per receipt in whole cents, rounded correctly. Foreign currencies use a rate you type in (nothing is looked up online). Mileage (km x rate) and per diem lines need no receipt (rates are guidance: check the current rules). Drag or use the buttons to reorder, everything works with the keyboard, light and dark, down to 390 px.

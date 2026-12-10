@@ -77,6 +77,13 @@ PF.lang = 'en';
 const A = require(path.join(root, 'js/pf-admin.js'));
 for (const l of ['de', 'it']) { ok(Object.keys(A.en).every((k) => k in A[l]) && Object.keys(A[l]).every((k) => k in A.en), 'admin strings ' + l); }
 
+// issue #3: the embedded original must never be hidden by the block detection (it can be wrong in privacy-hardened browsers)
+{
+  const appSrc = fs.readFileSync(path.join(root, 'js/pf-app.js'), 'utf8'), cssSrc = fs.readFileSync(path.join(root, 'css/pf-expenses.css'), 'utf8');
+  ok(!/is-blocked/.test(appSrc) && !/is-blocked/.test(cssSrc), 'the viewer frame is never hidden by the block detection');
+  ok(!/\.pf-viewer[^{]*\.pf-viewer-frame\s*\{[^}]*display:\s*none/.test(cssSrc), 'no CSS hides the viewer frame');
+  ok(S.en.vw_soft && S.de.vw_soft && S.it.vw_soft, 'the quiet viewer hint exists in all languages');
+}
 if (fs.existsSync(path.join(__dirname, 'extra.js'))) { require('./extra.js')(ok, root, PF, S); }
 console.log((failed ? 'FAILED' : 'OK') + ': ' + checks + ' checks, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
