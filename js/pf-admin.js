@@ -3,8 +3,7 @@
   'use strict';
   var L = (typeof document !== 'undefined' && document.documentElement.lang || 'en').slice(0, 2);
   var T = {
-    en: { title: 'Paperflow', intro: 'Paperless document inbox. These values apply to all accounts; users can change their own patterns.', tools: 'Text recognition on this server', level_full: 'Full: digital PDFs, scans and photos',
-      level_text: 'Digital PDFs only (install OCR for scans)', level_basic: 'Basic: built-in reader for simple PDFs, scans are sorted by file name', found: 'found', missing: 'missing', langs: 'Tesseract languages', missing_langs: 'Missing languages',
+    en: { title: 'Paperflow', intro: 'Paperless document inbox. These values apply to all accounts; users can change their own patterns.', found: 'found', missing: 'missing', langs: 'Server languages', browser_langs: 'Browser languages', no_langs: 'No language models available', osd: 'Orientation and script detection (OSD)', limits_upload: 'Upload', limits_inbox: 'Server inbox', upload_pages: 'PDF pages for OCR', missing_langs: 'Missing languages',
       install: 'Install the tools (Debian/Ubuntu, Docker, Alpine)', ai: 'Nextcloud AI (optional)', ai_ocr: 'Use a Nextcloud AI provider for OCR when no local tool can read an image', ai_refine: 'Let the Nextcloud text model refine uncertain fields (only the extracted text is sent, to the provider configured in this Nextcloud)',
       ai_answer: 'Let the text model phrase the answers of “Ask your documents” (only aggregates are sent)', ai_status: 'Available task types', none: 'none',
       ai_provider: 'AI provider (OpenAI-compatible)', ai_classify: 'Classify every document automatically with this provider',
@@ -12,11 +11,11 @@
       ai_base: 'Base URL', ai_key: 'API key', ai_model: 'Text model', ai_ocr_model: 'Vision/OCR model (optional, reads photos)',
       ai_preset: 'Fill in IONOS AI Model Hub', ai_test: 'Test connection', ai_testing: 'Testing…', ai_test_ok: 'Works', ai_test_fail: 'No answer',
       ai_privacy: 'Only the extracted text (or the photo) is sent to this provider. The key is stored in the app configuration.',
-      ocr: 'Use the local OCR tools', searchable: 'Replace scanned PDFs with a searchable version (a file version keeps the original)', langs_set: 'OCR languages', max_mb: 'Largest file (MB)', max_pages: 'Pages to read at most',
+      server: 'On the server', ocr: 'Use server OCR for incoming files', server_on: 'Server OCR available', server_images: 'Server OCR available for images only', server_disabled: 'Server OCR is disabled', server_unavailable: 'Server OCR unavailable', level_text: 'PDF text only. Without recognised text, Paperflow uses the file name as a hint.', level_basic: 'Built-in PDF reader. Without recognised text, Paperflow uses the file name as a hint.', tool_settings: 'Tools and settings',
+      langs_set: 'Server OCR languages', limits: 'Document processing limits', max_mb: 'File size (MiB)', max_pages: 'PDF pages read on the server',
       defaults: 'Defaults for new users', d_inbox: 'Inbox folder', d_name: 'File name pattern', d_folder: 'Folder pattern', d_threshold: 'Confidence to file on its own (%)', access: 'Access', groups: 'Only these groups (comma separated, empty = everybody)',
       paths: 'Custom tool paths (optional)', save: 'Save', saved: 'Saved', invalid: 'Please check:' },
-    de: { title: 'Paperflow', intro: 'Papierloser Posteingang. Diese Werte gelten für alle Konten; Benutzer können ihre eigenen Muster ändern.', tools: 'Texterkennung auf diesem Server', level_full: 'Voll: digitale PDFs, Scans und Fotos',
-      level_text: 'Nur digitale PDFs (für Scans OCR installieren)', level_basic: 'Basis: eingebauter Leser für einfache PDFs, Scans werden nach Dateinamen sortiert', found: 'gefunden', missing: 'fehlt', langs: 'Tesseract-Sprachen', missing_langs: 'Fehlende Sprachen',
+    de: { title: 'Paperflow', intro: 'Papierloser Posteingang. Diese Werte gelten für alle Konten; Benutzer können ihre eigenen Muster ändern.', found: 'gefunden', missing: 'fehlt', langs: 'Sprachen auf dem Server', browser_langs: 'Sprachen im Browser', no_langs: 'Keine Sprachmodelle verfügbar', osd: 'Erkennung von Seitenausrichtung und Schrift (OSD)', limits_upload: 'Upload', limits_inbox: 'Posteingang auf dem Server', upload_pages: 'PDF-Seiten für OCR', missing_langs: 'Fehlende Sprachen',
       install: 'Werkzeuge installieren (Debian/Ubuntu, Docker, Alpine)', ai: 'Nextcloud-KI (optional)', ai_ocr: 'Einen Nextcloud-KI-Anbieter für OCR nutzen, wenn kein lokales Werkzeug ein Bild lesen kann', ai_refine: 'Unsichere Felder vom Nextcloud-Textmodell verbessern lassen (nur der erkannte Text geht an den in dieser Nextcloud eingerichteten Anbieter)',
       ai_answer: 'Antworten von „Frag deine Dokumente“ vom Textmodell formulieren lassen (nur Summen werden gesendet)', ai_status: 'Verfügbare Aufgabentypen', none: 'keine',
       ai_provider: 'KI-Anbieter (OpenAI-kompatibel)', ai_classify: 'Jedes Dokument automatisch mit diesem Anbieter einordnen',
@@ -24,11 +23,11 @@
       ai_base: 'Basis-URL', ai_key: 'API-Schlüssel', ai_model: 'Textmodell', ai_ocr_model: 'Vision-/OCR-Modell (optional, liest Fotos)',
       ai_preset: 'IONOS AI Model Hub einsetzen', ai_test: 'Verbindung testen', ai_testing: 'Wird getestet…', ai_test_ok: 'Funktioniert', ai_test_fail: 'Keine Antwort',
       ai_privacy: 'Nur der erkannte Text (oder das Foto) geht an diesen Anbieter. Der Schlüssel liegt in der App-Konfiguration.',
-      ocr: 'Lokale OCR-Werkzeuge verwenden', searchable: 'Gescannte PDFs durch eine durchsuchbare Fassung ersetzen (eine Dateiversion behält das Original)', langs_set: 'OCR-Sprachen', max_mb: 'Größte Datei (MB)', max_pages: 'Höchstens so viele Seiten lesen',
+      server: 'Auf dem Server', ocr: 'Server-OCR erlauben', server_on: 'Server-OCR verfügbar', server_images: 'Server-OCR nur für Bilder verfügbar', server_disabled: 'Server-OCR ausgeschaltet', server_unavailable: 'Server-OCR nicht verfügbar', level_text: 'PDF-Text ist lesbar. Ohne erkannten Text dient der Dateiname als Hinweis.', level_basic: 'Eingebauter Textleser für PDFs. Ohne erkannten Text dient der Dateiname als Hinweis.', tool_settings: 'Werkzeuge und Einstellungen',
+      langs_set: 'Sprachen für Server-OCR', limits: 'Grenzen der Dokumentverarbeitung', max_mb: 'Dateigröße (MiB)', max_pages: 'PDF-Seiten beim Auslesen auf dem Server',
       defaults: 'Vorgaben für neue Benutzer', d_inbox: 'Eingangsordner', d_name: 'Dateinamen-Muster', d_folder: 'Ordner-Muster', d_threshold: 'Sicherheit für selbstständiges Ablegen (%)', access: 'Zugriff', groups: 'Nur diese Gruppen (mit Komma getrennt, leer = alle)',
       paths: 'Eigene Pfade der Werkzeuge (optional)', save: 'Speichern', saved: 'Gespeichert', invalid: 'Bitte prüfen:' },
-    it: { title: 'Paperflow', intro: 'Posta in arrivo senza carta. Questi valori valgono per tutti gli account; gli utenti possono cambiare i propri schemi.', tools: 'Riconoscimento del testo su questo server', level_full: 'Completo: PDF digitali, scansioni e foto',
-      level_text: 'Solo PDF digitali (installa l’OCR per le scansioni)', level_basic: 'Base: lettore integrato per PDF semplici, le scansioni sono ordinate per nome file', found: 'trovato', missing: 'manca', langs: 'Lingue di Tesseract', missing_langs: 'Lingue mancanti',
+    it: { title: 'Paperflow', intro: 'Posta in arrivo senza carta. Questi valori valgono per tutti gli account; gli utenti possono cambiare i propri schemi.', found: 'trovato', missing: 'manca', langs: 'Lingue sul server', browser_langs: 'Lingue nel browser', no_langs: 'Nessun modello linguistico disponibile', osd: 'Rilevamento di orientamento e scrittura (OSD)', limits_upload: 'Caricamento', limits_inbox: 'Posta sul server', upload_pages: 'Pagine PDF per OCR', missing_langs: 'Lingue mancanti',
       install: 'Installare gli strumenti (Debian/Ubuntu, Docker, Alpine)', ai: 'IA di Nextcloud (facoltativa)', ai_ocr: 'Usa un fornitore IA di Nextcloud per l’OCR quando nessuno strumento locale può leggere un’immagine', ai_refine: 'Fai migliorare i campi incerti dal modello di testo di Nextcloud (viene inviato solo il testo estratto, al fornitore configurato in questo Nextcloud)',
       ai_answer: 'Fai formulare le risposte di «Chiedi ai documenti» dal modello di testo (vengono inviati solo i totali)', ai_status: 'Tipi di attività disponibili', none: 'nessuno',
       ai_provider: 'Fornitore IA (compatibile OpenAI)', ai_classify: 'Classifica automaticamente ogni documento con questo fornitore',
@@ -36,13 +35,13 @@
       ai_base: 'URL di base', ai_key: 'Chiave API', ai_model: 'Modello di testo', ai_ocr_model: 'Modello visione/OCR (facoltativo, legge le foto)',
       ai_preset: 'Compila IONOS AI Model Hub', ai_test: 'Prova connessione', ai_testing: 'Provo…', ai_test_ok: 'Funziona', ai_test_fail: 'Nessuna risposta',
       ai_privacy: 'Al fornitore viene inviato solo il testo estratto (o la foto). La chiave è salvata nella configurazione dell’app.',
-      ocr: 'Usa gli strumenti OCR locali', searchable: 'Sostituisci i PDF scansionati con una versione ricercabile (una versione del file conserva l’originale)', langs_set: 'Lingue OCR', max_mb: 'File più grande (MB)', max_pages: 'Leggi al massimo pagine',
+      server: 'Sul server', ocr: 'Consenti OCR sul server', server_on: 'OCR sul server disponibile', server_images: 'OCR sul server disponibile solo per le immagini', server_disabled: 'OCR sul server disattivato', server_unavailable: 'OCR sul server non disponibile', level_text: 'Il testo dei PDF è leggibile. In assenza di testo riconosciuto, Paperflow usa il nome del file come indizio.', level_basic: 'Lettore PDF integrato. In assenza di testo riconosciuto, Paperflow usa il nome del file come indizio.', tool_settings: 'Strumenti e impostazioni',
+      langs_set: 'Lingue OCR sul server', limits: 'Limiti di elaborazione dei documenti', max_mb: 'Dimensione del file (MiB)', max_pages: 'Pagine PDF lette sul server',
       defaults: 'Valori predefiniti per i nuovi utenti', d_inbox: 'Cartella posta', d_name: 'Schema nome file', d_folder: 'Schema cartelle', d_threshold: 'Sicurezza per archiviare da solo (%)', access: 'Accesso', groups: 'Solo questi gruppi (separati da virgola, vuoto = tutti)',
       paths: 'Percorsi personalizzati degli strumenti (facoltativo)', save: 'Salva', saved: 'Salvato', invalid: 'Controlla:' }
   };
-  var t = function (k) { return (T[L] || T.en)[k] || T.en[k] || k; };
+  var t = function (k) { return (T[L] || T.en)[k] || T.en[k] || (root.PFStrings && ((root.PFStrings[L] || root.PFStrings.en)[k])) || k; };
   if (typeof module !== 'undefined' && module.exports) { module.exports = T; return; }
-  var PF = root.PF || {};
   function el(tag, attrs) {
     var e = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') { e.textContent = attrs[k]; } else if (k === 'class') { e.className = attrs[k]; } else if (attrs[k] != null) { e.setAttribute(k, attrs[k]); } });
@@ -70,6 +69,47 @@
         eye.addEventListener('click', function () { i.type = i.type === 'password' ? 'text' : 'password'; });
         return el('label', { class: 'pf-set', for: 'pf-a-' + k }, el('b', { text: label }), el('span', { class: 'pf-key-row' }, i, eye));
       };
+      var ocrMode = el('select', { class: 'pf-input', id: 'pf-a-ocr_import_mode' });
+      ['none', 'browser', 'server'].forEach(function (mode) {
+        ocrMode.appendChild(el('option', { value: mode, text: t('ocr_choice_' + mode) }));
+      });
+      ocrMode.value = cfg.ocr_import_mode || 'browser';
+      if (!ocrMode.value || (ocrMode.value === 'browser' && cfg.module_browser_ocr === '0')) { ocrMode.value = 'none'; }
+      inputs.ocr_import_mode = ocrMode;
+      var serverOption = ocrMode.options[2];
+      var ocrChoices = el('div', { class: 'pf-set' }, el('h4', null, el('label', { for: ocrMode.id, text: t('ocr_choice_title') })), ocrMode);
+      var languageNames = new Intl.DisplayNames([L], { type: 'language' });
+      function languageName(code) {
+        try { return languageNames.of(code.replace(/_/g, '-')); } catch (e) { return code; }
+      }
+      function languageList(codes) { return codes.map(languageName).join(', ') || t('no_langs'); }
+      var serverLanguages = tools.langs.filter(function (code) { return code !== 'osd' && code !== 'equ'; });
+      var serverLanguageNote = el('p', { class: 'pf-muted pf-admin-server-languages' }, el('b', { text: t('langs') }), ' · ', languageList(serverLanguages));
+      var browserLanguageNote = el('p', { class: 'pf-muted pf-admin-browser-languages' }, el('b', { text: t('browser_langs') }), ' · ', languageList(tools.browserOcrLanguages));
+      var browserLanguage = el('select', { class: 'pf-input', id: 'pf-a-ocr_browser_language' },
+        el('option', { value: 'deu+eng', text: languageName('deu') + ' + ' + languageName('eng') }),
+        el('option', { value: 'deu', text: languageName('deu') }), el('option', { value: 'eng', text: languageName('eng') }));
+      browserLanguage.value = ['deu', 'eng'].includes(cfg.ocr_browser_language) ? cfg.ocr_browser_language : 'deu+eng';
+      inputs.ocr_browser_language = browserLanguage;
+      var browserLanguageRow = el('label', { class: 'pf-set', for: browserLanguage.id },
+        el('b', { text: t('ocr_browser_language') }), browserLanguage);
+      var server = tools.serverOcr;
+      var serverToggle = server.imageReady ? box('ocr', t('ocr')) : null;
+      var serverState = el('div', { role: 'status' });
+      var fallback = el('p', { class: 'pf-muted', text: t(tools.tools.pdftotext?.path ? 'level_text' : 'level_basic') });
+      function updateOcr() {
+        var available = !!inputs.ocr?.checked;
+        serverOption.disabled = !available;
+        if (serverOption.disabled && ocrMode.value === 'server') { ocrMode.value = 'none'; }
+        browserLanguageRow.hidden = ocrMode.value !== 'browser';
+        var label = available ? (server.pdfReady ? 'server_on' : 'server_images') : (server.imageReady ? 'server_disabled' : 'server_unavailable');
+        serverState.className = 'pf-sc-status ' + (available ? 'on' : 'off');
+        serverState.replaceChildren(el('i', { 'aria-hidden': 'true' }), el('b', { text: t(label) }));
+        fallback.hidden = available && server.pdfReady;
+      }
+      ocrMode.addEventListener('change', updateOcr);
+      if (serverToggle) { inputs.ocr.addEventListener('change', updateOcr); }
+      updateOcr();
       var toolRows = el('div');
       Object.keys(tools.tools).forEach(function (n) {
         var x = tools.tools[n];
@@ -80,6 +120,7 @@
       var collect = function () {
         var body = {};
         Object.keys(inputs).forEach(function (k) { body[k] = inputs[k].type === 'checkbox' ? (inputs[k].checked ? '1' : '0') : inputs[k].value; });
+        if (ocrMode.value === 'browser') { body.module_browser_ocr = '1'; }
         return body;
       };
       var saveAll = function () { return req('POST', '/admin/config', collect()); };
@@ -120,12 +161,10 @@
         });
       });
       var aiState = el('span', { class: 'pf-pill ' + (ext.enabled && ext.configured ? 'ok' : 'warn'), text: ext.enabled && ext.configured ? (ext.model || 'AI') : t('none') });
-      var toolsState = el('span', { class: 'pf-pill ' + (tools.level === 'full' ? 'ok' : tools.level === 'text' ? 'warn' : 'bad'), text: t('level_' + tools.level) });
       host.innerHTML = '';
       host.appendChild(el('header', { class: 'pf-hero' },
         el('div', { class: 'pf-hero-main' }, el('h2', null, el('span', { class: 'pf-logo', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')), t('title')), el('p', { class: 'pf-muted', text: t('intro') })),
         el('div', { class: 'pf-hero-pills' },
-          el('div', { class: 'pf-hero-stat' }, el('span', { class: 'pf-pill-label', text: t('tools') }), toolsState),
           el('div', { class: 'pf-hero-stat' }, el('span', { class: 'pf-pill-label', text: t('ai_provider') }), aiState))));
       host.appendChild(el('div', { class: 'pf-adm-grid' },
         el('section', { class: 'pf-card pf-span' },
@@ -135,15 +174,25 @@
           el('div', { class: 'pf-adm-fields' }, txt('ai_base', t('ai_base'), 'text', 'pf-wide'), pw('ai_key', t('ai_key')), txt('ai_model', t('ai_model')), txt('ai_ocr_model', t('ai_ocr_model'))),
           el('div', { class: 'pf-row-actions' }, preset, test, testOut),
           el('p', { class: 'pf-muted pf-small', text: t('ai_privacy') })),
-        el('section', { class: 'pf-card' }, el('h3', { text: t('tools') }), el('p', null, el('span', { class: 'pf-level ' + tools.level, text: t('level_' + tools.level) })), toolRows,
-          el('p', null, el('b', { text: t('langs') + ': ' }), tools.langs.length ? tools.langs.join(', ') : '–'),
-          tools.missingLangs.length ? el('p', { class: 'pf-muted', text: t('missing_langs') + ': ' + tools.missingLangs.join(', ') }) : null,
-          el('details', null, el('summary', { text: t('install') }), hints)),
-        el('section', { class: 'pf-card' }, el('h3', { text: 'OCR' }), box('ocr', t('ocr')), box('searchable_pdf', t('searchable')), txt('langs', t('langs_set')), txt('max_mb', t('max_mb'), 'number'), txt('max_pages', t('max_pages'), 'number')),
+        el('section', { class: 'pf-card pf-span pf-admin-ocr' }, el('h3', { text: t('ocr_settings_title') }),
+          el('div', { class: 'pf-admin-ocr-columns' },
+            el('div', null, el('h4', { text: t('server') }), serverState, fallback, serverToggle, serverLanguageNote,
+              el('details', null, el('summary', { text: t('tool_settings') }),
+                txt('langs', t('langs_set')),
+                tools.langs.includes('osd') ? el('p', { class: 'pf-muted pf-admin-ocr-osd', text: t('osd') }) : null,
+                tools.missingLangs.length ? el('p', { class: 'pf-muted', text: t('missing_langs') + ': ' + languageList(tools.missingLangs) }) : null,
+                toolRows,
+                el('details', null, el('summary', { text: t('install') }), hints),
+                el('h4', { text: t('paths') }), txt('path_pdftotext', 'pdftotext'), txt('path_pdftoppm', 'pdftoppm'), txt('path_ocrmypdf', 'ocrmypdf'), txt('path_tesseract', 'tesseract'))),
+            el('div', null, ocrChoices, browserLanguageRow, browserLanguageNote)),
+          el('details', { class: 'pf-admin-ocr-limits' }, el('summary', { text: t('limits') }),
+            el('div', { class: 'pf-admin-ocr-columns pf-admin-ocr-limit-fields' },
+              el('fieldset', null, el('legend', { text: t('limits_upload') }), txt('upload_max_mb', t('max_mb'), 'number'), txt('upload_max_pages', t('upload_pages'), 'number')),
+              el('fieldset', null, el('legend', { text: t('limits_inbox') }), txt('max_mb', t('max_mb'), 'number'), txt('max_pages', t('max_pages'), 'number'))))),
         el('section', { class: 'pf-card' }, el('h3', { text: t('ai') }), box('tp_ocr', t('ai_ocr')), box('ai_refine', t('ai_refine')), cfg.ai_answer !== undefined ? box('ai_answer', t('ai_answer')) : null,
           el('p', { class: 'pf-muted', text: t('ai_status') + ': ' + ([ai.ocr, ai.text ? 'core:text2text' : null].filter(Boolean).join(', ') || t('none')) })),
         el('section', { class: 'pf-card' }, el('h3', { text: t('defaults') }), txt('default_inbox', t('d_inbox')), txt('default_name', t('d_name')), txt('default_folder', t('d_folder')), txt('default_threshold', t('d_threshold'), 'number')),
-        el('section', { class: 'pf-card' }, el('h3', { text: t('access') }), txt('groups', t('groups')), el('h3', { text: t('paths') }), txt('path_pdftotext', 'pdftotext'), txt('path_pdftoppm', 'pdftoppm'), txt('path_ocrmypdf', 'ocrmypdf'), txt('path_tesseract', 'tesseract'))));
+        el('section', { class: 'pf-card' }, el('h3', { text: t('access') }), txt('groups', t('groups')))));
       host.appendChild(el('p', { class: 'pf-actions' }, save, status));
     }).catch(function (e) { host.textContent = 'Paperflow: ' + e.message; });
   }

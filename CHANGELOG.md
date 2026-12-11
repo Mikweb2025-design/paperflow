@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 (release candidate)
+
+- Read existing Unicode and CID PDF text layers in PHP when Poppler is unavailable.
+- Use the administrator's OCR method immediately after file selection. Preserve the original and send uncertain results to Review.
+- Run bundled German and English Browser OCR with automatic scan orientation on the user's device. Rebuild scanned and mixed pages as searchable PDFs.
+- Configure upload and server inbox limits independently. Both default to 40 MiB and 20 PDF pages.
+- Show server tool availability, language models and a Browser OCR device check. Add a validated HTTPS phone scanner QR and searchable scan review.
+- Exercise extraction, rotation, failure handling and local Nextcloud integration with synthetic fixtures. Build the runtime package with verified local OCR assets and dependency notices.
+
 ## 0.5.1 - 2026-12-11
 
 * **Fix: the embedded original in Review is back and can no longer disappear** (issue #3). 0.5.0 hid the PDF frame whenever its new "is it blocked?" check was unsure, which is wrongly the case in privacy-hardened browsers (for example Waterfox or Firefox with strict protection) even though they show PDFs fine. The frame is now always shown, as before 0.5.0. If a proxy or a missing PDF viewer really keeps it empty, a single quiet line under it links to the original and to the viewer check. Thanks to andreasloeffl for the clear reports.

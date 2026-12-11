@@ -1,0 +1,20 @@
+Synthetic PDF fixtures, expected text and generator: CC0-1.0.
+All document text, names and page artwork are fictional and created for this test.
+These are not FairScan exports and contain no user documents.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+cid-ocr-layer.pdf embeds the unmodified DejaVu Sans font. Its Bitstream Vera
+copyright and redistribution terms are included in DEJAVU-LICENSE.txt.
+The visible raster page text is drawn using the same font.
+
+Rebuild with Python 3, reportlab, pypdf and Pillow:
+    python3 bin/pdf-text-fixtures.py
+
+The file cid-ocr-layer.pdf contains raster pages plus invisible Type0/CIDFontType2
+text (render mode 3), Identity-H, an embedded TrueType font, CIDToGIDMap and
+ToUnicode bfchar mappings. The two pages include German Unicode and a marker
+on page two. image-only.pdf uses the same raster pages with no text layer.
+simple.pdf uses a standard Helvetica font and uncompressed text operators.
+encrypted.pdf uses an arbitrary test password and simple.pdf as its source.
+decode-limit.pdf has one blank page and an oversized compressed content stream.
+invalid.pdf has no PDF header; malformed.pdf has a PDF header but no valid objects.

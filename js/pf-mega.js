@@ -59,13 +59,22 @@
     host.appendChild(c.section(t('sc_title'), t('sc_sub')));
     var wrap = h('div', { class: 'pf-settings pf-scanning' });
     host.appendChild(wrap);
+    var configuredScan = c.S.data.phoneScanUrl, scanUrl = configuredScan || new URL(PF.url('/scan'), root.location.href).href;
+    var scannerAddress = new URL(scanUrl), qr = h('div', { class: 'pf-scan-qr' });
+    var qrUsable = scannerAddress.protocol === 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(scannerAddress.hostname);
+    if (qrUsable) { PFQR.render(qr, PFQR.encode(scanUrl, 'M'), { animate: false, scale: 4, title: t('sc_qr_title') }); }
     var phone = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('phone', 18), ' ', t('sc_phone')), h('p', { class: 'pf-muted', text: t('sc_phone_text') }),
-      h('a', { class: 'pf-btn', href: PF.url('/scan') }, PF.icon('camera', 16), t('nv_add_scan')));
+      h('code', { class: 'pf-scan-address', text: scanUrl }), qrUsable ? qr : null,
+      h('p', { class: 'pf-muted', text: t(qrUsable ? (configuredScan ? 'sc_qr_configured' : 'sc_qr_hint') : 'sc_qr_unavailable') }),
+      h('a', { class: 'pf-btn', href: scanUrl, target: '_blank', rel: 'noopener' }, PF.icon('camera', 16), t('sc_open_scanner')),
+      h('ol', { class: 'pf-sc-steps' }, [t('sc_phone_open'), t('sc_phone_install'), t('sc_phone_use')].map(function (x) { return h('li', { text: x }); })),
+      h('p', { class: 'pf-note', text: t('sc_phone_online') }));
+    if (!configuredScan && ['localhost', '127.0.0.1', '[::1]'].includes(root.location.hostname)) { phone.appendChild(h('p', { class: 'pf-note warn', text: t('sc_phone_local') })); }
     var share = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('send', 18), ' ', t('sc_share')), h('p', { class: 'pf-muted', text: t('sc_share_text') }),
       h('ol', { class: 'pf-sc-steps' }, [t('sc_share_1'), t('sc_share_2'), t('sc_share_3')].map(function (x) { return h('li', { text: x }); })),
-      h('p', { class: 'pf-note' }, PF.icon('alert', 16), h('span', { text: t('sc_share_ios') })));
+      h('p', { class: 'pf-note' }, PF.icon('alert', 16), h('span', { text: t('sc_share_ios') })), h('h4', { text: t('sc_ios_title') }), h('p', { class: 'pf-muted', text: t('sc_ios_flow') }), h('p', { class: 'pf-note', text: t('sc_ios_ocr') }));
     var stackBox = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('copy', 18), ' ', t('sc_stack')), h('p', { class: 'pf-muted', text: t('sc_stack_text') }), h('div', { class: 'pf-sc-stack' }, h('span', { class: 'pf-muted', text: '…' })));
-    wrap.appendChild(stackBox); wrap.appendChild(phone); wrap.appendChild(share); wrap.appendChild(viewerCheck());
+    PF.modules.scanning(wrap, c); wrap.appendChild(stackBox); wrap.appendChild(phone); wrap.appendChild(share); wrap.appendChild(viewerCheck());
     PF.api('GET', '/api/stacks').then(function (s) {
       var body = stackBox.querySelector('.pf-sc-stack');
       body.innerHTML = '';

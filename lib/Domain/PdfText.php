@@ -14,7 +14,7 @@ namespace OCA\Paperflow\Domain;
  * the caller treats as "needs OCR".
  */
 final class PdfText {
-	public const MAX_BYTES = 30 * 1024 * 1024;
+	public const MAX_BYTES = 50 * 1024 * 1024;
 
 	public static function isPdf(string $data): bool {
 		return str_starts_with(ltrim(substr($data, 0, 1024)), '%PDF');
