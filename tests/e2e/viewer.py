@@ -28,12 +28,25 @@ def login(pg):
     pg.goto(a.base + '/login'); pg.fill('#user', a.user); pg.fill('#password', a.password); pg.click('button[type=submit]'); pg.wait_for_url('**/apps/**')
 
 
-def strip_thumbs(route):
+def pdf_response(route, strip=False):
+    """Use a real PDF review item; the first item may otherwise be a photographed JPEG."""
     r = route.fetch(); j = r.json()
-    for k in ('review', 'recent', 'errors'):
-        for d in j.get(k, []):
-            d['thumbUrl'] = None
+    pdfs = [d for d in j.get('review', []) if str(d.get('name', '')).lower().endswith('.pdf')]
+    assert pdfs, 'seed at least one synthetic PDF awaiting review for the PDF viewer checks'
+    j['review'].sort(key=lambda d: not str(d.get('name', '')).lower().endswith('.pdf'))
+    if strip:
+        for k in ('review', 'recent', 'errors'):
+            for d in j.get(k, []):
+                d['thumbUrl'] = None
     route.fulfill(response=r, json=j)
+
+
+def pdf_first(route):
+    pdf_response(route)
+
+
+def strip_thumbs(route):
+    pdf_response(route, strip=True)
 
 
 def deny(route):
@@ -48,6 +61,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and not any(x in m.text for x in ('unload', 'Failed to load resource', 'user status', 'frame', 'X-Frame', 'Refused')) else None)
     pg.on('pageerror', lambda e: errors.append(str(e)))
     login(pg)
+    pg.route('**/apps/paperflow/api/inbox', pdf_first)
 
     # 1. with a thumbnail: closed by default, but the controls are in the first screen and above the fields
     pg.goto(a.base + '/apps/paperflow/#review'); pg.wait_for_selector('.pf-rcard', timeout=25000); pg.wait_for_timeout(800)
@@ -82,16 +96,16 @@ with sync_playwright() as p:
     pg.locator('.pf-rcard-left .pf-view-btn').click(); check(pg.locator('.pf-viewer').is_hidden(), 'the automatic viewer collapses')
     c.close()
 
-    # 3. blocked by a proxy header: detected, explained, prominent link
+    # 3. Issue #3: an uncertain/blocked verdict must NEVER hide a working frame.
     c = b.new_context(viewport={'width': 1280, 'height': 800}, locale='en-GB'); pg = c.new_page()
     login(pg); pg.route('**/apps/paperflow/api/inbox', strip_thumbs); pg.route('**/apps/paperflow/api/doc/*/file', deny)
-    pg.goto(a.base + '/apps/paperflow/#review'); pg.wait_for_selector('.pf-rcard', timeout=25000); pg.wait_for_selector('.pf-viewer-warn', timeout=12000); pg.wait_for_timeout(400)
-    warn = pg.locator('.pf-viewer-warn')
-    check('blocks embedded PDFs' in warn.inner_text() or 'blockiert' in warn.inner_text(), 'blocked frame explained: ' + warn.inner_text().replace('\n', ' ')[:120])
-    big = pg.locator('.pf-view-open-big')
-    check(big.count() == 1 and big.get_attribute('target') == '_blank' and '/file' in (big.get_attribute('href') or ''), 'a prominent "Open the original" link to the file')
-    check('X-Frame-Options' in pg.locator('.pf-viewer-help').inner_text(), 'the help names the headers to check')
-    check(pg.locator('.pf-viewer-check').count() == 1, 'and points to the viewer check')
+    pg.goto(a.base + '/apps/paperflow/#review'); pg.wait_for_selector('.pf-rcard', timeout=25000)
+    pg.wait_for_selector('.pf-viewer-note .pf-viewer-check', timeout=12000)
+    check(pg.locator('.pf-viewer iframe').is_visible(), 'blocked/uncertain detection keeps the frame visible')
+    check(pg.locator('.pf-viewer-note .pf-view-open-big, .pf-viewer-warn').count() == 0, 'no alarming duplicate warning panel')
+    link = pg.locator('.pf-viewer-note a[target="_blank"]')
+    check(link.count() == 1 and '/file' in link.get_attribute('href'), 'quiet fallback links to the original')
+    check(pg.locator('.pf-viewer-note .pf-viewer-check').count() == 1, 'quiet hint links to viewer diagnostics')
     pg.screenshot(path=a.out + '/03-blocked.png')
     # 4. the viewer check, normal and with a blocking proxy
     pg.unroute('**/apps/paperflow/api/doc/*/file')

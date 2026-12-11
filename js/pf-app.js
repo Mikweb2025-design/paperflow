@@ -193,6 +193,13 @@
     closeSheet(true);
     if (r.page === 'sender') { renderCorrespondent(r.arg); return; }
     if (r.page === 'view') { var sv = PF.ws.viewById(r.arg); S.viewId = sv ? sv.id : null; S.filters = sv ? PF.ws.toState(sv.filters) : {}; history.replaceState(null, '', '#archive'); render('archive'); return; }
+    if (r.page === 'module') {
+      S.view = 'module'; if (navApi) { navApi.setActive('settings'); }
+      main.replaceChildren(); main.className = 'pf-main view-module';
+      var descriptor = PF.modules.get(r.arg);
+      if (!descriptor || !PF.modules.enabled(r.arg)) { go('settings/extensions'); return; }
+      main.appendChild(section(t(descriptor.labelKey), null)); PF.modules.mount(r.arg, main, ctx()); return;
+    }
     render(r.page, r.sub);
   }
 
@@ -220,10 +227,11 @@
   }
 
   /* what the extra views (pf-insights.js, pf-money.js, pf-mega views) may use */
-  function ctx() { return { S: S, go: go, today: today, section: section, emptyArt: emptyArt, docCard: docCard, fail: fail, openDoc: function (id) { location.hash = '#doc/' + id; }, load: load, badges: badges, reloadAll: function () { S.docs = null; S.index = null; return load().then(function () { loadIndex(true).catch(function () {}); render(S.view, S.sub); }); } }; }
+  function ctx() { return { S: S, go: go, pickFiles: pickFiles, importFiles: uploadFiles, today: today, section: section, emptyArt: emptyArt, docCard: docCard, fail: fail, openDoc: function (id) { location.hash = '#doc/' + id; }, load: load, badges: badges, reloadAll: function () { S.docs = null; S.index = null; return load().then(function () { loadIndex(true).catch(function () {}); render(S.view, S.sub); }); } }; }
 
   function load() {
-    return PF.api('GET', '/api/inbox').then(function (d) {
+    return Promise.all([PF.api('GET', '/api/inbox'), PF.modules.refresh()]).then(function (results) {
+      var d = results[0];
       S.data = d;
       PF.lang = (d.settings && d.settings.lang) || PF.lang;
       badges();
@@ -273,27 +281,39 @@
   }
 
   /* ------------------------------------------------------------------ upload / drop */
-  function uploadFiles(files) {
+  var uploadStatus = '';
+  function showUploadStatus(message) {
+    uploadStatus = message;
+    var status = main.querySelector('.pf-upload-status');
+    if (status) { status.textContent = message; }
+  }
+  function uploadFiles(files, options) {
     var d = S.data;
     if (!d || !files || !files.length) { return; }
     var list = Array.prototype.slice.call(files).filter(function (f) { return /\.(pdf|jpe?g|png|tiff?|webp|heic|heif|xml)$/i.test(f.name); });
     if (!list.length) { PF.toast(t('upload_unsupported'), null, null, 'err'); return; }
-    var bar = h('div', { class: 'pf-upbar' }, h('span', { style: { width: '0%' } }));
-    document.body.appendChild(bar);
-    var done = 0;
-    var next = function (i) {
-      if (i >= list.length) { return Promise.resolve(); }
-      return PF.upload(d.davRoot, d.settings.inbox, list[i], function (p) { bar.firstChild.style.width = Math.round(((done + p) / list.length) * 100) + '%'; })
-        .then(function () { done++; return next(i + 1); });
-    };
-    next(0).then(function () {
-      bar.remove();
-      PF.toast(t('uploaded', { n: list.length }));
-      return load();
-    }).then(function () {
-      if (S.view !== 'inbox') { go('inbox'); }
-      setTimeout(function () { render('inbox'); setTimeout(runMachine, 500); }, 50);
-    }).catch(function (e) { bar.remove(); fail(e); });
+    options = options || {};
+    if (options.interactive !== false && S.view !== 'inbox') { go('inbox'); }
+    var task = options.interactive === false
+      ? PF.imports.run(list, { signal: new AbortController().signal, ocr: false, status: function () {}, upload: function (f) { return PF.upload(d.davRoot, d.settings.inbox, f); }, error: function (f, e) { fail(e); return Promise.resolve('skip'); } })
+      : PF.imports.direct(list, {
+        davRoot: d.davRoot, inbox: d.settings.inbox, ocrImportMode: d.settings.ocrImportMode, uploadLimits: d.settings.ocrUploadLimits,
+        status: showUploadStatus, error: function (file, error, limits) {
+          var text = limits && error.message === 'upload_size_limit'
+            ? t('upload_size_limit', { name: file.name, size: limits.maxBytes / (1024 * 1024) })
+            : t('import_file_failed', { name: file.name });
+          PF.toast(text, null, null, 'err');
+        },
+      });
+    return task.then(function (result) {
+      if (!result.uploaded.length) { return; }
+      PF.toast(t('uploaded', { n: result.uploaded.length }));
+      if (result.fallback && result.fallback.length) { PF.toast(t('import_original_saved', { n: result.fallback.length })); }
+      if (result.review && result.review.length) { PF.toast(t('import_ocr_review', { n: result.review.length }), t('open_review'), function () { go('review'); }); }
+      return load().then(function () {
+        go('inbox'); setTimeout(runMachine, 500);
+      });
+    }).catch(fail);
   }
 
   /* files shared from the phone's share sheet were parked in the cache by the service worker: upload them with the user's own session */
@@ -306,7 +326,7 @@
           return c.match(k).then(function (r) { return r ? r.blob().then(function (b) { var n = 'shared'; try { n = decodeURIComponent(r.headers.get('X-Name') || 'shared'); } catch (e) { n = 'shared'; } return new File([b], n, { type: b.type }); }) : null; });
         })).then(function (files) {
           files = files.filter(Boolean);
-          return Promise.all(keys.map(function (k) { return c.delete(k); })).then(function () { if (files.length) { PF.toast(t('share_received', { n: files.length })); uploadFiles(files); } });
+          return Promise.all(keys.map(function (k) { return c.delete(k); })).then(function () { if (files.length) { PF.toast(t('share_received', { n: files.length })); uploadFiles(files, { interactive: false }); } });
         });
       });
     }).catch(function () {});
@@ -322,9 +342,9 @@
     app.addEventListener('drop', function (e) { e.preventDefault(); depth = 0; over.classList.remove('on'); uploadFiles(e.dataTransfer.files); });
   }
 
-  function pickFiles() {
+  function pickFiles(options) {
     var inp = h('input', { type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic,.heif,.xml,application/pdf,image/*,application/xml,text/xml', style: { display: 'none' } });
-    inp.addEventListener('change', function () { uploadFiles(inp.files); inp.remove(); });
+    inp.addEventListener('change', function () { uploadFiles(inp.files, options); inp.remove(); });
     document.body.appendChild(inp);
     inp.click();
   }
@@ -366,11 +386,11 @@
 
   function viewInbox() {
     var d = S.data;
-    var lvl = d.level === 'full' ? null : h('div', { class: 'pf-note' }, PF.icon('sparkle', 16), h('span', { text: t(d.level === 'text' ? 'level_text' : 'level_basic') }));
     var sortBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-hero pf-sort-btn', onclick: runMachine }, PF.icon('bolt', 18), h('span'));
     main.appendChild(section(t('inbox_title'), t('inbox_sub', { path: '/' + d.settings.inbox }), [
-      h('button', { type: 'button', class: 'pf-btn', onclick: pickFiles }, PF.icon('upload', 17), h('span', { text: t('upload') })), sortBtn]));
-    if (lvl) { main.appendChild(lvl); }
+      h('button', { type: 'button', class: 'pf-btn', onclick: pickFiles }, PF.icon('upload', 17), h('span', { text: t('upload') })),
+      sortBtn]));
+    main.appendChild(h('div', { class: 'pf-muted pf-upload-status', role: 'status', text: uploadStatus }));
     var attn = h('div', { class: 'pf-attn-host' });
     main.appendChild(attn);
     if (S.alerts) { drawAttention(attn); }

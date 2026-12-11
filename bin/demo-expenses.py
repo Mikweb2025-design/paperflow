@@ -68,6 +68,11 @@ receipt('Scontrino_Ristorante_Da_Lucia_2026-11-22.pdf', ['Ristorante Da Lucia', 
 receipt('Gasthaus_zum_Loewen_Weinstube_2026-11-24.pdf', ['Gasthaus zum Löwen & Söhne - Weinstube Ünterberg Gesellschaft mit beschränkter Haftung', 'Dorfstraße 3 · 88161 Lindenberg'], [
     'Rechnungsnummer: GL-2026-0044', 'Rechnungsdatum: 24.11.2026', 'Speisen 7 %: 36,00', 'Getraenke 19 %: 60,00', 'Rechnungsbetrag 96,00 EUR', 'davon MwSt 7 % 2,36 und 19 % 9,58'], ['Wir bedanken uns fuer Ihren Besuch.'])
 
+# Negative control: appears in the receipt picker but is not preselected as a business expense.
+receipt('Stromrechnung_2026-11-10.pdf', ['Stadtwerke Nordhafen', 'Hafenstrasse 2 · 24103 Nordhafen'], [
+    'Rechnungsnummer: SW-2026-1101', 'Rechnungsdatum: 10.11.2026', 'Strom fuer die Privatwohnung',
+    'Rechnungsbetrag 106,00 EUR', 'MwSt 19 % 16,92 EUR'], ['Abrechnungszeitraum November 2026'])
+
 # a photographed taxi receipt (JPG): slightly rotated, noisy, like a phone picture
 W, H = 900, 1300
 img = Image.new('RGB', (W, H), (205, 198, 186))

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Controller;
 
 use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Service\ModuleRegistry;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -17,19 +18,21 @@ use OCP\IRequest;
 use OCP\Util;
 
 class PageController extends Controller {
-	public function __construct(IRequest $request) {
+	public function __construct(IRequest $request, private ModuleRegistry $modules) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		foreach (['pf-i18n', 'pf-i18n-050', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-expenses', 'pf-workspace', 'pf-app'] as $s) {
+		$scripts = ['pf-i18n', 'pf-i18n-050', 'pf-upload', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-expenses', 'pf-workspace', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import'];
+		foreach (array_merge($scripts, $this->modules->clientScripts(), ['pf-app']) as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
 		Util::addStyle(Application::APP_ID, 'paperflow');
 		Util::addStyle(Application::APP_ID, 'pf-nav');
 		Util::addStyle(Application::APP_ID, 'pf-mega');
+		Util::addStyle(Application::APP_ID, 'pf-import');
 		Util::addStyle(Application::APP_ID, 'pf-expenses');
 		$r = new TemplateResponse(Application::APP_ID, 'main');
 		// the document viewer embeds the original PDF/image of the app itself (no server side preview tools needed)

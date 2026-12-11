@@ -13,7 +13,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Text, word boxes (page 1) and a preview image from a local file.
- * PDF: pdftotext, else the built-in reader. Scanned PDF: ocrmypdf (also gives a searchable PDF), else pdftoppm + tesseract.
+ * PDF: pdftotext, else the packaged PHP text-layer reader. Scanned PDF: ocrmypdf (also gives a searchable PDF), else pdftoppm + tesseract.
  * Images: tesseract (HEIC converted with heif-convert first). Without any tool the result is empty text and the
  * caller sorts by file name only.
  */
@@ -46,12 +46,12 @@ class Extractor {
 	 * @return array{text:string,engine:string,pages:int,words:list<array>,thumb:?string,searchable:?string,ocr:bool}
 	 * thumb = JPEG bytes, searchable = path of an OCR'd PDF to store instead of the scan (caller deletes it)
 	 */
-	public function extract(string $path, string $mime, string $name): array {
+	public function extract(string $path, string $mime, string $name, bool $existingOnly = false): array {
 		$res = ['text' => '', 'engine' => 'none', 'pages' => 1, 'words' => [], 'thumb' => null, 'searchable' => null, 'ocr' => false];
 		$isPdf = $mime === 'application/pdf' || preg_match('/\.pdf$/i', $name) === 1;
 		try {
 			if ($isPdf) {
-				$this->pdf($path, $res);
+				$this->pdf($path, $res, $existingOnly);
 			} else {
 				$this->image($path, $mime, $name, $res);
 			}
@@ -62,69 +62,104 @@ class Extractor {
 		return $res;
 	}
 
-	private function pdf(string $path, array &$res): void {
-		$maxPages = (int)$this->settings->admin('max_pages');
+	private function pdf(string $path, array &$res, bool $existingOnly = false): void {
+		$maxPages = $existingOnly ? $this->settings->ocrLimits(true)['maxPages'] : (int)$this->settings->admin('max_pages');
 		$data = null;
 		if ($this->tools->has('pdftotext')) {
 			$r = $this->tools->run('pdftotext', ['-layout', '-enc', 'UTF-8', '-l', (string)$maxPages, $path, '-'], 90);
 			$res['text'] = $r['code'] === 0 ? $r['out'] : '';
 			$res['engine'] = 'pdftotext';
 		} else {
-			$data = (string)file_get_contents($path);
-			$res['text'] = PdfText::extract($data);
-			$res['engine'] = 'php';
+			$res['engine'] = 'php-pdfparser';
+			try {
+				$layer = PdfTextLayer::extractFile($path, $maxPages);
+				$res['text'] = $layer['text'];
+				$res['pages'] = $layer['pages'];
+			} catch (\Throwable $e) {
+				// An unreadable text layer must not prevent the existing optional OCR fallback.
+				$this->logger->warning('Paperflow PHP PDF reader failed: ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
 		}
-		$data ??= (string)@file_get_contents($path, false, null, 0, 20 * 1024 * 1024);
-		$res['pages'] = max(1, PdfText::pages($data));
+		if ($res['engine'] !== 'php-pdfparser' || $res['text'] === '') {
+			$data ??= (string)@file_get_contents($path, false, null, 0, 20 * 1024 * 1024);
+			$res['pages'] = max($res['pages'], 1, PdfText::pages($data));
+		}
 		$digital = mb_strlen(trim((string)preg_replace('/\s+/', ' ', $res['text']))) >= 40 * min($res['pages'], 3) / 3 + 20;
 		$source = $path;
-		if (!$digital && $this->settings->adminBool('ocr')) {
-			if ($this->tools->has('ocrmypdf')) {
-				$out = $this->tmp('.pdf');
-				$side = $this->tmp('.txt');
-				$r = $this->tools->run('ocrmypdf', ['-l', $this->tools->langArg(), '--skip-text', '--optimize', '0', '--jobs', '1', '--output-type', 'pdf', '--sidecar', $side, '--quiet', $path, $out], 600);
-				if ($r['code'] === 0 && is_file($out)) {
-					$res['text'] = (string)file_get_contents($side);
-					if ($this->tools->has('pdftotext')) {
-						// the layout mode keeps "Datum:  01.11.2026" on one line, the sidecar splits columns
-						$lay = $this->tools->run('pdftotext', ['-layout', '-enc', 'UTF-8', '-l', (string)$maxPages, $out, '-'], 90);
-						if ($lay['code'] === 0 && trim($lay['out']) !== '') {
-							$res['text'] = $lay['out'];
-						}
+		if (!$existingOnly) {
+			$handled = false;
+			try {
+				$inspection = PdfTextLayer::inspect($path, $maxPages);
+				$needs = array_filter($inspection['pageResults'], fn ($page) => $page['needsOcr']);
+				if ($needs !== []) {
+					$res['reviewRequired'] = true;
+					$res['ocrDetails'] = ['status' => 'needs_review', 'warnings' => ['ocr_needed'], 'pages' => $inspection['pageResults']];
+					$server = new ServerOcr($this->tools, $this->settings);
+					$lang = $this->tools->langArg();
+					if ($server->capabilities($lang)['pdf']) {
+						$dir = $this->tmp(); @unlink($dir); mkdir($dir, 0700);
+						try {
+							$candidate = $server->process($path, 'application/pdf', $lang, false, $dir);
+							$out = $this->tmp('.pdf'); if (!copy($candidate['output'], $out)) { throw new \RuntimeException('server_output'); }
+							$res['text'] = $candidate['text']; $res['pages'] = count($candidate['pages']); $res['engine'] = $candidate['engine'];
+							$res['searchable'] = $out; $res['ocr'] = true; $source = $out; $handled = true;
+							$res['reviewRequired'] = !$candidate['autoAccept'];
+							$res['ocrDetails'] = ['status' => $candidate['status'], 'warnings' => $candidate['warnings'], 'pages' => $candidate['pages']];
+						} finally { foreach (glob($dir . '/*') ?: [] as $tmp) { @unlink($tmp); } @rmdir($dir); }
 					}
-					$res['engine'] = 'ocrmypdf';
-					$res['ocr'] = true;
-					$res['searchable'] = $out;
-					$source = $out;
-				} else {
-					@unlink($out);
-					$this->logger->info('Paperflow: ocrmypdf failed: ' . $r['err'], ['app' => 'paperflow']);
 				}
-				@unlink($side);
+			} catch (\Throwable $e) {
+				$res['reviewRequired'] = true;
+				$this->logger->warning('Paperflow per-page OCR could not complete: ' . $e->getMessage(), ['app' => 'paperflow']);
 			}
-			if (!$res['ocr'] && $this->tools->has('tesseract') && $this->tools->has('pdftoppm')) {
-				$prefix = $this->tmp();
-				$this->tools->run('pdftoppm', ['-r', '200', '-gray', '-png', '-l', (string)min($maxPages, 10), $path, $prefix], 180);
-				$pages = glob($prefix . '-*.png') ?: [];
-				sort($pages);
-				$txt = [];
-				foreach ($pages as $i => $png) {
-					$base = $this->tmp();
-					$this->tools->run('tesseract', [$png, $base, '-l', $this->tools->langArg(), 'txt', 'tsv'], 180);
-					$txt[] = (string)@file_get_contents($base . '.txt');
-					if ($i === 0) {
-						$res['words'] = Highlights::parseTsv((string)@file_get_contents($base . '.tsv'));
+			if (!$handled && !$digital && $this->settings->adminBool('ocr')) {
+				if ($this->tools->has('ocrmypdf')) {
+					$out = $this->tmp('.pdf');
+					$side = $this->tmp('.txt');
+					$r = $this->tools->run('ocrmypdf', ['-l', $this->tools->langArg(), '--skip-text', '--pages', '1-' . min($maxPages, $res['pages']), '--optimize', '0', '--jobs', '1', '--output-type', 'pdf', '--sidecar', $side, '--quiet', $path, $out], 600);
+					if ($r['code'] === 0 && is_file($out)) {
+						$res['text'] = (string)file_get_contents($side);
+						if ($this->tools->has('pdftotext')) {
+							// the layout mode keeps "Datum:  01.11.2026" on one line, the sidecar splits columns
+							$lay = $this->tools->run('pdftotext', ['-layout', '-enc', 'UTF-8', '-l', (string)$maxPages, $out, '-'], 90);
+							if ($lay['code'] === 0 && trim($lay['out']) !== '') {
+								$res['text'] = $lay['out'];
+							}
+						}
+						$res['engine'] = 'ocrmypdf';
+						$res['ocr'] = true;
+						$res['searchable'] = $out;
+						$source = $out;
+					} else {
+						@unlink($out);
+						$this->logger->info('Paperflow: ocrmypdf failed: ' . $r['err'], ['app' => 'paperflow']);
 					}
-					@unlink($base . '.txt');
-					@unlink($base . '.tsv');
-					@unlink($base);
-					@unlink($png);
+					@unlink($side);
 				}
-				@unlink($prefix);
-				if ($txt !== []) {
-					$res['text'] = implode("\n\f", $txt);
-					$res['engine'] = 'tesseract';
-					$res['ocr'] = true;
+				if (!$res['ocr'] && $this->tools->has('tesseract') && $this->tools->has('pdftoppm')) {
+					$prefix = $this->tmp();
+					$this->tools->run('pdftoppm', ['-r', '200', '-gray', '-png', '-l', (string)min($maxPages, 10), $path, $prefix], 180);
+					$pages = glob($prefix . '-*.png') ?: [];
+					sort($pages);
+					$txt = [];
+					foreach ($pages as $i => $png) {
+						$base = $this->tmp();
+						$this->tools->run('tesseract', [$png, $base, '-l', $this->tools->langArg(), 'txt', 'tsv'], 180);
+						$txt[] = (string)@file_get_contents($base . '.txt');
+						if ($i === 0) {
+							$res['words'] = Highlights::parseTsv((string)@file_get_contents($base . '.tsv'));
+						}
+						@unlink($base . '.txt');
+						@unlink($base . '.tsv');
+						@unlink($base);
+						@unlink($png);
+					}
+					@unlink($prefix);
+					if ($txt !== []) {
+						$res['text'] = implode("\n\f", $txt);
+						$res['engine'] = 'tesseract';
+						$res['ocr'] = true;
+					}
 				}
 			}
 		}

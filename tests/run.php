@@ -5,7 +5,7 @@ declare(strict_types=1);
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Usage: php tests/run.php [filter]
- * Runs every tests/**\/*Test.php (methods starting with "test"). No dependencies.
+ * Runs every tests/**\/*Test.php (methods starting with "test"). Install locked Composer dependencies first.
  */
 
 require __DIR__ . '/bootstrap.php';

@@ -67,7 +67,7 @@ names = {d['type'] for d in filed}
 if not a.ocr:
     rev = [d for d in docs if d['status'] == 'review']
     check(len(rev) >= 5 and all(d['path'].startswith('/Paperflow/Inbox/') for d in rev), 'without OCR tools: %d unreadable documents wait in the review, nothing misfiled' % len(rev))
-    check(all(d['engine'] in ('php', 'none', 'e-invoice', 'xml') for d in docs), 'without OCR tools only the built-in reader was used')
+    check(all(d['engine'] in ('php', 'php-pdfparser', 'none', 'e-invoice', 'xml') for d in docs), 'without OCR tools only the PHP reader was used')
 check(not a.ocr or {'invoice', 'receipt', 'insurance', 'tax', 'contract', 'warranty'} <= names, 'all main types present: ' + ', '.join(sorted(names)))
 # insights
 subs = api('GET', '/subscriptions')

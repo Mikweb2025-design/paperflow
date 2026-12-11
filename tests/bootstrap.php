@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
- * Test bootstrap without Nextcloud: only lib/Domain (no OCP dependencies) is loaded.
+ * Test bootstrap without Nextcloud: domain and service helpers which do not require OCP.
  */
 
 spl_autoload_register(static function (string $class): void {

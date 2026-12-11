@@ -9,6 +9,7 @@ namespace OCA\Paperflow\Controller;
 
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Service\Settings;
+use OCA\Paperflow\Service\ModuleRegistry;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -29,7 +30,7 @@ use OCP\IUserSession;
 /**
  * Phone document camera (/apps/paperflow/scan): a standalone full-screen page (own <head>, no Nextcloud layout, so
  * iOS reads our manifest, icon and title for "Add to Home Screen") plus its PWA assets.
- * The page uploads the finished PDF itself via WebDAV into the user's Paperflow inbox.
+ * OCR results use private staging and explicit text review; image-only saves use WebDAV.
  */
 class ScanController extends Controller {
 	/** names served by asset(); the route requirement in appinfo/routes.php must list the same */
@@ -49,6 +50,7 @@ class ScanController extends Controller {
 		private IUserSession $session,
 		private IURLGenerator $urls,
 		private IAppManager $apps,
+		private ModuleRegistry $modules,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -80,7 +82,8 @@ class ScanController extends Controller {
 			'icon' => $asset('icon-192.png'),
 			'apple' => $asset('icon-180.png'),
 			'css' => [$file('css/pf-scan.css')],
-			'js' => [$file('js/pf-pdfbuild.js'), $file('js/pf-scan.js')],
+			'browserOcr' => $this->modules->enabled($uid, 'browser_ocr'),
+			'js' => array_map(fn ($name) => $file('js/' . $name . '.js'), ['pf-i18n', 'pf-upload', 'pf-core', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import', 'pf-module-browser-ocr', 'pf-scan-ocr', 'pf-pdfbuild', 'pf-scan']),
 			'bg' => self::BG,
 		];
 		$r = new TemplateResponse(Application::APP_ID, 'scan', $params, TemplateResponse::RENDER_AS_BLANK);
@@ -109,6 +112,7 @@ class ScanController extends Controller {
 		$csp->addAllowedMediaDomain('blob:');
 		$csp->addAllowedMediaDomain('mediastream:');
 		$csp->addAllowedConnectDomain("'self'");
+		$csp->addAllowedFrameDomain("'self'");
 		$csp->addAllowedWorkerSrcDomain("'self'");
 		$csp->addAllowedWorkerSrcDomain('blob:');
 		return $csp;

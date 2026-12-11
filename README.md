@@ -24,10 +24,13 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 * **Inbox folder** per user (`/Paperflow/Inbox`, configurable): upload in the app (drag & drop), from the desktop
   client, or point the phone's auto-upload at it. A file listener queues the new file at once, a background job
   checks every 5 minutes, and "Sort now" runs the animated sorting machine live.
-* **Reading**: PDF text layer with `pdftotext` (or a built-in PHP reader for simple PDFs), scans and photos with
+* **Reading**: PDF text layer with `pdftotext` (or the packaged PHP text-layer reader), scans and photos with
   `ocrmypdf` / `tesseract` in German, Italian and English. Scanned PDFs become searchable PDFs (a file version keeps
   the original). Optional fallback to a Nextcloud AI OCR provider. Without any tool it still sorts digital PDFs and
   uses file names.
+* **Phone scanner OCR**: capture/crop pages, recognise text on the device, review it and save a searchable PDF for document review without server OCR tools. Settings shows a phone QR for a valid HTTPS address. See [mobile capture](docs/MOBILE_CAPTURE.md) and the [isolated LAN phone lab](dev/phone-lab/README.md).
+* **OCR selection and comparison**: interactive uploads offer server-first, Browser OCR and comparison on the same staged original. Image and mixed pages are recognised individually; incomplete or changed text requires review. Only one selected candidate is filed, and the original is retained separately. Missing server tools do not block foreground browser OCR. Browser prerequisites and an actual per-language check are shown under Settings → Scanning. See [mobile capture](docs/MOBILE_CAPTURE.md), [flow and limits](docs/OCR_ORCHESTRATION.md) and [local Docker setup](dev/ocr-lab/README.md).
+* **Browser stack splitting**: optionally detect separator sheets, review every page and upload separate PDFs before server processing. Works without server PDF binaries for explicit browser imports; see [scope and limits](docs/BROWSER_STACKS.md).
 * **Understanding** (pure PHP, unit tested): document type (invoice, receipt, contract, insurance, tax, bank
   statement, payslip, medical, warranty, letter) with multilingual keyword scoring; sender from the letterhead, the
   return address line, e-mail domains and identifiers learned before (IBAN, VAT id); document date (`31.12.2026`,
@@ -80,7 +83,7 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 fields type in, found values light up on the page, then the page flies into its drawer), interactive SVG charts
 (spending per month by sender, documents per type, a scrollable deadline timeline, top senders; click a segment to
 filter), FLIP-animated archive grid, onboarding, dark mode, phone layout down to 390 px, keyboard and screen reader
-friendly, `prefers-reduced-motion` respected. No external libraries, no CDN.
+friendly, `prefers-reduced-motion` respected. All runtime dependencies are served by this Nextcloud; no CDN.
 
 ## Install
 
@@ -101,6 +104,9 @@ Everything stays on your server. See [docs/PRIVACY.md](docs/PRIVACY.md).
 ## Development
 
 ```sh
+composer install --no-dev --prefer-dist --no-scripts --optimize-autoloader
+npm ci --ignore-scripts
+node bin/build-browser-ocr-assets.mjs # build-time only; required for the browser OCR
 php tests/run.php              # domain tests (no Nextcloud needed)
 node tests/frontend/run.js     # strings, syntax, pure frontend helpers
 bin/demo-docs.py               # renders fictional demo documents (DE/IT/EN, PDFs, scans, photos)

@@ -9,6 +9,7 @@ namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Domain\Pattern;
+use OCA\Paperflow\Domain\PdfText;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
@@ -16,9 +17,14 @@ use OCP\IUserManager;
 
 /** Per-user preferences (user values) and app-wide administrator values (app config). */
 class Settings {
+	public const MAX_OCR_PAGES = 20;
+	public const BROWSER_OCR_LANGUAGES = ['deu', 'eng'];
+
 	public const ADMIN_DEFAULTS = [
+		'ocr_import_mode' => 'browser', // centrally managed normal path for interactive uploads
+		'ocr_browser_language' => 'deu+eng',
+		'module_browser_ocr' => '1', // availability of bundled browser OCR; independent of server OCR
 		'ocr' => '1',                 // use local OCR tools when installed
-		'searchable_pdf' => '1',      // replace scanned PDFs with the OCR'd version (a file version keeps the original)
 		'tp_ocr' => '0',              // Nextcloud TaskProcessing as OCR fallback
 		'ai_refine' => '0',           // TaskProcessing text generation to refine uncertain fields
 		'ai_answer' => '0',           // TaskProcessing text generation phrases "ask your documents" answers (aggregates only)
@@ -30,6 +36,8 @@ class Settings {
 		'warranty_months' => '24',
 		'langs' => 'deu+ita+eng',
 		'max_mb' => '40',
+		'upload_max_mb' => '40',
+		'upload_max_pages' => '20',
 		'max_pages' => '20',
 		'groups' => '',               // comma separated; empty = everybody
 		'default_name' => Pattern::DEFAULT_NAME,
@@ -40,6 +48,7 @@ class Settings {
 	];
 
 	public const USER_DEFAULTS = [
+		'modules' => '{}',
 		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
 		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}',
@@ -76,13 +85,21 @@ class Settings {
 			if (!array_key_exists($k, self::ADMIN_DEFAULTS)) {
 				continue;
 			}
+			if ($k === 'ocr_import_mode' || $k === 'ocr_browser_language') {
+				$choices = $k === 'ocr_import_mode' ? ['none', 'browser', 'server'] : ['deu+eng', 'deu', 'eng'];
+				if (!is_string($v) || !in_array($v, $choices, true)) { $bad[] = $k; continue; }
+				$this->appConfig->setValueString(Application::APP_ID, $k, $v);
+				continue;
+			}
 			$v = trim((string)$v);
 			$ok = match (true) {
-				in_array($k, ['ocr', 'searchable_pdf', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify'], true) => in_array($v, ['0', '1'], true),
+				in_array($k, ['ocr', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify', 'module_browser_ocr'], true) => in_array($v, ['0', '1'], true),
 				$k === 'langs' => preg_match('/^[a-z]{3}(_[a-z]+)?(\+[a-z]{3}(_[a-z]+)?)*$/', $v) === 1,
 				$k === 'ai_base' => $v === '' || (preg_match('#^https?://[^\s]+$#i', $v) === 1 && mb_strlen($v) < 300),
 				$k === 'ai_key' => $v === '' || (mb_strlen($v) >= 8 && mb_strlen($v) < 500 && preg_match('/^[\x21-\x7E]+$/', $v) === 1),
 				in_array($k, ['ai_model', 'ai_ocr_model'], true) => $v === '' || (preg_match('#^[\w.\-]+(/[\w.\-]+)*$#', $v) === 1 && mb_strlen($v) < 200),
+				$k === 'upload_max_mb' => ctype_digit($v) && (int)$v >= 1 && (int)$v <= intdiv(PdfText::MAX_BYTES, 1024 * 1024),
+				$k === 'upload_max_pages' => ctype_digit($v) && (int)$v >= 1 && (int)$v <= self::MAX_OCR_PAGES,
 				in_array($k, ['max_mb', 'max_pages', 'default_threshold', 'warranty_months'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'default_threshold' ? 100 : 500),
 				str_starts_with($k, 'path_') => $v === '' || (str_starts_with($v, '/') && preg_match('/^[\w\/.\-]+$/', $v) === 1),
 				$k === 'groups' => mb_strlen($v) < 1000,
@@ -126,6 +143,8 @@ class Settings {
 		$all = array_map('strval', $this->config->getUsersForUserValue(Application::APP_ID, 'active', '1'));
 		return array_values(array_filter($all, fn ($u) => $this->allowed($u)));
 	}
+
+	public function phoneScanUrl(): ?string { return \OCA\Paperflow\Domain\ScanAccess::url((string)$this->config->getSystemValue('paperflow_phone_scan_url', '')); }
 
 	public function allowed(string $uid): bool {
 		$user = $this->users->get($uid);
@@ -186,6 +205,26 @@ class Settings {
 		return max(0, min(100, $v)) / 100;
 	}
 
+	/** Upload routing is centrally configured; existing OCR availability switches stay independent. */
+	public function ocrImportMode(): string {
+		$mode = $this->admin('ocr_import_mode');
+		return in_array($mode, ['none', 'browser', 'server'], true) ? $mode : 'none';
+	}
+
+	/** Bounds for the per-page OCR engine, whose PDF parser has its own hard limits. */
+	public function ocrLimits(bool $upload): array {
+		$prefix = $upload ? 'upload_' : '';
+		return [
+			'maxBytes' => min(PdfText::MAX_BYTES, (int)$this->admin($prefix . 'max_mb') * 1024 * 1024),
+			'maxPages' => min(self::MAX_OCR_PAGES, (int)$this->admin($prefix . 'max_pages')),
+		];
+	}
+
+	public function browserOcrLanguage(): string {
+		$language = $this->admin('ocr_browser_language');
+		return in_array($language, self::BROWSER_OCR_LANGUAGES, true) ? $language : 'deu+eng';
+	}
+
 	public function forUser(string $uid): array {
 		return [
 			'inbox' => $this->inbox($uid),
@@ -202,12 +241,16 @@ class Settings {
 			'ui' => $this->json($uid, 'ui', []) + ['theme' => 'auto', 'density' => 'comfortable'],
 			'lang' => $this->lang($uid),
 			'country' => $this->country($uid),
+			'ocrImportMode' => $this->ocrImportMode(),
+			'ocrUploadLimits' => $this->ocrLimits(true),
+			'ocrBrowserLanguage' => $this->browserOcrLanguage(),
 		];
 	}
 
 	/** @return list<string> invalid fields */
 	public function saveUser(string $uid, array $in): array {
 		$bad = [];
+		if (array_key_exists('ocrImportMode', $in)) { $bad[] = 'ocrImportMode'; } // administrator managed, never a user preference
 		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
 			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'notifyYear' => 'notify_year', 'onboarded' => 'onboarded', 'country' => 'country'];
 		foreach ($map as $k => $key) {

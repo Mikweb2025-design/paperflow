@@ -24,12 +24,15 @@
     var h = String(hash == null ? '' : hash).replace(/^#/, '').replace(/^\/+/, '').replace(/\/+$/, '');
     var out = function (page, sub, arg, canonical) { return { page: page, sub: sub || null, arg: arg == null ? null : arg, canonical: canonical, redirect: canonical !== h && !(h === '' && canonical === 'inbox') }; };
     if (!h) { return out('inbox', null, null, 'inbox'); }
+    if (h === 'settings/extensions' || h === 'modules/browser_ocr') { return out('settings', 'scanning', null, 'settings/scanning'); }
     var m = /^doc\/(\d+)$/.exec(h);
     if (m) { return out('doc', null, +m[1], h); }
     m = /^c\/(.+)$/.exec(h);
     if (m) { return out('sender', null, safeDecode(m[1]), h); }
     m = /^v\/([A-Za-z0-9_-]+)$/.exec(h);
     if (m) { return out('view', null, m[1], h); }
+    m = /^modules\/([a-z][a-z0-9_]{0,39})$/.exec(h);
+    if (m) { return out('module', null, m[1], h); }
     var parts = h.split('/'), head = parts[0].toLowerCase(), sub = (parts[1] || '').toLowerCase();
     if (NAV.LEGACY[head] && parts.length === 1) { var l = NAV.LEGACY[head].split('/'); return out(l[0], l[1] || 'overview', null, NAV.LEGACY[head]); }
     if (head === 'insights') { var s = NAV.INSIGHTS.indexOf(sub) >= 0 ? sub : 'overview'; return out('insights', s, null, s === 'overview' ? 'insights' : 'insights/' + s); }
@@ -41,6 +44,7 @@
   /* which top-level tab lights up for a resolved route */
   function tabFor(r) {
     if (!r) { return null; }
+    if (r.page === 'module') { return 'settings'; }
     if (r.page === 'sender' || r.page === 'view') { return 'archive'; }
     return NAV.TABS.some(function (x) { return x.id === r.page; }) ? r.page : null;
   }

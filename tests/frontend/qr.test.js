@@ -40,8 +40,8 @@ try { php = cp.execFileSync('php', ['-v'], { stdio: 'pipe' }) && 'php'; } catch 
 if (php) {
   const texts = ['Paperflow', 'Grüße – città €', 'x'.repeat(100)];
   for (let i = 0; i < 12; i++) { texts.push(Array.from({ length: 5 + i * 27 }, (_, k) => String.fromCharCode(33 + ((k * 7 + i * 13) % 90))).join('')); }
-  const script = "require " + JSON.stringify(path.join(root, 'tests/bootstrap.php')) + "; $o=[]; foreach (json_decode(stream_get_contents(STDIN), true) as $t) { $q=\\OCA\\Paperflow\\Domain\\QrEncoder::encode($t); $o[]=['mask'=>$q['mask'],'svg'=>\\OCA\\Paperflow\\Domain\\QrEncoder::toSvg($q, 3, 4, '#111', '#fff', 'Pay')]; } echo json_encode($o);";
-  const res = JSON.parse(cp.execFileSync('php', ['-r', script], { input: JSON.stringify(texts) }).toString());
+  const script = "require " + JSON.stringify('tests/bootstrap.php') + "; $o=[]; foreach (json_decode(stream_get_contents(STDIN), true) as $t) { $q=\\OCA\\Paperflow\\Domain\\QrEncoder::encode($t); $o[]=['mask'=>$q['mask'],'svg'=>\\OCA\\Paperflow\\Domain\\QrEncoder::toSvg($q, 3, 4, '#111', '#fff', 'Pay')]; } echo json_encode($o);";
+  const res = JSON.parse(cp.execFileSync('php', ['-r', script], { input: JSON.stringify(texts), cwd: root }).toString());
   texts.forEach((t, i) => {
     const qq = QR.encode(t);
     ok(qq.mask === res[i].mask, 'same mask as PHP for #' + i);
