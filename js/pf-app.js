@@ -827,6 +827,11 @@
       var on = id === cur, href = '#' + base + (id === items[0] ? '' : '/' + id);
       nav.appendChild(h('a', { class: 'pf-tabpill' + (on ? ' on' : ''), href: href, 'aria-current': on ? 'page' : null, style: { '--i': i }, onclick: function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) { return; } e.preventDefault(); go(base + (id === items[0] ? '' : '/' + id)); } }, PF.icon(SUB_ICONS[id], 15), h('span', { text: t('sub_' + id) })));
     });
+    // on a phone the row scrolls sideways: bring the current page into view
+    setTimeout(function () {
+      var on = nav.querySelector('.on');
+      if (on && nav.scrollWidth > nav.clientWidth) { nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2; }
+    }, 0);
     return nav;
   }
 

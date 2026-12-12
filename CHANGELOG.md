@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 - 2026-12-12
+
+* **Fix: the last Insights tab (Retention) was cut off at the right edge.** With the new Money flow, Deadline radar and Pay run pages the row of tabs is longer than a laptop screen. On wide screens the tabs now wrap onto a second line so every one is visible; on a phone the row still scrolls sideways and the current tab is brought into view. Regression test added.
+
 ## 0.8.0 - 2026-12-12
 
 * **Deadline radar** (Insights, Deadline radar): every open deadline (payments, cancellation dates, contract ends, warranties) as a blip on an animated radar. The closer to the middle, the sooner it is due; overdue ones glow in the red core, urgent ones pulse, a light beam sweeps round. Hover for the sender, amount and days left, click to open the document; the "Next up" list lights the matching blip. Four numbers on top: overdue, next 7 days, next 30 days and the money due within 30 days. No server code, it reads the deadlines Paperflow already has.

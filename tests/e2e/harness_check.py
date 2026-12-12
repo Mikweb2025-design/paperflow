@@ -127,6 +127,14 @@ with sync_playwright() as p:
     ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'money flow: no horizontal scroll of the page on a phone')
     pg.screenshot(path=f'{a.out}/flow-3-phone-dark.png', full_page=True)
 
+    # --- the Insights pill row: every pill is reachable (regression: the last one, Retention, was cut off at the right edge)
+    pg = page(); pg.goto(url('insights/retention', '?lang=de')); pg.wait_for_selector('.pf-tabpills .pf-tabpill.on', timeout=8000); pg.wait_for_timeout(500)
+    pr = pg.evaluate("() => { const n = document.querySelector('.pf-tabpills'), r = n.getBoundingClientRect(); return {all: [...n.children].every(c => { const b = c.getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1; }), n: n.children.length}; }")
+    ok(pr['all'] and pr['n'] >= 12, f"all {pr['n']} Insights pills are fully visible on a wide screen")
+    pg = page(w=390, h=844); pg.goto(url('insights/retention', '?lang=de')); pg.wait_for_selector('.pf-tabpills .pf-tabpill.on', timeout=8000); pg.wait_for_timeout(500)
+    ok(pg.evaluate("() => { const n = document.querySelector('.pf-tabpills'), r = n.getBoundingClientRect(), b = n.querySelector('.on').getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1; }"), 'on a phone the current pill is scrolled into view')
+    ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'the pill row does not make the phone page scroll sideways')
+
     # --- deadline radar
     pg = page(); pg.goto(url('insights/radar', '?lang=en')); pg.wait_for_selector('.pf-rd-blip', timeout=8000); pg.wait_for_timeout(900)
     ok(pg.locator('.pf-rd-blip').count() == 7 and pg.locator('.pf-rd-next li').count() == 7, 'seven deadlines: seven blips and seven list rows')
