@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- Static harness: the real Paperflow app (all scripts and styles) against a fake API, no Nextcloud needed.
+     Serve the repository root (python3 -m http.server 8766) and open /tests/frontend/harness-app.html#insights/year  (?lang=de|it|en  ?scheme=dark  ?empty=1)
+     Used by tests/e2e/harness_check.py. window.FAKE_CALLS lists every request the app made. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paperflow app (harness)</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../css/paperflow.css">
+<link rel="stylesheet" href="../../css/pf-nav.css">
+<link rel="stylesheet" href="../../css/pf-mega.css">
+<link rel="stylesheet" href="../../css/pf-expenses.css">
+<link rel="stylesheet" href="../../css/pf-payrun.css">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff; color: #1d2030; --color-main-background: #fff; --color-main-text: #1d2030; --color-text-maxcontrast: #6b7080; }
+  body[data-dark] { --color-main-background: #171923; --color-main-text: #eceef7; --color-text-maxcontrast: #a3a7bc; background: #171923; color: #eceef7; }
+  #content { height: 100vh; display: flex; }
+</style>
+</head>
+<body>
+<div id="content"><div id="pf-root" class="pf-root"></div></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), lang = q.get('lang') || 'en', empty = q.get('empty') === '1';
+  document.documentElement.lang = lang;
+  if (q.get('scheme') === 'dark') { document.body.setAttribute('data-dark', ''); }
+  var calls = window.FAKE_CALLS = [];
+  var today = '2026-12-12';
+  var SW = 'DE02120300000000202051', OTHER = 'DE75512108001245126199';
+  var payer = { name: '', iban: '', bic: '' };
+  var runs = [{ id: 'PF-20261201090000', date: '2026-12-01', count: 4, totalCents: 41230, execDate: '2026-12-02', paid: true }];
+  var exported = {};
+  function items() {
+    var f = function (o) { return Object.assign({ flags: { overdue: false, soon: false, ibanChanged: false, firstTime: false, exported: null, review: false }, previousIban: null, selected: true, invoiceNo: '', date: '2026-12-01' }, o); };
+    var list = empty ? [] : [
+      f({ id: 1, name: 'Stadtwerke Nordhafen GmbH', iban: SW, amount: 8635, invoiceNo: 'SW-2026-04177', due: '2026-12-05', flags: { overdue: true, soon: false, ibanChanged: false, firstTime: false, exported: null, review: false } }),
+      f({ id: 2, name: 'Telekom Deutschland GmbH', iban: 'DE89370400440532013000', amount: 4999, invoiceNo: '4711-0815', due: '2026-12-15', flags: { overdue: false, soon: true, ibanChanged: false, firstTime: false, exported: null, review: false } }),
+      f({ id: 3, name: 'Allianz Versicherungs-AG', iban: OTHER, previousIban: SW, amount: 125000, invoiceNo: 'POL-88121', due: '2026-12-18', selected: false, flags: { overdue: false, soon: false, ibanChanged: true, firstTime: false, exported: null, review: false } }),
+      f({ id: 4, name: 'Dr. med. Weber', iban: 'DE91100000000123456789', amount: 18020, invoiceNo: 'R-2026-221', due: '2027-01-08', selected: false, flags: { overdue: false, soon: false, ibanChanged: false, firstTime: true, exported: null, review: false } }),
+      f({ id: 5, name: 'Hausverwaltung Mertens', iban: 'DE12500105170648489890', amount: 112500, invoiceNo: '', due: '2026-12-14', selected: false, flags: { overdue: false, soon: true, ibanChanged: false, firstTime: false, exported: '2026-12-10', review: false } })
+    ];
+    return list.map(function (i) { if (exported[i.id]) { i.flags.exported = exported[i.id]; i.selected = false; } return i; });
+  }
+  function payrun() { var it = items(); return { items: it, skipped: { noIban: empty ? 0 : 2, badIban: 0, foreign: empty ? 0 : 1 }, total: it.reduce(function (s, i) { return s + i.amount; }, 0), selectedTotal: 0, today: today, payer: payer, payerOk: !!payer.iban, runs: runs.slice().reverse(), currency: 'EUR' }; }
+  var inbox = { uid: 'lena', pending: { count: 0 }, review: [], errors: [], recent: [], drawers: {}, total: 12, level: {}, today: today, davRoot: '/remote.php/dav/files/lena',
+    settings: { lang: lang, ui: { theme: 'auto', density: 'comfortable' }, country: 'DE', onboarded: '1' } };
+  var year = { year: 2026, years: [2026, 2025], totals: { documents: 214, pages: 520, hoursSaved: 21.4, currency: 'EUR' }, slides: [] };
+  var routes = {
+    'GET /api/inbox': inbox, 'GET /api/alerts': { alerts: [], seen: [] }, 'GET /api/index': { docs: [] }, 'GET /api/views': { views: [] }, 'GET /api/year': year, 'GET /api/payrun': payrun,
+    'GET /api/overview': { totals: { docs: 0 }, currency: 'EUR' }, 'GET /api/history': { history: [] },
+    'POST /api/payrun/payer': function (b) { if (!/^DE\d{20}$/.test(String(b.iban || '').replace(/\s+/g, ''))) { return [400, { error: 'invalid', fields: ['payer_iban'] }]; } payer = { name: b.name, iban: String(b.iban).replace(/\s+/g, ''), bic: b.bic || '' }; return payer; },
+    'POST /api/payrun/file': function (b) { var ids = b.ids || []; ids.forEach(function (id) { exported[id] = today; }); var cents = 0; ids.forEach(function (id) { cents += ({ 1: 8635, 2: 4999, 3: 125000, 4: 18020, 5: 112500 })[id] || 0; });
+      runs.push({ id: 'PF-X' + ids.length, date: today, count: ids.length, totalCents: cents, execDate: b.date, paid: false }); window.LAST_FILE_REQUEST = b; return { filename: 'paperflow-zahlungslauf-20261212.xml', xml: '<x/>', count: ids.length, totalCents: cents, execDate: b.date, runId: 'PF-X' + ids.length }; },
+    'POST /api/payrun/paid': function () { runs.forEach(function (r) { r.paid = true; }); return { marked: 3 }; }
+  };
+  window.fetch = function (url, opt) {
+    var m = (opt && opt.method) || 'GET', path = String(url).replace(/^.*\/apps\/paperflow/, '').split('?')[0];
+    var body = opt && opt.body ? JSON.parse(opt.body) : undefined;
+    calls.push(m + ' ' + path + (body ? ' ' + JSON.stringify(body) : ''));
+    var r = routes[m + ' ' + path], status = 200;
+    if (typeof r === 'function') { r = r(body); }
+    if (Array.isArray(r) && typeof r[0] === 'number') { status = r[0]; r = r[1]; }
+    if (r === undefined) { r = {}; }
+    return Promise.resolve({ ok: status < 400, status: status, json: function () { return Promise.resolve(r); } });
+  };
+})();
+</script>
+<script src="../../js/pf-i18n.js"></script>
+<script src="../../js/pf-i18n-050.js"></script>
+<script src="../../js/pf-core.js"></script>
+<script src="../../js/pf-fuzzy.js"></script>
+<script src="../../js/pf-nav.js"></script>
+<script src="../../js/pf-palette.js"></script>
+<script src="../../js/pf-charts.js"></script>
+<script src="../../js/pf-machine.js"></script>
+<script src="../../js/pf-qr.js"></script>
+<script src="../../js/pf-insights.js"></script>
+<script src="../../js/pf-money.js"></script>
+<script src="../../js/pf-savings.js"></script>
+<script src="../../js/pf-story.js"></script>
+<script src="../../js/pf-split.js"></script>
+<script src="../../js/pf-mega.js"></script>
+<script src="../../js/pf-payrun.js"></script>
+<script src="../../js/pf-expenses.js"></script>
+<script src="../../js/pf-workspace.js"></script>
+<script src="../../js/pf-app.js"></script>
+</body>
+</html>

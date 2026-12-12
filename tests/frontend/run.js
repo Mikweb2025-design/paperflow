@@ -7,6 +7,7 @@ const ok = (c, m) => { checks++; if (!c) { failed++; console.error('FAIL', m); }
 
 const S = require(path.join(root, 'js/pf-i18n.js'));
 require(path.join(root, 'js/pf-i18n-050.js')); // merges the expense strings into S
+require(path.join(root, 'js/pf-payrun.js')); // merges the pay run strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {
   ok(keys.every((k) => k in S[l]), l + ' misses keys: ' + keys.filter((k) => !(k in S[l])).join(','));
@@ -47,7 +48,14 @@ for (const k of ['private', 'company']) { ok(('ex_pay_' + k) in S.en, 'expense p
 for (const k of ['date', 'currency', 'amount', 'km', 'rate', 'qty', 'unit', 'vat', 'empty', 'fx']) { ok(('ex_e_' + k) in S.en, 'expense error ' + k); }
 for (const k of ['created', 'submitted', 'unreimbursed', 'reimbursed', 'reopened', 'restored', 'exported', 'shared']) { ok(('ex_h_' + k) in S.en, 'expense history ' + k); }
 for (const k of ['ex_next', 'ex_find', 'ex_to_details', 'ex_to_review', 'ex_to_export']) { ok(k in S.en, 'expense button ' + k); }
-for (const k of ['sub_expenses', 'nvd_expenses', 'ex_pal_new', 'ex_pal_new_d']) { ok(k in S.en, 'expense nav ' + k); }
+// regression: the year page wrapper once shared its class with the 120px wide year <select> of the archive filters and the whole page shrank
+const cssAll = fs.readdirSync(path.join(root, 'css')).map((f) => fs.readFileSync(path.join(root, 'css', f), 'utf8')).join('\n');
+ok(!/(^|[\s,}])\.pf-year\s*[{,]/m.test(cssAll), 'no css rule may target the page wrapper class .pf-year');
+ok(/\.pf-yearsel\s*\{[^}]*max-width/.test(cssAll), 'the year select keeps its width rule under its own class');
+ok(fs.readFileSync(path.join(root, 'js/pf-app.js'), 'utf8').includes('pf-yearsel'), 'archive year select uses pf-yearsel');
+for (const k of ['sub_expenses', 'nvd_expenses', 'ex_pal_new', 'ex_pal_new_d', 'sub_payrun', 'nvd_payrun']) { ok(k in S.en, 'expense nav ' + k); }
+for (const k of ['payer_name', 'payer_iban', 'payer_bic']) { ok(('pr_e_' + k) in S.en, 'pay run error ' + k); }
+for (const k of [1, 2, 3]) { ok(('pr_step_' + k) in S.en, 'pay run step ' + k); }
 
 // viewer detection
 ok(PF.frameVerdict({ loaded: true, accessible: true, href: '/apps/paperflow/api/doc/1/file', empty: false, waited: 300, limit: 5000 }) === 'ok', 'frame ok');

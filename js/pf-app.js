@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { overview: 'chart', money: 'wallet', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
+  var SUB_ICONS = { overview: 'chart', money: 'wallet', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -108,7 +108,7 @@
     }
   }
 
-  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
+  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/payrun', 'payrun'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
     ['insights/savings', 'savings'], ['insights/year', 'year'], ['insights/retention', 'retention'], ['settings', 'settings'], ['settings/rules', 'rules'], ['settings/scanning', 'scanning']];
   function paletteItems() {
     var items = [];
@@ -832,7 +832,7 @@
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
     var c2 = Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } });
-    var fn = ({ overview: viewOverview, money: PF.views.cashflow, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
+    var fn = ({ overview: viewOverview, money: PF.views.cashflow, payrun: PF.views.payrun, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
     if (fn) { fn(body, c2); }
   }
 
@@ -893,7 +893,7 @@
     var typeRow = h('div', { class: 'pf-chips', role: 'group', 'aria-label': t('f_type') });
     var corrSel = h('select', { class: 'pf-input', 'aria-label': t('f_correspondent') });
     var tagSel = h('select', { class: 'pf-input', 'aria-label': t('f_tags') });
-    var yearSel = h('select', { class: 'pf-input pf-year', 'aria-label': t('ws_year') });
+    var yearSel = h('select', { class: 'pf-input pf-yearsel', 'aria-label': t('ws_year') });
     var statusRow = h('div', { class: 'pf-chips pf-chips-s', role: 'group', 'aria-label': t('ws_status') });
     var min = h('input', { type: 'text', inputmode: 'decimal', class: 'pf-input pf-num', placeholder: t('min'), 'aria-label': t('min'), value: f.min != null ? PF.amountInput(f.min) : '' });
     var max = h('input', { type: 'text', inputmode: 'decimal', class: 'pf-input pf-num', placeholder: t('max'), 'aria-label': t('max'), value: f.max != null ? PF.amountInput(f.max) : '' });

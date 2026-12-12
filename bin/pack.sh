@@ -18,6 +18,7 @@ node tests/frontend/workspace.test.js >/dev/null
 node tests/frontend/nav-palette.test.js >/dev/null
 node tests/frontend/mega-widgets.test.js >/dev/null
 node tests/frontend/expenses.test.js >/dev/null
+node tests/frontend/payrun.test.js >/dev/null
 # the App Store rejects a <summary> longer than 128 characters (any language)
 python3 - <<'PY' || exit 1
 import re, sys

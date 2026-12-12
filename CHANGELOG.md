@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - 2026-12-12
+
+* **Pay run** (Insights, Pay run): all open bills in one SEPA bank file. Tick the bills (overdue and soon-due ones are ticked for you), pick the date, and Paperflow makes a standard ISO 20022 `pain.001.001.03` file that any online banking imports as a bulk transfer. You approve it with your TAN; Paperflow never touches your money. The file is checked against the official schema in the tests.
+* **Invoice-fraud guard**: a bill that names another IBAN than the sender used before is marked "New IBAN", is never ticked for you, and asks for a second look before it goes into a file. Bills already in an earlier file, bills still waiting in Review and first payments to a sender are marked too.
+* After the bank approved the transfers, one click marks every bill of that file as paid (each one can still be undone in its history). Earlier files are listed.
+* The Money page links to the pay run.
+* **Fix: the "Your paperwork year" page was squeezed into a 120 px column** (Insights, Year). The page shared a style class with the narrow year selector of the archive filters. Regression test added.
+
 ## 0.5.1 - 2026-12-11
 
 * **Fix: the embedded original in Review is back and can no longer disappear** (issue #3). 0.5.0 hid the PDF frame whenever its new "is it blocked?" check was unsure, which is wrongly the case in privacy-hardened browsers (for example Waterfox or Firefox with strict protection) even though they show PDFs fine. The frame is now always shown, as before 0.5.0. If a proxy or a missing PDF viewer really keeps it empty, a single quiet line under it links to the original and to the viewer check. Thanks to andreasloeffl for the clear reports.

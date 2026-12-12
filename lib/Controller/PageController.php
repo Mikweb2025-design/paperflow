@@ -24,13 +24,14 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		foreach (['pf-i18n', 'pf-i18n-050', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-expenses', 'pf-workspace', 'pf-app'] as $s) {
+		foreach (['pf-i18n', 'pf-i18n-050', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-expenses', 'pf-workspace', 'pf-app'] as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
 		Util::addStyle(Application::APP_ID, 'paperflow');
 		Util::addStyle(Application::APP_ID, 'pf-nav');
 		Util::addStyle(Application::APP_ID, 'pf-mega');
 		Util::addStyle(Application::APP_ID, 'pf-expenses');
+		Util::addStyle(Application::APP_ID, 'pf-payrun');
 		$r = new TemplateResponse(Application::APP_ID, 'main');
 		// the document viewer embeds the original PDF/image of the app itself (no server side preview tools needed)
 		$csp = new ContentSecurityPolicy();

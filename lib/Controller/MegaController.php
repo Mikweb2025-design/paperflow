@@ -10,6 +10,7 @@ namespace OCA\Paperflow\Controller;
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Domain\SeparatorSheet;
 use OCA\Paperflow\Service\Mega;
+use OCA\Paperflow\Service\PayRuns;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Settings;
 use OCA\Paperflow\Service\Stacks;
@@ -27,7 +28,7 @@ use Psr\Log\LoggerInterface;
 
 /** Savings Finder, Retention Advisor, year story and the Stack Splitter. */
 class MegaController extends Controller {
-	public function __construct(IRequest $request, private IUserSession $session, private Settings $settings, private Mega $mega, private Stacks $stacks, private Processor $processor, private LoggerInterface $logger) {
+	public function __construct(IRequest $request, private IUserSession $session, private Settings $settings, private Mega $mega, private Stacks $stacks, private PayRuns $payRuns, private Processor $processor, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -53,6 +54,29 @@ class MegaController extends Controller {
 		$p = $this->request->getParams();
 		unset($p['_route']);
 		return $p;
+	}
+
+	#[NoAdminRequired]
+	public function payRun(): Response {
+		return $this->run(fn (string $uid) => $this->payRuns->overview($uid));
+	}
+
+	#[NoAdminRequired]
+	public function payRunPayer(): Response {
+		return $this->run(fn (string $uid) => $this->payRuns->savePayer($uid, $this->body()));
+	}
+
+	#[NoAdminRequired]
+	public function payRunCreate(): Response {
+		return $this->run(function (string $uid) {
+			$b = $this->body();
+			return $this->payRuns->create($uid, array_values(array_filter((array)($b['ids'] ?? []), 'is_numeric')), (string)($b['date'] ?? ''));
+		});
+	}
+
+	#[NoAdminRequired]
+	public function payRunPaid(): Response {
+		return $this->run(fn (string $uid) => $this->payRuns->markPaid($uid, (string)($this->body()['runId'] ?? '')));
 	}
 
 	#[NoAdminRequired]

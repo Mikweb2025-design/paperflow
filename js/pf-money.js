@@ -119,6 +119,7 @@
       return h('button', { type: 'button', class: 'pf-chip' + (d === days ? ' on' : ''), 'aria-pressed': d === days ? 'true' : 'false', text: t('cf_days', { n: d }), onclick: function () { main.innerHTML = ''; PF.views.cashflow(main, c, d); } });
     }));
     main.appendChild(c.section(t('cf_title'), t('cf_sub'), [chips]));
+    main.appendChild(h('a', { class: 'pf-pr-cta', href: '#insights/payrun' }, h('span', { class: 'pf-pr-cta-ico' }, PF.icon('bank', 20)), h('span', { class: 'pf-pr-cta-t' }, h('b', { text: t('pr_cta') }), h('small', { text: t('pr_cta_d') })), h('span', { class: 'pf-pr-cta-go' }, t('pr_cta_go'), PF.icon('arrowup', 14))));
     var host = h('div');
     main.appendChild(host);
     var sk = skeleton(host, 2);
