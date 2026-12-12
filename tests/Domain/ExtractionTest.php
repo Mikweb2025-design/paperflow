@@ -33,6 +33,46 @@ class ExtractionTest extends TestCase {
 		$this->assertSame('2026-02-03', Dates::find('3rd February 2026')[0]['date']);
 	}
 
+	public function testPayPeriodIsTheMonthOfThePayslip(): void {
+		$today = '2026-12-10';
+		$de = "Datum: 10.12.2026\n   Entgeltabrechnung      Seite: 1/2\nIm November 2026\n  Personalnr.: 1 Geburtsdatum: 01.01.1980\n";
+		$this->assertSame('2026-11-30', Dates::payPeriod($de, $today)['date']);
+		$this->assertSame('Im November 2026', Dates::payPeriod($de, $today)['raw']);
+		$this->assertSame('2025-12-31', Dates::payPeriod("Datum: 10.12.2026\nEntgeltabrechnung\nIm Dezember 2025\n", $today)['date']);
+		$this->assertSame('2026-02-28', Dates::payPeriod("x\nIm Februar 2026\n", $today)['date'], 'last day of February');
+		$this->assertSame('2024-02-29', Dates::payPeriod("x\nIm Februar 2024\n", $today)['date'], 'leap year');
+		$this->assertSame('2026-10-31', Dates::payPeriod('Abrechnungsmonat: 10/2026', $today)['date']);
+		$this->assertSame('2026-09-30', Dates::payPeriod('Lohnabrechnung für September 2026', $today)['date']);
+		$this->assertSame('2026-11-30', Dates::payPeriod('Mese di competenza: Novembre 2026', $today)['date']);
+		$this->assertSame('2026-05-31', Dates::payPeriod('Cedolino del mese di maggio 2026', $today)['date']);
+		$this->assertSame('2026-03-31', Dates::payPeriod('Pay period: March 2026', $today)['date']);
+		$this->assertSame('2026-07-31', Dates::payPeriod('Payslip for July 2026', $today)['date']);
+		$this->assertSame('2026-04-30', Dates::payPeriod("Gehaltsabrechnung vom April 2026", $today)['date']);
+		// the first period in the document wins (page 1), a month that has not begun is no pay period, a sentence is no heading
+		$this->assertSame('2026-06-30', Dates::payPeriod("Im Juni 2026\n...\nIm Juli 2026\n", $today)['date']);
+		$this->assertNull(Dates::payPeriod("Im Januar 2027\n", $today));
+		$this->assertNull(Dates::payPeriod('Wir waren im Mai 2026 in Rom und im Juni 2026 wieder.', $today));
+		$this->assertNull(Dates::payPeriod('Rechnung Nr. 5, Datum: 10.12.2026', $today));
+	}
+
+	public function testPayslipIsDatedByItsMonthNotByThePrintDate(): void {
+		// the layout of a German payroll export: "Datum:" is the day of the PDF export (= upload day), the month is on its own line
+		$text = "                                       Datum: 10.12.2026\n"
+			. "                         Entgeltabrechnung                         Seite:         1/2\n"
+			. "Im November 2026\n"
+			. "                     Personalnr.:          10001141 Geburtsdatum:       01.01.1980\n"
+			. "                     Kostenstelle:            33670 Eintritt:           01.01.2008\n"
+			. "Bruttolohn 1.000,00  Lohnsteuer 100,00  Sozialversicherung 200,00  Nettolohn 700,00\n"
+			. "Auszahlungsbetrag\nÜberweisung 700,00 EUR\n";
+		$a = \OCA\Paperflow\Domain\Analyzer::analyze($text, 'document.pdf', ['today' => '2026-12-10']);
+		$this->assertSame('payslip', $a['type']);
+		$this->assertSame('2026-11-30', $a['date']);
+		$this->assertSame('Im November 2026', $a['highlights']['date'] ?? null, 'the document view highlights the month');
+		// the same layout in a document that is no payslip keeps the old behaviour (first plausible date)
+		$other = \OCA\Paperflow\Domain\Analyzer::analyze("Brief\nDatum: 10.12.2026\nIm November 2026\nsehr geehrte Damen und Herren", 'a.pdf', ['today' => '2026-12-10']);
+		$this->assertSame('2026-12-10', $other['date']);
+	}
+
 	public function testDatesRejectNonsense(): void {
 		$this->assertCount(0, Dates::find('31.02.2026'), 'no 31 February');
 		$this->assertCount(0, Dates::find('Tel. 0821.12.3456'));

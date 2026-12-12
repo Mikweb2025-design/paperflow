@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2 - 2026-12-12
+
+* **Payslips are dated by the month they are for.** The "Datum:" in the header of a payroll export is the day the PDF was printed,
+  which is the day it is uploaded, so every payslip got the upload date (and the wrong folder and name). The scan now reads the pay
+  period ("Im November 2026", "Abrechnungsmonat 11/2026", "Mese di competenza: Novembre 2026", "Pay period: November 2026") and dates the
+  document on the last day of that month. Other document types are unchanged.
+* **`occ paperflow:redate <user> [--dry-run] [--force]`** reads the date of the payslips that are already filed again from the saved
+  text and moves/renames them like an edit does (undo from the document history). A date you set by hand is kept unless `--force`.
+
 ## 0.8.1 - 2026-12-12
 
 * **Fix: the last Insights tab (Retention) was cut off at the right edge.** With the new Money flow, Deadline radar and Pay run pages the row of tabs is longer than a laptop screen. On wide screens the tabs now wrap onto a second line so every one is visible; on a phone the row still scrolls sideways and the current tab is brought into view. Regression test added.

@@ -141,6 +141,57 @@ final class Dates {
 		return null;
 	}
 
+	/**
+	 * The pay period of a payslip as a date: the last day of the month it is for.
+	 *
+	 * A payslip is for a month ("Im November 2026", "Abrechnungsmonat: 11/2026", "Mese di competenza: Novembre 2026",
+	 * "Pay period: November 2026"). The "Datum:" in its header is the day the PDF was printed or exported from the payroll
+	 * portal, which is the day it is uploaded, so that is not the document date.
+	 *
+	 * @return array{date:string,raw:string}|null
+	 */
+	public static function payPeriod(string $text, ?string $today = null): ?array {
+		$today ??= gmdate('Y-m-d');
+		$mr = self::monthRe();
+		$my = '(?:(?<mn>' . $mr . ')\.?[ \t]*,?[ \t]*(?<y1>\d{4})|(?<m2>\d{1,2})[ \t]*[.\/][ \t]*(?<y2>\d{4}))';
+		$labels = 'abrechnungs(?:monat|zeitraum)|lohn(?:abrechnung)?monat|(?:gehalts|entgelt|lohn)abrechnung[ \t]+(?:f\x{FC}r|fuer|vom|zum)|abrechnung[ \t]+(?:f\x{FC}r|fuer)'
+			. '|mese[ \t]+(?:di[ \t]+)?(?:retribuzione|competenza|paga)|periodo[ \t]+di[ \t]+(?:retribuzione|paga|competenza)'
+			. '|(?:cedolino|busta[ \t]+paga|retribuzione)[ \t]+(?:relativ[oa][ \t]+al[ \t]+mese[ \t]+di|del[ \t]+mese[ \t]+di|di|del)'
+			. '|pay[ \t]*period|(?:payslip|pay[ \t]+slip|salary[ \t]+slip|salary)[ \t]+(?:for|of)';
+		$patterns = [
+			// "Im November 2026" on a line of its own (German payroll systems)
+			'/(?:^|\n)[ \t]*im[ \t]+(?<mn>' . $mr . ')[ \t]+(?<y1>\d{4})[ \t]*(?=\r?\n|$)/iu',
+			'/(?:' . $labels . ')[ \t]*[:\-\x{2013}]?[ \t]*(?:monat[ \t]*)?' . $my . '/iu',
+		];
+		$best = null;
+		foreach ($patterns as $re) {
+			if (preg_match_all($re, $text, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) < 1) {
+				continue;
+			}
+			foreach ($mm as $m) {
+				if (($m['mn'][0] ?? '') !== '') {
+					$month = self::MONTHS[mb_strtolower($m['mn'][0])] ?? 0;
+					$year = (int)$m['y1'][0];
+				} else {
+					$month = (int)($m['m2'][0] ?? 0);
+					$year = (int)($m['y2'][0] ?? 0);
+				}
+				if ($month < 1 || $month > 12 || $year < 2000 || $year > 2100) {
+					continue;
+				}
+				$first = sprintf('%04d-%02d-01', $year, $month);
+				if ($first > $today) {
+					continue; // a month that has not begun is no pay period
+				}
+				$pos = $m[0][1];
+				if ($best === null || $pos < $best['pos']) {
+					$best = ['pos' => $pos, 'date' => gmdate('Y-m-t', strtotime($first . ' 12:00:00 UTC')), 'raw' => trim($m[0][0])];
+				}
+			}
+		}
+		return $best === null ? null : ['date' => $best['date'], 'raw' => $best['raw']];
+	}
+
 	public static function addDays(string $date, int $days): string {
 		return gmdate('Y-m-d', strtotime($date . ' 12:00:00 UTC') + $days * 86400);
 	}

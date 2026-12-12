@@ -78,7 +78,12 @@ final class Analyzer {
 
 		$date = Dates::documentDate($text, $today);
 		$dateRaw = null;
-		if ($date !== null) {
+		// a payslip is dated by the month it is for, not by the "Datum:" of the export (= the day it was uploaded)
+		$period = $type === 'payslip' ? Dates::payPeriod($text, $today) : null;
+		if ($period !== null) {
+			$date = $period['date'];
+			$dateRaw = $period['raw'];
+		} elseif ($date !== null) {
 			foreach (Dates::find($text) as $f) {
 				if ($f['date'] === $date) {
 					$dateRaw = $f['raw'];
