@@ -9,6 +9,10 @@
   FL.SPEND = ['invoice', 'receipt', 'contract', 'insurance', 'tax', 'medical', 'other'];
   var PALETTE = { invoice: '#3b82f6', receipt: '#14b8a6', contract: '#8b5cf6', insurance: '#0ea5e9', tax: '#ef4444', medical: '#ec4899', other: '#94a3b8' };
 
+  /* a document tagged as income (see js/pf-income.js) is money that came in, whatever its type */
+  FL.INCOME_TAGS = ['income', 'einnahme', 'einnahmen', 'entrata', 'entrate', 'revenue'];
+  FL.isIncome = function (d) { return (d.tags || []).some(function (x) { return FL.INCOME_TAGS.indexOf(String(x).replace(/^#/, '').trim().toLowerCase()) >= 0; }); };
+
   FL.STRINGS = {
     en: {
       sub_flow: 'Money flow', nvd_flow: 'Where your money went, as a river', fl_title: 'Money flow', fl_sub: 'Every euro you spent, from the sender to the kind of paperwork. Hover to follow it, click to open.',
@@ -39,7 +43,7 @@
     o = o || {};
     var top = Math.max(1, o.top || 8), spend = {};
     FL.SPEND.forEach(function (ty) { spend[ty] = 1; });
-    var rows = (docs || []).filter(function (d) { return d && spend[d.type] && d.amount > 0 && /^\d{4}-/.test(d.date || ''); });
+    var rows = (docs || []).filter(function (d) { return d && spend[d.type] && d.amount > 0 && /^\d{4}-/.test(d.date || '') && !FL.isIncome(d); });
     var years = [], seen = {};
     rows.forEach(function (d) { var y = +d.date.slice(0, 4); if (!seen[y]) { seen[y] = 1; years.push(y); } });
     years.sort(function (a, b) { return b - a; });

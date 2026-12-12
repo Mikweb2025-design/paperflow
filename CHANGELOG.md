@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 - 2026-12-12
+
+* **New: Income (Einnahmen / Entrate) under Insights, income against spending with a piggy bank.** A piggy bank fills up to your savings rate while a coin drops in;
+  next to it what you saved, what came in, what went out and how much of your income stays.
+* Interactive chart: income and spending as pairs of bars per month, plus the saved-in-total line on its own scale. Hover for the numbers of a month, click a month to see
+  its income sources, spending by category, biggest senders and its documents (click one to open it). Switch each series on and off, pick 6 / 12 / 24 months or all.
+* Best and toughest month, months in the red, the pace of the last three months over a year, and the change against the period before.
+* Income = payslips plus every document you tag "income" (also "Einnahme", "entrata"). A tagged document counts as income whatever its type, and the money flow no longer counts it as spent.
+* All in the browser from the document index: no new server code. German, English, Italian; dark theme, phone layout and reduced motion are covered.
+
 ## 0.8.3 - 2026-12-12
 
 * **Fix: payslips of different months were taken for copies of each other.** They share their template (and often the net amount), and the

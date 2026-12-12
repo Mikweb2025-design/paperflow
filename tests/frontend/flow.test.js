@@ -13,6 +13,7 @@ const docs = [
   d('invoice', 'Stadtwerke', '2025-01-10', 70000), d('invoice', 'Alt', '2025-03-10', 30000),
   d('invoice', 'Foreign', '2026-08-01', 1000, 'CHF'), d('invoice', 'NoAmount', '2026-08-02', null), d('invoice', 'Zero', '2026-08-03', 0), d('invoice', 'BadDate', 'soon', 500)
 ];
+docs.push(Object.assign(d('invoice', 'Eigene Rechnung', '2026-03-03', 77700), { tags: ['Einnahme'] })); // money that came in: not spent
 const m = F.build(docs, { year: 2026, top: 8 });
 ok(m.year === 2026 && m.years.join() === '2026,2025', 'years, newest first');
 ok(m.currency === 'EUR', 'the currency with most money wins');

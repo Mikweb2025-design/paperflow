@@ -24,7 +24,7 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		foreach (['pf-i18n', 'pf-i18n-050', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-flow', 'pf-radar', 'pf-asn', 'pf-expenses', 'pf-workspace', 'pf-app'] as $s) {
+		foreach (['pf-i18n', 'pf-i18n-050', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-flow', 'pf-income', 'pf-radar', 'pf-asn', 'pf-expenses', 'pf-workspace', 'pf-app'] as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
 		Util::addStyle(Application::APP_ID, 'paperflow');
@@ -33,6 +33,7 @@ class PageController extends Controller {
 		Util::addStyle(Application::APP_ID, 'pf-expenses');
 		Util::addStyle(Application::APP_ID, 'pf-payrun');
 		Util::addStyle(Application::APP_ID, 'pf-flow');
+		Util::addStyle(Application::APP_ID, 'pf-income');
 		Util::addStyle(Application::APP_ID, 'pf-radar');
 		Util::addStyle(Application::APP_ID, 'pf-asn');
 		$r = new TemplateResponse(Application::APP_ID, 'main');
