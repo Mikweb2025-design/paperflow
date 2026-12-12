@@ -33,6 +33,24 @@ class DuplicatesTest extends TestCase {
 		$this->assertSame([], Duplicates::groups($this->docs()));
 	}
 
+	public function testSameTemplateOnDifferentDatesIsNoCopy(): void {
+		// payslips of two months: same template, same net amount (a salary does not change), a different month
+		$tpl = implode(' ', array_map(fn ($i) => 'wort' . $i, range(1, 150)));
+		$mk = fn (int $id, string $date, string $month) => ['id' => $id, 'created' => 1000 + $id, 'correspondent' => 'STRATO GmbH', 'invoiceNo' => null, 'amount' => 252086,
+			'date' => $date, 'text' => $tpl . ' Im ' . $month . ' 2026 Ueberweisung'];
+		$may = $mk(1, '2026-05-31', 'Mai');
+		$june = $mk(2, '2026-06-30', 'Juni');
+		$this->assertTrue(Duplicates::jaccard($may['text'], $june['text']) > 0.9, 'the texts really are near-identical');
+		$this->assertSame([], Duplicates::find($june, [$may]), 'another month is another document');
+		$this->assertSame([], Duplicates::groups([$may, $june]));
+		// the same month twice is a real copy
+		$again = $mk(3, '2026-06-30', 'Juni');
+		$this->assertSame(1, count(Duplicates::find($again, [$june])));
+		// no date on one side: the text decides as before
+		$undated = ['date' => null] + $mk(4, '', 'Juni');
+		$this->assertSame(1, count(Duplicates::find($undated, [$june])));
+	}
+
 	public function testRescanIsFoundByText(): void {
 		$docs = $this->docs();
 		$orig = $docs[5];

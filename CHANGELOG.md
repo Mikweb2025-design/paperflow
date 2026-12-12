@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3 - 2026-12-12
+
+* **Fix: payslips of different months were taken for copies of each other.** They share their template (and often the net amount), and the
+  duplicate check judged by text alone, so most of a year of payslips was hidden as "copies" (the sender page counted 5 of 12, spend and
+  profile were wrong). Two documents with different dates are never copies any more; the same date and text still are.
+* `occ paperflow:redate <user>` also checks the payslips that are marked as copies again and frees the false ones.
+
 ## 0.8.2 - 2026-12-12
 
 * **Payslips are dated by the month they are for.** The "Datum:" in the header of a payroll export is the day the PDF was printed,

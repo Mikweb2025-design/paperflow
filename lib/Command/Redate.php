@@ -28,7 +28,7 @@ class Redate extends Command {
 
 	protected function configure(): void {
 		$this->setName('paperflow:redate')
-			->setDescription('Read the date of payslips again from the saved text (the month they are for) and fix the filed documents')
+			->setDescription('Read the date of payslips again from the saved text (the month they are for), fix the filed documents and drop false copy marks')
 			->addArgument('user', InputArgument::REQUIRED, 'user id')
 			->addOption('dry-run', null, InputOption::VALUE_NONE, 'only show what would change')
 			->addOption('force', null, InputOption::VALUE_NONE, 'also replace dates that were set by hand');
@@ -73,7 +73,26 @@ class Redate extends Command {
 				$output->writeln('<error>      ' . $e->getMessage() . '</error>');
 			}
 		}
-		$output->writeln(sprintf('%s: %d %s, %d already right, %d kept (set by hand), %d without a pay period, %d failed', $uid, $changed, $dry ? 'would change' : 'changed', $same, $kept, $none, $failed));
+		// payslips of two months share their template: with their own dates they are no copies of each other
+		$freed = 0;
+		$marked = array_filter($this->store->docs($uid, ['type' => 'payslip', 'status' => ['filed', 'review']], 5000), fn ($d) => !empty($d['dupOf']));
+		usort($marked, fn ($a, $b) => $a['id'] <=> $b['id']);
+		foreach ($marked as $d) {
+			if ($dry) {
+				$output->writeln(sprintf('#%d  %s: marked as a copy of #%d, would be checked again', $d['id'], $d['original'], $d['dupOf']));
+				continue;
+			}
+			try {
+				if ($this->processor->recheckDuplicate($uid, (int)$d['id'])) {
+					$freed++;
+					$output->writeln(sprintf('#%d  %s: no longer marked as a copy of #%d', $d['id'], $d['original'], $d['dupOf']));
+				}
+			} catch (\Throwable $e) {
+				$failed++;
+				$output->writeln('<error>      ' . $e->getMessage() . '</error>');
+			}
+		}
+		$output->writeln(sprintf('%s: %d %s, %d already right, %d kept (set by hand), %d without a pay period, %d freed from a false copy mark, %d failed', $uid, $changed, $dry ? 'would change' : 'changed', $same, $kept, $none, $freed, $failed));
 		return $failed > 0 ? 1 : 0;
 	}
 }

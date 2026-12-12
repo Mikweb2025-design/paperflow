@@ -388,10 +388,10 @@ class Processor {
 	}
 
 	/** the earlier document this one duplicates (score >= 0.85), or null */
-	private function findDuplicate(string $uid, int $id, array $doc): ?array {
+	private function findDuplicate(string $uid, int $id, array $doc, ?int $onlyBefore = null): ?array {
 		$others = [];
 		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $o) {
-			if ($o['id'] === $id) {
+			if ($o['id'] === $id || ($onlyBefore !== null && $o['id'] > $onlyBefore)) {
 				continue;
 			}
 			$others[] = ['id' => $o['id'], 'created' => $o['created'], 'correspondent' => $o['correspondent'], 'invoiceNo' => $o['invoiceNo'], 'amount' => $o['amount'],
@@ -401,6 +401,32 @@ class Processor {
 			'date' => $doc['date'] ?? null, 'hash' => $doc['fileHash'] ?? null, 'signature' => $doc['minhash'] ?? null, 'text' => $doc['text'] ?? ''];
 		$found = Duplicates::find($me, $others, 0.8);
 		return ($found[0]['score'] ?? 0) >= 0.85 ? $found[0] : null;
+	}
+
+	/**
+	 * Checks a document that is marked as a copy again with the current rules (the text of the saved document is not read again:
+	 * its signature and hash are stored). A mark that no longer holds is removed, a different original is taken over.
+	 * Returns true when the mark changed.
+	 */
+	public function recheckDuplicate(string $uid, int $id): bool {
+		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
+		if (empty($doc['dupOf'])) {
+			return false;
+		}
+		$found = $this->findDuplicate($uid, $id, $doc + ['text' => ''], $id);
+		$new = $found === null ? null : (int)$found['id'];
+		if ($new === (int)$doc['dupOf']) {
+			return false;
+		}
+		$fields = $doc['fields'];
+		if ($found === null) {
+			unset($fields['duplicate']);
+		} else {
+			$fields['duplicate'] = $found;
+		}
+		$this->store->updateDoc($uid, $id, ['dupOf' => $new, 'fields' => $fields]);
+		$this->store->addLog($uid, $id, 'edit', [['op' => 'fields', 'before' => ['dupOf' => $doc['dupOf']], 'after' => ['dupOf' => $new]]], $this->now());
+		return true;
 	}
 
 	/** open bills a booking can pay */

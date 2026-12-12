@@ -15,7 +15,7 @@ namespace OCA\Paperflow\Domain;
  *  - same correspondent + same amount + same date             -> same_amount_date (0.85)
  *  - near-identical text (word 3-shingles, MinHash estimate)  -> same_text      (0.80 .. 0.90)
  * A different invoice number or amount on both sides vetoes the text signal (monthly bills look alike) unless the
- * texts are practically identical. Pairs come from blocking keys + LSH bands, so groups() scales to large archives.
+ * texts are practically identical; a different date on both sides vetoes it for good (payslips of two months share their template). Pairs come from blocking keys + LSH bands, so groups() scales to large archives.
  */
 final class Duplicates {
 	public const HASHES = 128;
@@ -128,7 +128,9 @@ final class Duplicates {
 		if ($sigA !== null && $sigB !== null) {
 			$sim = self::similarity($sigA, $sigB);
 			$veto = ($na !== '' && $nb !== '' && $na !== $nb) || ($amA !== null && $amB !== null && (int)$amA !== (int)$amB);
-			if ($sim >= self::TEXT_THRESHOLD && (!$veto || $sim >= self::TEXT_VETO_OVERRIDE)) {
+			// the same text on two different dates is two documents (payslips, statements, standing letters share a template), never a copy
+			$otherDate = !empty($a['date']) && !empty($b['date']) && $a['date'] !== $b['date'];
+			if ($sim >= self::TEXT_THRESHOLD && !$otherDate && (!$veto || $sim >= self::TEXT_VETO_OVERRIDE)) {
 				$score = max($score, 0.8 + 0.1 * ($sim - self::TEXT_THRESHOLD) / (1 - self::TEXT_THRESHOLD));
 				$reasons[] = ['code' => 'same_text', 'detail' => round($sim, 3)];
 			}
