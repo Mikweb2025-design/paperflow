@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Controller;
 
 use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Domain\Asn;
 use OCA\Paperflow\Domain\SeparatorSheet;
+use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Service\Mega;
 use OCA\Paperflow\Service\PayRuns;
 use OCA\Paperflow\Service\Processor;
@@ -23,12 +25,13 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\Files\NotFoundException;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 
 /** Savings Finder, Retention Advisor, year story and the Stack Splitter. */
 class MegaController extends Controller {
-	public function __construct(IRequest $request, private IUserSession $session, private Settings $settings, private Mega $mega, private Stacks $stacks, private PayRuns $payRuns, private Processor $processor, private LoggerInterface $logger) {
+	public function __construct(IRequest $request, private IUserSession $session, private Settings $settings, private Mega $mega, private Stacks $stacks, private PayRuns $payRuns, private Processor $processor, private Store $store, private IURLGenerator $urls, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -77,6 +80,44 @@ class MegaController extends Controller {
 	#[NoAdminRequired]
 	public function payRunPaid(): Response {
 		return $this->run(fn (string $uid) => $this->payRuns->markPaid($uid, (string)($this->body()['runId'] ?? '')));
+	}
+
+	// ---- archive serial numbers ---------------------------------------------------------------------------------
+
+	#[NoAdminRequired]
+	public function asnInfo(): Response {
+		return $this->run(fn (string $uid) => ['next' => $this->store->maxAsn($uid) + 1, 'layouts' => array_map(fn ($l) => ['perSheet' => $l[0] * $l[1]], Asn::LAYOUTS), 'maxLabels' => Asn::MAX_LABELS]);
+	}
+
+	#[NoAdminRequired]
+	public function asnLookup(int $n): Response {
+		return $this->run(function (string $uid) use ($n) {
+			$id = $this->store->asnOwner($uid, $n) ?? throw new NotFoundException('asn');
+			return ['id' => $id, 'asn' => $n];
+		});
+	}
+
+	/** gives a document the next free number, or the given one */
+	#[NoAdminRequired]
+	public function asnAssign(): Response {
+		return $this->run(function (string $uid) {
+			$b = $this->body();
+			$id = (int)($b['id'] ?? 0);
+			$n = Asn::parse($b['asn'] ?? null) ?? ($this->store->maxAsn($uid) + 1);
+			return $this->processor->update($uid, $id, ['asn' => $n]);
+		});
+	}
+
+	#[NoAdminRequired]
+	public function asnLabels(): Response {
+		return $this->run(function (string $uid) {
+			$p = $this->request->getParams();
+			$from = (int)($p['from'] ?? 0) ?: ($this->store->maxAsn($uid) + 1);
+			$layout = isset(Asn::LAYOUTS[(string)($p['layout'] ?? '')]) ? (string)$p['layout'] : 'l24';
+			$app = $this->urls->getAbsoluteURL($this->urls->linkToRoute('paperflow.page.index'));
+			$pdf = Asn::labelsPdf($app, $from, max(1, min(Asn::MAX_LABELS, (int)($p['count'] ?? 24))), max(0, (int)($p['skip'] ?? 0)), $layout, !empty($p['guides']));
+			return new DataDownloadResponse($pdf, 'Paperflow-labels-' . Asn::format($from) . '.pdf', 'application/pdf');
+		});
 	}
 
 	#[NoAdminRequired]

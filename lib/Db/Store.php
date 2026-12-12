@@ -14,8 +14,8 @@ use OCP\IDBConnection;
 class Store {
 	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
 		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error',
-		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded', 'paid_tx', 'minhash', 'file_hash'];
-	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded'];
+		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded', 'paid_tx', 'minhash', 'file_hash', 'asn'];
+	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded', 'asn'];
 
 	public function __construct(private IDBConnection $db) {
 	}
@@ -36,7 +36,7 @@ class Store {
 			'learned' => json_decode((string)($r['learned'] ?? ''), true) ?: null,
 			'warrantyEnd' => $r['warranty_end'] ?? null, 'product' => $r['product'] ?? null, 'taxCat' => $r['tax_cat'] ?? null, 'period' => $r['period'] ?? null,
 			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null, 'wReminded' => isset($r['w_reminded']) ? (int)$r['w_reminded'] : null,
-			'paidTx' => json_decode((string)($r['paid_tx'] ?? ''), true) ?: null, 'minhash' => $r['minhash'] ?? null, 'fileHash' => $r['file_hash'] ?? null,
+			'paidTx' => json_decode((string)($r['paid_tx'] ?? ''), true) ?: null, 'minhash' => $r['minhash'] ?? null, 'fileHash' => $r['file_hash'] ?? null, 'asn' => isset($r['asn']) ? (int)$r['asn'] : null,
 		];
 	}
 
@@ -82,6 +82,22 @@ class Store {
 		}
 		$q->executeStatement();
 		return $q->getLastInsertId();
+	}
+
+	/** the document that carries an archive number, if any */
+	public function asnOwner(string $uid, int $asn): ?int {
+		$q = $this->db->getQueryBuilder();
+		$q->select('id')->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+			->andWhere($q->expr()->eq('asn', $q->createNamedParameter($asn, IQueryBuilder::PARAM_INT)))->setMaxResults(1);
+		$r = $q->executeQuery()->fetchOne();
+		return $r === false ? null : (int)$r;
+	}
+
+	public function maxAsn(string $uid): int {
+		$q = $this->db->getQueryBuilder();
+		$q->select($q->func()->max('asn'))->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$r = $q->executeQuery()->fetchOne();
+		return $r === false || $r === null ? 0 : (int)$r;
 	}
 
 	public function updateDoc(string $uid, int $id, array $d): void {

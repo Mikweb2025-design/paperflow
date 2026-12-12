@@ -10,6 +10,7 @@ namespace OCA\Paperflow\Service;
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Analyzer;
+use OCA\Paperflow\Domain\Asn;
 use OCA\Paperflow\Domain\BankStatement;
 use OCA\Paperflow\Domain\Deadlines;
 use OCA\Paperflow\Domain\Duplicates;
@@ -628,7 +629,7 @@ class Processor {
 		return ['type' => $doc['type'], 'correspondent' => $doc['correspondent'], 'tags' => $doc['tags']];
 	}
 
-	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid', 'taxCat', 'product', 'warrantyEnd'];
+	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid', 'taxCat', 'product', 'warrantyEnd', 'asn'];
 
 	/** validates user input for the editable fields @return array{0:array,1:list<string>} [values, invalid keys] */
 	public static function cleanFields(array $in): array {
@@ -682,6 +683,13 @@ class Processor {
 				case 'paid':
 					$out[$k] = (bool)$v;
 					break;
+				case 'asn':
+					try {
+						$out[$k] = Asn::parse($v);
+					} catch (\InvalidArgumentException) {
+						$bad[] = $k;
+					}
+					break;
 				default:
 					$s = trim((string)$v);
 					$out[$k] = $s === '' ? null : mb_substr($s, 0, $k === 'invoiceNo' ? 64 : 190);
@@ -705,6 +713,12 @@ class Processor {
 		[$vals, $bad] = self::cleanFields($in);
 		if ($bad !== []) {
 			throw new \InvalidArgumentException(implode(',', $bad));
+		}
+		if (($vals['asn'] ?? null) !== null) {
+			$owner = $this->store->asnOwner($uid, $vals['asn']);
+			if ($owner !== null && $owner !== $id) {
+				throw new \InvalidArgumentException('asn_taken');
+			}
 		}
 		$before = [];
 		foreach ($vals as $k => $v) {

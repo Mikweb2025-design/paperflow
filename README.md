@@ -47,6 +47,8 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 * **Calm navigation** (0.4): five tabs (Inbox, Review, Archive, Insights, Settings), search and "+" on the right, a
   Ctrl/Cmd+K command palette, a bottom bar on phones. Saved views, bulk actions with one undo, a page per sender and
   "send to your accountant" as an expiring Nextcloud link live inside those pages.
+* **Money flow** (0.7): an animated Sankey river of where the year's money went, from senders to kinds of document; hover to follow it, click to open the documents.
+* **Archive numbers and QR labels** (0.7): give your paper originals a number, print a sheet of QR stickers (Avery 3474-style or 65-up), stick one on each paper or folder; scanning the sticker with your phone opens the document in Paperflow.
 * **Pay run** (0.6): tick your open bills and get one SEPA bank file (pain.001) for your online banking; you approve it with your TAN, Paperflow never moves money. Bills that name a new IBAN for a known sender are flagged and never ticked for you (invoice-fraud guard).
 * **Expense reports** (0.5): pick a period, tick the proposed receipts, check VAT and categories, add mileage and per diem, export a PDF with the receipts, a CSV and a ZIP, share a link, track submitted and reimbursed (suggested from your bank statement). Rates for mileage and per diem are guidance only.
 * **Savings Finder**: price increases, duplicate contracts, Skonto, fee risks, cancellation windows, unmatched credit

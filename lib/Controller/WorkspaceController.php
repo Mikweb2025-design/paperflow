@@ -116,7 +116,7 @@ class WorkspaceController extends Controller {
 			$docs = [];
 			foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $d) {
 				$docs[] = ['id' => $d['id'], 'name' => $d['name'], 'type' => $d['type'], 'correspondent' => $d['correspondent'], 'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'],
-					'invoiceNo' => $d['invoiceNo'], 'status' => $d['status'], 'tags' => $d['tags'], 'paid' => $d['paid'], 'due' => $d['due']];
+					'invoiceNo' => $d['invoiceNo'], 'status' => $d['status'], 'tags' => $d['tags'], 'paid' => $d['paid'], 'due' => $d['due'], 'asn' => $d['asn']];
 			}
 			return ['docs' => $docs];
 		});

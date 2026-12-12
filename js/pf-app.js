@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { overview: 'chart', money: 'wallet', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
+  var SUB_ICONS = { overview: 'chart', money: 'wallet', flow: 'chart', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -86,8 +86,8 @@
     if (S.index && !force) { return Promise.resolve(S.index); }
     return PF.api('GET', '/api/index').then(function (r) { S.index = r.docs; return r.docs; });
   }
-  function docMeta(d) { return [PF.typeLabel(d.type), d.date ? PF.date(d.date) : '', d.amount != null ? PF.money(d.amount, d.currency) : ''].filter(Boolean).join(' · '); }
-  function docFields(d) { return [d.correspondent || '', d.name || '', d.invoiceNo || '', d.date || '', d.amount != null ? PF.amountInput(d.amount) : '']; }
+  function docMeta(d) { return [PF.typeLabel(d.type), d.date ? PF.date(d.date) : '', d.amount != null ? PF.money(d.amount, d.currency) : '', d.asn ? 'ASN ' + d.asn : ''].filter(Boolean).join(' · '); }
+  function docFields(d) { return [d.correspondent || '', d.name || '', d.invoiceNo || '', d.date || '', d.amount != null ? PF.amountInput(d.amount) : '', PF.asnText ? PF.asnText(d) : '']; }
 
   /* ---- actions shared by the + menu and the palette */
   function doAction(id) {
@@ -102,13 +102,14 @@
       case 'share': PF.ws.shareDialog({ ctx: ctx() }); break;
       case 'share-log': PF.ws.shareDialog({ ctx: ctx(), tab: 'log' }); break;
       case 'separator': location.href = PF.url('/api/separator'); break;
+      case 'asn-labels': go('settings/scanning'); break;
       case 'theme': var order = ['auto', 'light', 'dark'], cur = (S.data.settings.ui || {}).theme || 'auto'; var nx = order[(order.indexOf(cur) + 1) % 3]; saveUi({ theme: nx }); PF.toast(t('ws_theme_now', { v: t('nv_theme_' + nx) })); break;
       case 'density': saveUi({ density: ((S.data.settings.ui || {}).density === 'compact') ? 'comfortable' : 'compact' }); break;
       case 'save-view': if (S.view === 'archive' && PF.ws.hasFilters(S.filters)) { PF.ws.viewDialog(null, PF.ws.pickFilters(S.filters), function (sv) { if (sv) { S.viewId = sv.id; } render('archive'); }); } else { PF.toast(t('ws_save_view_hint')); go('archive'); } break;
     }
   }
 
-  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/payrun', 'payrun'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
+  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
     ['insights/savings', 'savings'], ['insights/year', 'year'], ['insights/retention', 'retention'], ['settings', 'settings'], ['settings/rules', 'rules'], ['settings/scanning', 'scanning']];
   function paletteItems() {
     var items = [];
@@ -118,7 +119,7 @@
     });
     [['upload', 'upload', 'nv_add_upload', 'nv_add_upload_d'], ['scan', 'phone', 'nv_add_scan', 'nv_add_scan_d'], ['new-rule', 'bolt', 'nv_add_rule', 'nv_add_rule_d'], ['ask', 'ask', 'nv_add_ask', 'nv_add_ask_d'],
       ['sort', 'sparkle', 'ws_a_sort', 'ws_a_sort_d'], ['export', 'download', 'ws_a_export', 'ws_a_export_d'], ['tax-package', 'briefcase', 'ws_a_tax', 'ws_a_tax_d'], ['share', 'send', 'ws_share_title', 'ws_share_sub_short'], ['share-log', 'clock', 'ws_share_log', 'ws_share_sub_short'],
-      ['new-expense', 'receipt', 'ex_pal_new', 'ex_pal_new_d'], ['separator', 'download', 'sep_print', 'sep_print_d'], ['save-view', 'filter', 'ws_view_save', 'ws_view_sub'], ['theme', 'moon', 'ws_a_theme', 'ws_a_theme_d'], ['density', 'grid', 'ws_a_density', 'ws_a_density_d']].forEach(function (a) {
+      ['new-expense', 'receipt', 'ex_pal_new', 'ex_pal_new_d'], ['separator', 'download', 'sep_print', 'sep_print_d'], ['asn-labels', 'tag', 'asn_pal', 'asn_pal_d'], ['save-view', 'filter', 'ws_view_save', 'ws_view_sub'], ['theme', 'moon', 'ws_a_theme', 'ws_a_theme_d'], ['density', 'grid', 'ws_a_density', 'ws_a_density_d']].forEach(function (a) {
       items.push({ id: 'act:' + a[0], group: 'actions', title: t(a[2]), subtitle: t(a[3]), icon: a[1] });
     });
     PF.ws.views.forEach(function (v) { items.push({ id: 'view:' + v.id, group: 'saved', title: v.name, subtitle: PF.ws.describe(v.filters).join(' · '), icon: v.icon }); });
@@ -190,6 +191,11 @@
     var r = PFNav.resolveHash(location.hash);
     if (r.redirect && r.page !== 'doc') { history.replaceState(null, '', '#' + r.canonical); }
     if (r.page === 'doc') { openDoc(r.arg); if (!main.firstChild) { render('inbox'); } return; }
+    if (r.page === 'asn') {
+      PF.api('GET', '/api/asn/' + r.arg).then(function (x) { history.replaceState(null, '', '#doc/' + x.id); route(); },
+        function (e) { history.replaceState(null, '', '#archive'); route(); if (e.status === 404) { PF.toast(t('asn_notfound', { n: r.arg })); } else { fail(e); } });
+      return;
+    }
     closeSheet(true);
     if (r.page === 'sender') { renderCorrespondent(r.arg); return; }
     if (r.page === 'view') { var sv = PF.ws.viewById(r.arg); S.viewId = sv ? sv.id : null; S.filters = sv ? PF.ws.toState(sv.filters) : {}; history.replaceState(null, '', '#archive'); render('archive'); return; }
@@ -832,7 +838,7 @@
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
     var c2 = Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } });
-    var fn = ({ overview: viewOverview, money: PF.views.cashflow, payrun: PF.views.payrun, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
+    var fn = ({ overview: viewOverview, money: PF.views.cashflow, flow: PF.views.flow, payrun: PF.views.payrun, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
     if (fn) { fn(body, c2); }
   }
 
@@ -1042,6 +1048,7 @@
               PF.api('PUT', '/api/doc/' + id, { paid: true }).then(function () { PF.confetti(null, null, 70); PF.toast(t('paid_done')); return load(); }).then(function () { openDoc(id, true); }).catch(fail);
             }),
             PF.einvoiceBlock ? PF.einvoiceBlock(doc) : null,
+            PF.asnBlock ? PF.asnBlock(doc, function () { S.index = null; load().then(function () { openDoc(id, true); }); }) : null,
             doc.status === 'review' ? h('div', { class: 'pf-note warn' }, PF.icon('review', 16), h('span', { text: t('sheet_review') }), h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/accept', form.values()).then(function (r) { PF.toast(t('filed_to', { path: r.path })); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('check', 15), t('accept'))) : null,
             form.el,
             h('div', { class: 'pf-sheet-actions' }, save,

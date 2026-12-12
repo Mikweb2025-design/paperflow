@@ -1,0 +1,38 @@
+/* Paperflow - Geldfluss: the animated Sankey diagram. */
+.pf-fl { display: grid; gap: 18px; }
+.pf-fl-body { display: grid; gap: 18px; }
+.pf-fl-years { display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-fl-kpis { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 14px; }
+.pf-fl-kpi { display: grid; gap: 2px; align-content: start; padding: 16px 18px; border-radius: 18px; background: var(--pf-card); border: 1px solid var(--pf-border); min-width: 0; }
+.pf-fl-kpi small { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pf-muted); }
+.pf-fl-kpi b { font-size: 19px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-fl-kpi span { font-size: 13px; color: var(--pf-muted); font-variant-numeric: tabular-nums; }
+.pf-fl-kpi-main { background: linear-gradient(135deg, color-mix(in srgb, var(--pf-accent) 18%, var(--pf-card)), color-mix(in srgb, var(--pf-accent-2) 14%, var(--pf-card))); border-color: color-mix(in srgb, var(--pf-accent) 30%, var(--pf-border)); }
+.pf-fl-kpi-main .pf-fl-big { font-size: 34px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pf-fl-delta { font-weight: 700; }
+.pf-fl-delta.up { color: #ef4444; }
+.pf-fl-delta.down { color: #10b981; }
+.pf-fl-chart { position: relative; padding: 18px 12px 10px; border-radius: 22px; border: 1px solid var(--pf-border); background:
+  radial-gradient(900px 300px at 12% 0%, color-mix(in srgb, var(--pf-accent) 10%, transparent), transparent 70%),
+  radial-gradient(700px 260px at 95% 100%, color-mix(in srgb, var(--pf-accent-2) 10%, transparent), transparent 70%), var(--pf-card); }
+.pf-fl-scroll { overflow-x: auto; }
+.pf-flow { display: block; width: 100%; min-width: 640px; height: auto; }
+.pf-flow-hint, .pf-fl-hint { margin: 6px 8px 2px; font-size: 12.5px; text-align: center; }
+.pf-flow-link { opacity: 0; animation: pf-flow-in .7s cubic-bezier(.2, .8, .2, 1) forwards; transition: opacity .25s; }
+.pf-flow-band { opacity: .5; transition: opacity .25s; mix-blend-mode: normal; }
+.pf-flow-spark { stroke: #fff; stroke-linecap: round; stroke-dasharray: 1 26; opacity: .75; animation: pf-flow-run linear infinite; pointer-events: none; }
+.pf-flow-hit { stroke: transparent; cursor: pointer; }
+.pf-flow-node { transition: opacity .25s, filter .25s; outline: none; }
+.pf-flow-node.go { cursor: pointer; }
+.pf-flow-node:focus-visible { stroke: var(--pf-text); stroke-width: 2; }
+.pf-flow-label { font-size: 13px; font-weight: 700; fill: var(--pf-text); pointer-events: none; }
+.pf-flow-sub { font-size: 11.5px; fill: var(--pf-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.pf-flow.hl .pf-flow-link { opacity: .12 !important; }
+.pf-flow.hl .pf-flow-link.on { opacity: 1 !important; }
+.pf-flow.hl .pf-flow-link.on .pf-flow-band { opacity: .85; }
+.pf-flow.hl .pf-flow-node { opacity: .35; }
+.pf-flow.hl .pf-flow-node.on { opacity: 1; filter: drop-shadow(0 0 6px rgba(120, 130, 255, .55)); }
+@keyframes pf-flow-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes pf-flow-run { to { stroke-dashoffset: -27; } }
+@media (max-width: 860px) { .pf-fl-kpis { grid-template-columns: 1fr 1fr; } .pf-fl-kpi-main { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .pf-flow-link { animation: none; opacity: 1; } .pf-flow-spark { animation: none; opacity: 0; } }

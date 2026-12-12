@@ -1,0 +1,17 @@
+/* Paperflow - archive serial numbers (document sheet block and the label sheet card). */
+.pf-asn { display: grid; gap: 8px; }
+.pf-asn h3 { margin: 0; }
+.pf-asn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pf-asn-chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 12px; font-variant-numeric: tabular-nums; border: 1px solid color-mix(in srgb, var(--pf-accent) 35%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--pf-accent) 12%, transparent), color-mix(in srgb, var(--pf-accent-2) 10%, transparent)); }
+.pf-asn-chip .pf-ico { align-self: center; color: var(--pf-accent); }
+.pf-asn-chip b { font-size: 18px; letter-spacing: .04em; }
+.pf-asn-chip small { font-size: 11px; font-weight: 700; color: var(--pf-muted); letter-spacing: .08em; }
+.pf-asn-in { width: 110px; min-height: 34px; }
+.pf-asn-help { margin: 0; font-size: 12.5px; }
+.pf-asn-card { display: grid; gap: 12px; }
+.pf-asn-card h3, .pf-asn-card p { margin: 0; }
+.pf-asn-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pf-asn-form .pf-input { width: 100%; min-width: 0; }
+.pf-asn-make { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+@media (max-width: 760px) { .pf-asn-form { grid-template-columns: 1fr 1fr; } }

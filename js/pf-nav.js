@@ -13,7 +13,7 @@
     { id: 'insights', icon: 'chart' }, { id: 'settings', icon: 'settings' }
   ];
   NAV.PHONE_TABS = ['inbox', 'review', 'archive', 'insights'];
-  NAV.INSIGHTS = ['overview', 'money', 'payrun', 'subscriptions', 'warranties', 'tax', 'expenses', 'savings', 'year', 'retention'];
+  NAV.INSIGHTS = ['overview', 'money', 'flow', 'payrun', 'subscriptions', 'warranties', 'tax', 'expenses', 'savings', 'year', 'retention'];
   NAV.SETTINGS = ['general', 'rules', 'scanning'];
   /* hashes of earlier versions keep working: they redirect to their new place */
   NAV.LEGACY = { overview: 'insights', cashflow: 'insights/money', subscriptions: 'insights/subscriptions', warranties: 'insights/warranties', tax: 'insights/tax', rules: 'settings/rules' };
@@ -26,6 +26,8 @@
     if (!h) { return out('inbox', null, null, 'inbox'); }
     var m = /^doc\/(\d+)$/.exec(h);
     if (m) { return out('doc', null, +m[1], h); }
+    m = /^asn\/(\d{1,10})$/.exec(h);
+    if (m) { return out('asn', null, +m[1], h); }
     m = /^c\/(.+)$/.exec(h);
     if (m) { return out('sender', null, safeDecode(m[1]), h); }
     m = /^v\/([A-Za-z0-9_-]+)$/.exec(h);

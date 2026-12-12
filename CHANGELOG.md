@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 - 2026-12-12
+
+* **Money flow** (Insights, Money flow): your year's spending as an animated river. Senders on the left, kinds of document on the right, ribbons as thick as the amounts, with light flowing through them. Hover to follow the money from a sender or a category, click to open its documents, switch the year, see the change against the year before. Computed in the browser from the document index, nothing leaves your Nextcloud.
+* **Archive numbers (ASN) and QR labels for the paper originals.** Keep the paper in a binder? Give each document a number (document sheet, "Give the next number", or type your own) and print the sticker: Settings > Scanning > Archive labels makes an A4 sheet of QR labels (24 per sheet, 70 x 36 mm, or 65 per sheet, 38.1 x 21.2 mm), starts at the next free number and can skip labels you already used. Scan a sticker with the phone camera and Paperflow opens that document (`#asn/42`); the number is also found in the Ctrl+K palette ("asn 42").
+* A number belongs to one document per user (a taken number is refused), can be changed or removed, and every change goes through the normal undoable history. Numbers up to 2 billion; labels show them padded (`000042`).
+* The label PDF is made on the server without any library; the QR codes were decoded back with an independent reader to be sure they hold the right link.
+
 ## 0.6.0 - 2026-12-12
 
 * **Pay run** (Insights, Pay run): all open bills in one SEPA bank file. Tick the bills (overdue and soon-due ones are ticked for you), pick the date, and Paperflow makes a standard ISO 20022 `pain.001.001.03` file that any online banking imports as a bulk transfer. You approve it with your TAN; Paperflow never touches your money. The file is checked against the official schema in the tests.

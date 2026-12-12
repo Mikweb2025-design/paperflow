@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="../../css/pf-mega.css">
 <link rel="stylesheet" href="../../css/pf-expenses.css">
 <link rel="stylesheet" href="../../css/pf-payrun.css">
+<link rel="stylesheet" href="../../css/pf-asn.css">
+<link rel="stylesheet" href="../../css/pf-flow.css">
 <style>
   html, body { margin: 0; height: 100%; }
   body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff; color: #1d2030; --color-main-background: #fff; --color-main-text: #1d2030; --color-text-maxcontrast: #6b7080; }
@@ -45,17 +47,25 @@
     return list.map(function (i) { if (exported[i.id]) { i.flags.exported = exported[i.id]; i.selected = false; } return i; });
   }
   function payrun() { var it = items(); return { items: it, skipped: { noIban: empty ? 0 : 2, badIban: 0, foreign: empty ? 0 : 1 }, total: it.reduce(function (s, i) { return s + i.amount; }, 0), selectedTotal: 0, today: today, payer: payer, payerOk: !!payer.iban, runs: runs.slice().reverse(), currency: 'EUR' }; }
-  var inbox = { uid: 'lena', pending: { count: 0 }, review: [], errors: [], recent: [], drawers: {}, total: 12, level: {}, today: today, davRoot: '/remote.php/dav/files/lena',
+  var inbox = { uid: 'lena', pending: [], review: [], errors: [], recent: [], drawers: {}, total: 12, level: {}, today: today, davRoot: '/remote.php/dav/files/lena',
     settings: { lang: lang, ui: { theme: 'auto', density: 'comfortable' }, country: 'DE', onboarded: '1' } };
   var year = { year: 2026, years: [2026, 2025], totals: { documents: 214, pages: 520, hoursSaved: 21.4, currency: 'EUR' }, slides: [] };
   var routes = {
-    'GET /api/inbox': inbox, 'GET /api/alerts': { alerts: [], seen: [] }, 'GET /api/index': { docs: [] }, 'GET /api/views': { views: [] }, 'GET /api/year': year, 'GET /api/payrun': payrun,
+    'GET /api/inbox': inbox, 'GET /api/alerts': { alerts: [], seen: [] }, 'GET /api/index': { docs: [{ id: 7, name: 'Rechnung', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2026-11-03', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177', status: 'filed', tags: [], paid: false, due: '2026-12-05', asn: 42 }].concat([['insurance', 'Allianz Versicherungs-AG', 125000], ['tax', 'Finanzamt Nordhafen', 240000], ['invoice', 'Telekom Deutschland GmbH', 49990], ['medical', 'Dr. med. Weber', 18020], ['receipt', 'Bauhaus', 45990], ['contract', 'Hausverwaltung Mertens', 112500], ['invoice', 'Vodafone', 29990], ['receipt', 'REWE', 23000]].map(function (x, i) { return { id: 20 + i, name: x[1], type: x[0], correspondent: x[1], date: '2026-0' + (1 + i) + '-10', amount: x[2], currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }; })).concat([{ id: 40, name: 'Alt', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2025-03-10', amount: 70000, currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }]) }, 'GET /api/views': { views: [] }, 'GET /api/year': year, 'GET /api/payrun': payrun,
     'GET /api/overview': { totals: { docs: 0 }, currency: 'EUR' }, 'GET /api/history': { history: [] },
     'POST /api/payrun/payer': function (b) { if (!/^DE\d{20}$/.test(String(b.iban || '').replace(/\s+/g, ''))) { return [400, { error: 'invalid', fields: ['payer_iban'] }]; } payer = { name: b.name, iban: String(b.iban).replace(/\s+/g, ''), bic: b.bic || '' }; return payer; },
     'POST /api/payrun/file': function (b) { var ids = b.ids || []; ids.forEach(function (id) { exported[id] = today; }); var cents = 0; ids.forEach(function (id) { cents += ({ 1: 8635, 2: 4999, 3: 125000, 4: 18020, 5: 112500 })[id] || 0; });
       runs.push({ id: 'PF-X' + ids.length, date: today, count: ids.length, totalCents: cents, execDate: b.date, paid: false }); window.LAST_FILE_REQUEST = b; return { filename: 'paperflow-zahlungslauf-20261212.xml', xml: '<x/>', count: ids.length, totalCents: cents, execDate: b.date, runId: 'PF-X' + ids.length }; },
-    'POST /api/payrun/paid': function () { runs.forEach(function (r) { r.paid = true; }); return { marked: 3 }; }
+    'POST /api/payrun/paid': function () { runs.forEach(function (r) { r.paid = true; }); return { marked: 3 }; },
+    'GET /api/docs': { docs: [] },
+    'GET /api/asn': { next: 43, maxLabels: 480, layouts: { l24: { perSheet: 24 }, l65: { perSheet: 65 } } },
+    'GET /api/asn/42': { id: 7, asn: 42 }, 'GET /api/asn/999': [404, { error: 'not_found' }],
+    'GET /api/doc/7': function () { return doc7; },
+    'POST /api/asn/assign': function (b) { doc7.asn = 43; return doc7; },
+    'PUT /api/doc/7': function (b) { if ('asn' in b) { if (b.asn === 5) { return [400, { error: 'invalid', fields: ['asn_taken'] }]; } doc7.asn = b.asn; } return doc7; }
   };
+  var doc7 = { id: 7, name: '2026-11-03 Stadtwerke Nordhafen Rechnung.pdf', original: 'IMG_0042.pdf', status: 'filed', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2026-11-03', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177',
+    tags: ['Strom'], due: '2026-12-05', paid: false, paidAt: null, paidRef: null, asn: null, pages: 2, size: 120000, engine: 'text', text: 'Rechnung', fields: {}, history: [], deadlines: [], fileId: 99, path: '/Paperflow/Rechnungen', thumbUrl: null, viewUrl: 'data:text/plain,x', fileUrl: '#', davUrl: '#', urgency: null, confidence: 0.95, boxes: [] };
   window.fetch = function (url, opt) {
     var m = (opt && opt.method) || 'GET', path = String(url).replace(/^.*\/apps\/paperflow/, '').split('?')[0];
     var body = opt && opt.body ? JSON.parse(opt.body) : undefined;
@@ -84,6 +94,8 @@
 <script src="../../js/pf-split.js"></script>
 <script src="../../js/pf-mega.js"></script>
 <script src="../../js/pf-payrun.js"></script>
+<script src="../../js/pf-flow.js"></script>
+<script src="../../js/pf-asn.js"></script>
 <script src="../../js/pf-expenses.js"></script>
 <script src="../../js/pf-workspace.js"></script>
 <script src="../../js/pf-app.js"></script>

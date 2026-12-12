@@ -8,6 +8,8 @@ const ok = (c, m) => { checks++; if (!c) { failed++; console.error('FAIL', m); }
 const S = require(path.join(root, 'js/pf-i18n.js'));
 require(path.join(root, 'js/pf-i18n-050.js')); // merges the expense strings into S
 require(path.join(root, 'js/pf-payrun.js')); // merges the pay run strings into S
+require(path.join(root, 'js/pf-flow.js')); // merges the money flow strings into S
+require(path.join(root, 'js/pf-asn.js')); // merges the archive number strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {
   ok(keys.every((k) => k in S[l]), l + ' misses keys: ' + keys.filter((k) => !(k in S[l])).join(','));
