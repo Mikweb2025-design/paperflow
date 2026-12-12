@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../css/pf-payrun.css">
 <link rel="stylesheet" href="../../css/pf-asn.css">
 <link rel="stylesheet" href="../../css/pf-flow.css">
+<link rel="stylesheet" href="../../css/pf-radar.css">
 <style>
   html, body { margin: 0; height: 100%; }
   body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff; color: #1d2030; --color-main-background: #fff; --color-main-text: #1d2030; --color-text-maxcontrast: #6b7080; }
@@ -52,7 +53,7 @@
   var year = { year: 2026, years: [2026, 2025], totals: { documents: 214, pages: 520, hoursSaved: 21.4, currency: 'EUR' }, slides: [] };
   var routes = {
     'GET /api/inbox': inbox, 'GET /api/alerts': { alerts: [], seen: [] }, 'GET /api/index': { docs: [{ id: 7, name: 'Rechnung', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2026-11-03', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177', status: 'filed', tags: [], paid: false, due: '2026-12-05', asn: 42 }].concat([['insurance', 'Allianz Versicherungs-AG', 125000], ['tax', 'Finanzamt Nordhafen', 240000], ['invoice', 'Telekom Deutschland GmbH', 49990], ['medical', 'Dr. med. Weber', 18020], ['receipt', 'Bauhaus', 45990], ['contract', 'Hausverwaltung Mertens', 112500], ['invoice', 'Vodafone', 29990], ['receipt', 'REWE', 23000]].map(function (x, i) { return { id: 20 + i, name: x[1], type: x[0], correspondent: x[1], date: '2026-0' + (1 + i) + '-10', amount: x[2], currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }; })).concat([{ id: 40, name: 'Alt', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2025-03-10', amount: 70000, currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }]) }, 'GET /api/views': { views: [] }, 'GET /api/year': year, 'GET /api/payrun': payrun,
-    'GET /api/overview': { totals: { docs: 0 }, currency: 'EUR' }, 'GET /api/history': { history: [] },
+    'GET /api/overview': { totals: { docs: 0 }, currency: 'EUR', deadlines: [{ id: 7, date: '2026-12-05', kind: 'payment', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR' }, { id: 21, date: '2026-12-12', kind: 'payment', correspondent: 'Telekom Deutschland GmbH', type: 'invoice', amount: 4999, currency: 'EUR' }, { id: 22, date: '2026-12-15', kind: 'payment', correspondent: 'Allianz Versicherungs-AG', type: 'insurance', amount: 125000, currency: 'EUR' }, { id: 23, date: '2026-12-31', kind: 'cancellation', correspondent: 'Fitnessstudio Nordhafen', type: 'contract', amount: null, currency: null }, { id: 24, date: '2027-01-20', kind: 'payment', correspondent: 'Dr. med. Weber', type: 'medical', amount: 18020, currency: 'EUR' }, { id: 25, date: '2027-03-15', kind: 'end', correspondent: 'Hausverwaltung Mertens', type: 'contract', amount: 112500, currency: 'EUR' }, { id: 26, date: '2027-05-01', kind: 'warranty', correspondent: 'Bosch Hausgeraete', type: 'warranty', amount: null, currency: null }] }, 'GET /api/history': { history: [] },
     'POST /api/payrun/payer': function (b) { if (!/^DE\d{20}$/.test(String(b.iban || '').replace(/\s+/g, ''))) { return [400, { error: 'invalid', fields: ['payer_iban'] }]; } payer = { name: b.name, iban: String(b.iban).replace(/\s+/g, ''), bic: b.bic || '' }; return payer; },
     'POST /api/payrun/file': function (b) { var ids = b.ids || []; ids.forEach(function (id) { exported[id] = today; }); var cents = 0; ids.forEach(function (id) { cents += ({ 1: 8635, 2: 4999, 3: 125000, 4: 18020, 5: 112500 })[id] || 0; });
       runs.push({ id: 'PF-X' + ids.length, date: today, count: ids.length, totalCents: cents, execDate: b.date, paid: false }); window.LAST_FILE_REQUEST = b; return { filename: 'paperflow-zahlungslauf-20261212.xml', xml: '<x/>', count: ids.length, totalCents: cents, execDate: b.date, runId: 'PF-X' + ids.length }; },
@@ -95,6 +96,7 @@
 <script src="../../js/pf-mega.js"></script>
 <script src="../../js/pf-payrun.js"></script>
 <script src="../../js/pf-flow.js"></script>
+<script src="../../js/pf-radar.js"></script>
 <script src="../../js/pf-asn.js"></script>
 <script src="../../js/pf-expenses.js"></script>
 <script src="../../js/pf-workspace.js"></script>

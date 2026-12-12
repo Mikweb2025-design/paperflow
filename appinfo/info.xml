@@ -19,6 +19,7 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.8: a **deadline radar** - every open deadline as a blip, the closest in the middle.
 New in 0.7: a **money flow** river diagram of your spending, and **archive numbers (ASN) and QR labels** for the paper originals - scan the sticker with your phone and the document opens.
 New in 0.6: a **pay run** (all open bills in one SEPA file for your online banking, with a guard against changed IBANs).
 
@@ -30,7 +31,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.7.0</version>
+    <version>0.8.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>

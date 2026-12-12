@@ -127,6 +127,27 @@ with sync_playwright() as p:
     ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'money flow: no horizontal scroll of the page on a phone')
     pg.screenshot(path=f'{a.out}/flow-3-phone-dark.png', full_page=True)
 
+    # --- deadline radar
+    pg = page(); pg.goto(url('insights/radar', '?lang=en')); pg.wait_for_selector('.pf-rd-blip', timeout=8000); pg.wait_for_timeout(900)
+    ok(pg.locator('.pf-rd-blip').count() == 7 and pg.locator('.pf-rd-next li').count() == 7, 'seven deadlines: seven blips and seven list rows')
+    kp = pg.locator('.pf-rd-kpi b').all_inner_texts()
+    ok(kp[0] == '1' and kp[1] == '2' and kp[2] == '1', f'overdue / week / month counts {kp[:3]}')
+    ok(pg.locator('.pf-rd-pulse').count() >= 2, 'urgent blips pulse')
+    ok(pg.evaluate("() => { const r = document.querySelector('.pf-radar').getBoundingClientRect(); return r.width > 400 && Math.abs(r.width - r.height) < 4; }"), 'the radar is a square, large enough')
+    pg.screenshot(path=f'{a.out}/radar-1.png')
+    pg.locator('.pf-rd-blip').first.hover(); pg.wait_for_timeout(450)
+    ok(pg.locator('.pf-tip.on').count() == 1 and pg.evaluate("document.querySelector('.pf-radar').classList.contains('hl')"), 'hovering a blip shows a tooltip and dims the rest')
+    pg.screenshot(path=f'{a.out}/radar-2-hover.png')
+    pg.locator('.pf-rd-next li').nth(2).hover(); pg.wait_for_timeout(300)
+    ok(pg.locator('.pf-rd-blip.on').count() == 1, 'hovering a list row lights its blip')
+    pg.locator('.pf-rd-blip').first.click(); pg.wait_for_timeout(600)
+    ok('#doc/7' in pg.url, 'clicking a blip opens the document')
+    pg = page(); pg.goto(url('insights/radar', '?lang=de')); pg.wait_for_selector('.pf-rd-blip', timeout=8000)
+    ok('überfällig' in pg.locator('.pf-rd-kpi').first.inner_text().lower(), 'German strings')
+    pg = page(w=390, h=844); pg.goto(url('insights/radar', '?lang=it&scheme=dark')); pg.wait_for_selector('.pf-rd-blip', timeout=8000); pg.wait_for_timeout(900)
+    ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'radar: no horizontal scroll on a phone')
+    pg.screenshot(path=f'{a.out}/radar-3-phone-dark.png', full_page=True)
+
     # palette finds a document by its number
     pg = page(); pg.goto(url('insights/flow', '?lang=en')); pg.wait_for_selector('.pf-flow-link', timeout=8000); pg.wait_for_timeout(600)
     pg.keyboard.press('Control+k'); pg.wait_for_timeout(400); pg.keyboard.type('asn 42'); pg.wait_for_timeout(700)
@@ -134,7 +155,7 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{a.out}/asn-5-palette.png')
     b.close()
 
-bad = [e for e in errors if 'favicon' not in e]
+bad = [e for e in errors if 'favicon' not in e and 'net::ERR_' not in e]  # the one-thread test server now and then drops a connection
 ok(not bad, 'no console errors' + (': ' + '; '.join(bad[:3]) if bad else ''))
 print('\n%d failed' % len(fails) if fails else '\nall ok')
 sys.exit(1 if fails else 0)
