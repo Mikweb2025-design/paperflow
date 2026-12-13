@@ -40,7 +40,7 @@ class Settings {
 	];
 
 	public const USER_DEFAULTS = [
-		'inbox' => '', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
+		'inbox' => '', 'watch' => '[]', 'instant' => '1', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
 		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}',
 	];
@@ -172,6 +172,31 @@ class Settings {
 		return $p !== '' ? $p : (self::cleanPath($this->admin('default_inbox')) ?: 'Paperflow/Inbox');
 	}
 
+	/** extra folders watched like the inbox (a file landing in one of them is read and filed on its own) @return list<string> */
+	public function watchFolders(string $uid): array {
+		return self::cleanFolders($this->json($uid, 'watch', []), $this->inbox($uid));
+	}
+
+	/** the inbox first, then the extra watched folders @return list<string> */
+	public function inboxes(string $uid): array {
+		return array_merge([$this->inbox($uid)], $this->watchFolders($uid));
+	}
+
+	/** @param mixed $list array or text with one folder per line @return list<string> unique, clean, never the main inbox, at most 20 */
+	public static function cleanFolders(mixed $list, string $main = ''): array {
+		if (is_string($list)) {
+			$list = preg_split('/[\r\n]+/', $list) ?: [];
+		}
+		$out = [];
+		foreach (is_array($list) ? $list : [] as $p) {
+			$c = self::cleanPath((string)$p);
+			if ($c !== '' && $c !== $main && !in_array($c, $out, true)) {
+				$out[] = $c;
+			}
+		}
+		return array_slice($out, 0, 20);
+	}
+
 	public function namePattern(string $uid): string {
 		return $this->get($uid, 'name_pattern') ?: $this->admin('default_name');
 	}
@@ -189,6 +214,8 @@ class Settings {
 	public function forUser(string $uid): array {
 		return [
 			'inbox' => $this->inbox($uid),
+			'watchFolders' => $this->watchFolders($uid),
+			'instant' => $this->get($uid, 'instant') !== '0',
 			'namePattern' => $this->namePattern($uid),
 			'folderPattern' => $this->folderPattern($uid),
 			'threshold' => (int)round($this->threshold($uid) * 100),
@@ -209,7 +236,14 @@ class Settings {
 	public function saveUser(string $uid, array $in): array {
 		$bad = [];
 		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
-			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'notifyYear' => 'notify_year', 'onboarded' => 'onboarded', 'country' => 'country'];
+			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'notifyYear' => 'notify_year', 'onboarded' => 'onboarded', 'country' => 'country', 'instant' => 'instant'];
+		if (array_key_exists('watchFolders', $in)) {
+			if (is_array($in['watchFolders']) || is_string($in['watchFolders'])) {
+				$this->setJson($uid, 'watch', self::cleanFolders($in['watchFolders'], $this->inbox($uid)));
+			} else {
+				$bad[] = 'watchFolders';
+			}
+		}
 		foreach ($map as $k => $key) {
 			if (!array_key_exists($k, $in)) {
 				continue;

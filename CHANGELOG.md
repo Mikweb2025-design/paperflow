@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 - 2026-12-13
+
+* **New: watch more folders.** Settings → Filing → "More folders to watch automatically": one folder per line. Every new document that lands in one of them
+  is read and filed on its own, exactly like in the inbox (the folders are created if missing, never the inbox twice, at most 20).
+* **New: scan right after the upload.** A document is picked up as soon as the upload request is answered instead of at the next background run
+  (switch "Scan right after the upload" in Settings; cron and the queued job stay as safety net).
+* A lock per file and per user keeps the instant pickup, the background job and "Process now" from taking the same file twice.
+
 ## 0.9.0 - 2026-12-12
 
 * **New: Income (Einnahmen / Entrate) under Insights, income against spending with a piggy bank.** A piggy bank fills up to your savings rate while a coin drops in;

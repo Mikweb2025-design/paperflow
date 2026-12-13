@@ -34,6 +34,29 @@ class FileListener implements IEventListener {
 		return preg_match('#^/([^/]+)/files/(.+)$#', $path, $m) === 1 ? [$m[1], $m[2]] : null;
 	}
 
+	/**
+	 * Instant pickup: once the upload request has been answered, the same PHP worker reads and files what waits for this user.
+	 * Only in web requests (cron and occ have the queued job); a lock keeps two workers from taking the same file.
+	 */
+	private function scanNow(string $uid): void {
+		static $queued = [];
+		if (PHP_SAPI === 'cli' || isset($queued[$uid]) || $this->settings->get($uid, 'instant') === '0') {
+			return;
+		}
+		$queued[$uid] = true;
+		register_shutdown_function(static function () use ($uid): void {
+			try {
+				if (function_exists('fastcgi_finish_request')) {
+					fastcgi_finish_request();
+				}
+				ignore_user_abort(true);
+				@set_time_limit(290);
+				\OCA\Paperflow\BackgroundJob\ProcessJob::processUserNow($uid);
+			} catch (\Throwable) {
+			}
+		});
+	}
+
 	public function handle(Event $event): void {
 		try {
 			if ($event instanceof NodeCreatedEvent || $event instanceof NodeWrittenEvent) {
@@ -42,14 +65,15 @@ class FileListener implements IEventListener {
 					return;
 				}
 				[$uid, $rel] = $p;
-				$inbox = $this->settings->inbox($uid);
-				if (dirname($rel) !== $inbox || str_starts_with($node->getName(), '.') || !$this->settings->allowed($uid)) {
+				$inboxes = $this->settings->inboxes($uid);
+				if (!in_array(dirname($rel), $inboxes, true) || str_starts_with($node->getName(), '.') || !$this->settings->allowed($uid)) {
 					return;
 				}
 				$this->settings->activate($uid);
 				if (!$this->jobs->has(InboxJob::class, ['uid' => $uid])) {
 					$this->jobs->add(InboxJob::class, ['uid' => $uid]);
 				}
+				$this->scanNow($uid);
 			} elseif ($event instanceof NodeRenamedEvent) {
 				$target = $event->getTarget();
 				if (!$target instanceof File) {

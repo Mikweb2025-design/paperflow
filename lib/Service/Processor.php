@@ -108,6 +108,17 @@ class Processor {
 		return ['path' => $this->rel($uid, $f), 'fileId' => (int)$f->getId(), 'name' => $name];
 	}
 
+	/** the extra watched folders exist in the Files app (so they can be picked there) */
+	public function ensureWatchFolders(string $uid): void {
+		foreach ($this->settings->watchFolders($uid) as $path) {
+			try {
+				$this->ensureFolder($uid, $path);
+			} catch (\Throwable $e) {
+				$this->logger->info('Paperflow: watched folder ' . $path . ' not created: ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
+	}
+
 	public function ensureInbox(string $uid): Folder {
 		return $this->ensureFolder($uid, $this->settings->inbox($uid));
 	}
@@ -128,29 +139,39 @@ class Processor {
 		}
 	}
 
-	/** files waiting in the inbox (not yet known, or known with an error and changed since) @return list<File> */
+	/** files waiting in the inbox and in the extra watched folders (not yet known, or known with an error and changed since) @return list<File> */
 	public function pendingFiles(string $uid): array {
-		try {
-			$inbox = $this->userFolder($uid)->get($this->settings->inbox($uid));
-		} catch (NotFoundException) {
-			return [];
-		}
-		if (!$inbox instanceof Folder) {
-			return [];
-		}
 		$out = [];
+		$seen = [];
 		$maxBytes = (int)$this->settings->admin('max_mb') * 1024 * 1024;
-		foreach ($inbox->getDirectoryListing() as $n) {
-			if (!$n instanceof File || str_starts_with($n->getName(), '.') || !Extractor::supported($n->getMimetype(), $n->getName()) || $n->getSize() > $maxBytes) {
+		foreach ($this->settings->inboxes($uid) as $path) {
+			try {
+				$inbox = $this->userFolder($uid)->get($path);
+			} catch (NotFoundException) {
 				continue;
 			}
-			$doc = $this->store->byFileId($uid, (int)$n->getId());
-			if ($doc === null || ($doc['status'] === 'error' && $n->getMTime() > $doc['updated'])) {
-				$out[] = $n;
+			if (!$inbox instanceof Folder) {
+				continue;
+			}
+			foreach ($inbox->getDirectoryListing() as $n) {
+				if (!$n instanceof File || isset($seen[$n->getId()]) || str_starts_with($n->getName(), '.') || !Extractor::supported($n->getMimetype(), $n->getName()) || $n->getSize() > $maxBytes) {
+					continue;
+				}
+				$seen[$n->getId()] = true;
+				$doc = $this->store->byFileId($uid, (int)$n->getId());
+				if ($doc === null || ($doc['status'] === 'error' && $n->getMTime() > $doc['updated'])) {
+					$out[] = $n;
+				}
 			}
 		}
 		usort($out, fn (File $a, File $b) => $a->getMTime() <=> $b->getMTime() ?: strcmp($a->getName(), $b->getName()));
 		return $out;
+	}
+
+	/** known with an error and changed since: worth another try (the other branch of pendingFiles) */
+	private function pendingFileStillWaits(string $uid, File $f): bool {
+		$doc = $this->store->byFileId($uid, (int)$f->getId());
+		return $doc !== null && $doc['status'] === 'error' && $f->getMTime() > $doc['updated'];
 	}
 
 	public function pendingInfo(string $uid): array {
@@ -180,9 +201,24 @@ class Processor {
 			if ($i >= $limit || microtime(true) > $deadline) {
 				break;
 			}
-			$d = $this->processFile($uid, $f);
-			if ($d !== null) {
-				$docs[] = $d;
+			// the instant pickup after an upload and the caller of this method can meet on the same file: one of them takes it
+			$locks = \OCP\Server::get(\OCP\Lock\ILockingProvider::class);
+			$key = 'paperflow/file/' . $f->getId();
+			try {
+				$locks->acquireLock($key, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE, 'Paperflow file ' . $f->getId());
+			} catch (\OCP\Lock\LockedException) {
+				continue;
+			}
+			try {
+				$d = $this->store->byFileId($uid, (int)$f->getId()) === null || $this->pendingFileStillWaits($uid, $f) ? $this->processFile($uid, $f) : null;
+				if ($d !== null) {
+					$docs[] = $d;
+				}
+			} finally {
+				try {
+					$locks->releaseLock($key, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE);
+				} catch (\Throwable) {
+				}
 			}
 		}
 		$remaining = count($this->pendingFiles($uid));

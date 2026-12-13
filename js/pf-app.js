@@ -1172,6 +1172,11 @@
       i.addEventListener('input', function () { st[k] = i.value; upd(); });
       return h('label', { class: 'pf-set' }, h('b', { text: label }), i, help ? h('small', { class: 'pf-muted', text: help }) : null);
     };
+    var watch = function () {
+      var a = h('textarea', { class: 'pf-input', rows: 4, spellcheck: 'false', placeholder: 'Scans/Family' }, (st.watchFolders || []).join('\n'));
+      a.addEventListener('input', function () { st.watchFolders = a.value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); });
+      return h('label', { class: 'pf-set' }, h('b', { text: t('set_watch') }), a, h('small', { class: 'pf-muted', text: t('set_watch_help') }));
+    };
     var toggle = function (k, label, help) {
       var i = h('input', { type: 'checkbox', class: 'pf-switch', checked: !!st[k] });
       i.addEventListener('change', function () { st[k] = i.checked; });
@@ -1186,6 +1191,8 @@
       appearanceCard(),
       h('section', { class: 'pf-card' }, h('h3', { text: t('set_filing') }),
         text('inbox', t('set_inbox'), t('set_inbox_help')),
+        watch(),
+        toggle('instant', t('set_instant'), t('set_instant_help')),
         text('namePattern', t('set_name'), t('set_placeholders') + ' {date} {year} {month} {correspondent} {type} {amount} {currency} {invoice} {title} {original} {tag}'),
         text('folderPattern', t('set_folder')),
         h('div', { class: 'pf-set' }, h('b', { text: t('set_preview') }), prev)),
@@ -1199,7 +1206,7 @@
         h('label', { class: 'pf-set pf-set-row' }, h('b', { text: t('set_days') }), days),
         toggle('calendar', t('set_calendar'), t('set_calendar_help'))),
       h('div', { class: 'pf-settings-save' }, h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () {
-        PF.api('POST', '/api/settings', { inbox: st.inbox, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview, notifyYear: st.notifyYear })
+        PF.api('POST', '/api/settings', { inbox: st.inbox, watchFolders: st.watchFolders || [], instant: st.instant !== false, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview, notifyYear: st.notifyYear })
           .then(function (s) { S.data.settings = s; PF.toast(t('saved')); }).catch(function (e) { PF.toast(t('invalid_fields', { f: ((e.data && e.data.fields) || []).join(', ') }), null, null, 'err'); });
       } }, PF.icon('check', 16), t('save')))));
     upd();

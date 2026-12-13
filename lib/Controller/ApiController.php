@@ -415,6 +415,7 @@ class ApiController extends Controller {
 				throw new \InvalidArgumentException(implode(',', $bad));
 			}
 			$this->processor->ensureInbox($uid);
+			$this->processor->ensureWatchFolders($uid);
 			return $this->settings->forUser($uid);
 		});
 	}
