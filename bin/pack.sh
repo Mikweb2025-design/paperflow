@@ -80,5 +80,8 @@ done < <(find "$DEST" -type f -print0)
 
 TGZ="$OUT/paperflow-$VERSION.tar.gz"
 rm -f "$TGZ"
-(cd "$STAGE" && COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$TGZ" paperflow)
+# bsdtar (macOS) writes extended attributes and AppleDouble files unless told not to; GNU tar (Linux, CI) does not know those options.
+TAR_OPTS=""
+if tar --version 2>/dev/null | grep -qi bsdtar; then TAR_OPTS="--no-xattrs --no-mac-metadata"; fi
+(cd "$STAGE" && COPYFILE_DISABLE=1 tar $TAR_OPTS -czf "$TGZ" paperflow)
 echo "$TGZ"
