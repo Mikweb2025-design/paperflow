@@ -80,5 +80,5 @@ done < <(find "$DEST" -type f -print0)
 
 TGZ="$OUT/paperflow-$VERSION.tar.gz"
 rm -f "$TGZ"
-(cd "$STAGE" && COPYFILE_DISABLE=1 tar -czf "$TGZ" paperflow)
+(cd "$STAGE" && COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$TGZ" paperflow)
 echo "$TGZ"
