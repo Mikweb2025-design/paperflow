@@ -116,6 +116,7 @@ class ApiController extends Controller {
 				'total' => count($all),
 				'settings' => $this->settings->forUser($uid),
 				'level' => $this->tools->level(),
+				'phoneScanUrl' => $this->settings->phoneScanUrl(),
 				'today' => $this->today(),
 				'davRoot' => $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid),
 			];

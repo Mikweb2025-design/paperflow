@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 - 2026-12-13
+
+* **New: OCR for scans and photos, in the browser or on the server.** Contributed by meltzow (pull request #4). Bundled German and English models (Tesseract.js, no CDN, no outside traffic) read scanned and mixed PDFs and photos on the user's device; sideways and upside-down pages are turned upright first, and the result is rebuilt as a searchable PDF. The administrator chooses the upload method (browser, server tools or off); upload and inbox limits are set separately, 40 MiB and 20 pages by default.
+* Existing Unicode and CID text layers of PDFs are read in PHP when Poppler is not installed (bundled smalot/pdfparser, LGPL-3.0).
+* The original file is always kept; uncertain results go to Review. Staging is private per user (24 hours), server jobs can be cancelled, and accepting a result is one-way and repeat-safe.
+* Settings show which server tools and languages are present, a device check for browser OCR, and a validated HTTPS QR code for the phone scanner with a searchable review before saving.
+
 ## 0.10.0 - 2026-12-13
 
 * **New: watch more folders.** Settings → Filing → "More folders to watch automatically": one folder per line. Every new document that lands in one of them

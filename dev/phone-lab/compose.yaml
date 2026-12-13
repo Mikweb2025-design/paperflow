@@ -1,0 +1,47 @@
+name: paperflow-phone-proof
+services:
+  nextcloud:
+    image: nextcloud:34-apache@sha256:143c5910670b7364debbbbe99a82924d96dfe0a5fcc00c2c8639b366ffc4916c
+    ports: ['127.0.0.1:18090:80']
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: phoneadmin
+      NEXTCLOUD_ADMIN_PASSWORD: ${PHONE_ADMIN_PASSWORD:?Generate .env first}
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1 ${PHONE_LAN_IP}
+      PHP_MEMORY_LIMIT: 512M
+    volumes:
+      - phone-data:/var/www/html
+      - ../..:/var/www/html/custom_apps/paperflow:ro
+      - ../ocr-lab/dev.ini:/usr/local/etc/php/conf.d/zz-paperflow-dev.ini:ro
+    mem_limit: 1536m
+    cpus: 2
+  cron:
+    image: nextcloud:34-apache@sha256:143c5910670b7364debbbbe99a82924d96dfe0a5fcc00c2c8639b366ffc4916c
+    user: www-data
+    entrypoint: /bin/sh
+    command: ['-c', 'while true; do php -f /var/www/html/cron.php; sleep 5; done']
+    volumes:
+      - phone-data:/var/www/html
+      - ../..:/var/www/html/custom_apps/paperflow:ro
+    mem_limit: 768m
+    cpus: 2
+  https:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports: ['${PHONE_LAN_IP:?Set private LAN IP}:18443:443']
+    volumes:
+      - ./.local/Caddyfile:/etc/caddy/Caddyfile:ro
+      - phone-pki:/data
+      - phone-caddy-config:/config
+    depends_on: [nextcloud]
+    mem_limit: 128m
+  certificate:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    entrypoint: caddy
+    command: ['file-server', '--listen', ':8080', '--root', '/public']
+    ports: ['${PHONE_LAN_IP}:18091:8080']
+    volumes: ['./.local/public:/public:ro']
+    mem_limit: 64m
+volumes:
+  phone-data:
+  phone-pki:
+  phone-caddy-config:

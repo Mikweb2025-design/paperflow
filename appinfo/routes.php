@@ -7,7 +7,21 @@ declare(strict_types=1);
 
 return [
 	'routes' => [
+		['name' => 'ocrImports#capabilities', 'url' => '/api/ocr/capabilities', 'verb' => 'GET'],
+		['name' => 'ocrImports#create', 'url' => '/api/ocr/imports', 'verb' => 'POST'],
+		['name' => 'ocrImports#view', 'url' => '/api/ocr/imports/{id}', 'verb' => 'GET', 'requirements' => ['id' => '[a-f0-9]{32}', 'attempt' => '[a-f0-9]{16}']],
+		['name' => 'ocrImports#start', 'url' => '/api/ocr/imports/{id}/server', 'verb' => 'POST', 'requirements' => ['id' => '[a-f0-9]{32}', 'attempt' => '[a-f0-9]{16}']],
+		['name' => 'ocrImports#browser', 'url' => '/api/ocr/imports/{id}/browser', 'verb' => 'POST', 'requirements' => ['id' => '[a-f0-9]{32}', 'attempt' => '[a-f0-9]{16}']],
+		['name' => 'ocrImports#browserFailure', 'url' => '/api/ocr/imports/{id}/browser-failure', 'verb' => 'POST', 'requirements' => ['id' => '[a-f0-9]{32}']],
+		['name' => 'ocrImports#cancel', 'url' => '/api/ocr/imports/{id}/cancel', 'verb' => 'POST', 'requirements' => ['id' => '[a-f0-9]{32}', 'attempt' => '[a-f0-9]{16}']],
+		['name' => 'ocrImports#accept', 'url' => '/api/ocr/imports/{id}/accept', 'verb' => 'POST', 'requirements' => ['id' => '[a-f0-9]{32}', 'attempt' => '[a-f0-9]{16}']],
+		['name' => 'ocrImports#candidate', 'url' => '/api/ocr/imports/{id}/candidate/{attempt}', 'verb' => 'GET', 'requirements' => ['id' => '[a-f0-9]{32}', 'attempt' => '[a-f0-9]{16}']],
 		['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
+		['name' => 'modules#index', 'url' => '/api/modules', 'verb' => 'GET'],
+		['name' => 'modules#update', 'url' => '/api/modules/{id}', 'verb' => 'POST', 'requirements' => ['id' => '[a-z][a-z0-9_]{0,39}']],
+		['name' => 'browserOcr#index', 'url' => '/ocr', 'verb' => 'GET'],
+		['name' => 'browserOcr#font', 'url' => '/ocr/fonts/{asset}', 'verb' => 'GET', 'requirements' => ['asset' => '[A-Za-z0-9_-]+\\.(pfb|ttf)']],
+		['name' => 'browserOcr#asset', 'url' => '/ocr/data/{asset}', 'verb' => 'GET', 'requirements' => ['asset' => '(example|mixed-example)\.pdf|(deu|eng|osd)\.traineddata\.gz']],
 		['name' => 'scan#index', 'url' => '/scan', 'verb' => 'GET'],
 		['name' => 'scan#asset', 'url' => '/scan/{asset}', 'verb' => 'GET', 'requirements' => ['asset' => 'manifest\.webmanifest|sw\.js|icon-(180|192|512)\.png']],
 		['name' => 'share#receive', 'url' => '/scan/share', 'verb' => 'POST'],

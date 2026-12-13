@@ -2,6 +2,9 @@
 
 Paperflow is a Nextcloud app (Nextcloud 31 to 35, PHP 8.1+). It works without any extra software, but it reads
 scans and photos only when OCR tools are installed on the server.
+PDFs which already have an OCR text layer can be read without those tools by
+the packaged PHP parser, including supported Unicode/CID fonts and ToUnicode maps.
+See [PDF text-layer proof](PDF_TEXT_PROOF.md) for the local test and its limits.
 
 ## 1. Install the app
 
@@ -16,11 +19,16 @@ inboxes every 5 minutes and picks up new files right after they arrive (a queued
 
 | Level | What is read | Needs |
 |---|---|---|
-| basic | digital PDFs with simple fonts (built-in PHP reader), everything else by file name | nothing |
+| basic | supported PDF text layers, including Unicode/CID fonts; image-only files by file name | packaged PHP dependencies |
 | text | every digital PDF, preview images, highlight boxes | `poppler-utils` |
 | full | also scanned PDFs (made searchable), JPG/PNG/HEIC photos | `poppler-utils`, `ocrmypdf`, `tesseract-ocr` (+ `deu`, `ita`, `eng`) |
 
 The admin page (*Administration settings → Paperflow*) shows what was found and the install commands.
+
+Source checkouts require `composer install --no-dev --prefer-dist --no-scripts
+--optimize-autoloader` before running or packing the app. A built app archive
+must contain `vendor/` and its license notices; the Nextcloud server does not
+need Composer. Runtime extensions: iconv, mbstring and zlib.
 
 ### Debian / Ubuntu
 

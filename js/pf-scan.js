@@ -10,6 +10,30 @@
    * ========================================================================================= */
   var STR = {
     en: {
+      ocr_enabled: "Recognise text in this browser",
+      ocr_limits: "Browser OCR currently supports up to 5 pages and a 50 MiB PDF (about 52.4 MB). Review the text before uploading.",
+      ocr_language: "Document language",
+      ocr_start: "Recognise text and review",
+      ocr_working: "Recognising text on this device…",
+      ocr_review: "Check recognised text",
+      ocr_hint: "Compare the text with each page. Amounts, dates and names may contain errors. Nothing has been filed yet.",
+      ocr_partial: "Recognition is incomplete or could not be verified. Check the PDF before continuing.",
+      ocr_ack: "I have checked the incomplete result and want to keep it.",
+      ocr_commit: "Save searchable PDF for review",
+      ocr_commit_partial: "Keep incomplete PDF for review",
+      ocr_back: "Back to captured pages",
+      ocr_cancel: "Cancel recognition",
+      ocr_error: "Recognition or saving failed. Your captured pages are retained.",
+      ocr_blocked: "Browser OCR is disabled or unsupported. You can explicitly save an image PDF instead.",
+      ocr_too_many: "Browser OCR supports at most five pages. Reduce the scan or explicitly save without OCR.",
+      ocr_too_big: "The input or recognised PDF exceeds the browser OCR limit of 50 MiB (input: {size} MiB). Your photos are still here. Go back and remove duplicate or unneeded pages, or split them into smaller scans. Grayscale or black and white may also reduce the size. Then try OCR again.",
+      ocr_saved: "{name} was saved for document review. The captured original is retained separately.",
+      ocr_saved_title: "Saved for review",
+      ocr_preview: "Open result PDF",
+      ocr_raw: "Save image PDF without OCR",
+      ocr_retry_upload: "Retry saving the reviewed result",
+      ocr_committing: "Saving your confirmed result…",
+
       title: 'Scan', app: 'Paperflow Scan', hint_search: 'Point the camera at a document', hint_hold: 'Hold still…', hint_captured: 'Captured', hint_manual: 'Tap the shutter when ready',
       auto: 'Auto', manual: 'Manual', torch: 'Flash', close: 'Close', shutter: 'Take photo', done: 'Done', pages_n: '{n} pages', page_1: '1 page', page_n: 'Page {n}',
       adjust_title: 'Adjust corners', adjust_help: 'Drag the corners onto the edges of the page', retake: 'Retake', rotate: 'Rotate', keep: 'Keep', delete: 'Delete', edit: 'Edit corners', detect: 'Detect again',
@@ -21,6 +45,30 @@
       empty: 'No pages yet', discard: 'Discard {n} scanned pages?', offline: 'You are offline. Connect and tap “Try again”.', to_inbox: 'Goes to {path}'
     },
     de: {
+      ocr_enabled: "Text in diesem Browser erkennen",
+      ocr_limits: "Browser-OCR unterstützt derzeit höchstens 5 Seiten und ein PDF mit 50 MiB (rund 52,4 MB). Den Text vor dem Hochladen prüfen.",
+      ocr_language: "Dokumentsprache",
+      ocr_start: "Text erkennen und prüfen",
+      ocr_working: "Text wird auf diesem Gerät erkannt …",
+      ocr_review: "Erkannten Text prüfen",
+      ocr_hint: "Text mit jeder Seite vergleichen. Beträge, Daten und Namen können Fehler enthalten. Es wurde noch nichts abgelegt.",
+      ocr_partial: "Die Erkennung ist unvollständig oder konnte nicht bestätigt werden. Das PDF vor der Übernahme prüfen.",
+      ocr_ack: "Ich habe das unvollständige Ergebnis geprüft und möchte es übernehmen.",
+      ocr_commit: "Durchsuchbares PDF zur Prüfung speichern",
+      ocr_commit_partial: "Unvollständiges PDF zur Prüfung übernehmen",
+      ocr_back: "Zurück zu den Aufnahmen",
+      ocr_cancel: "Erkennung abbrechen",
+      ocr_error: "Erkennung oder Speichern fehlgeschlagen. Deine Aufnahmen bleiben erhalten.",
+      ocr_blocked: "Browser-OCR ist gesperrt oder wird nicht unterstützt. Du kannst ausdrücklich ein Bild-PDF speichern.",
+      ocr_too_many: "Browser-OCR unterstützt höchstens fünf Seiten. Scan verkleinern oder ausdrücklich ohne OCR speichern.",
+      ocr_too_big: "Das Ausgangs-PDF oder das erkannte PDF überschreitet die Browser-OCR-Grenze von 50 MiB (Ausgangs-PDF: {size} MiB). Deine Fotos sind noch da. Gehe zurück und entferne doppelte oder nicht benötigte Seiten oder teile sie auf mehrere Scans auf. Auch Graustufen oder Schwarzweiß können die Datei verkleinern. Starte die Texterkennung danach erneut.",
+      ocr_saved: "{name} wurde zur Dokumentprüfung gespeichert. Das aufgenommene Original bleibt separat erhalten.",
+      ocr_saved_title: "Zur Prüfung gespeichert",
+      ocr_preview: "Ergebnis-PDF öffnen",
+      ocr_raw: "Bild-PDF ohne OCR speichern",
+      ocr_retry_upload: "Geprüftes Ergebnis erneut speichern",
+      ocr_committing: "Bestätigtes Ergebnis wird gespeichert …",
+
       title: 'Scannen', app: 'Paperflow Scan', hint_search: 'Kamera auf ein Dokument richten', hint_hold: 'Ruhig halten…', hint_captured: 'Aufgenommen', hint_manual: 'Auslöser tippen, wenn bereit',
       auto: 'Auto', manual: 'Manuell', torch: 'Licht', close: 'Schließen', shutter: 'Foto aufnehmen', done: 'Fertig', pages_n: '{n} Seiten', page_1: '1 Seite', page_n: 'Seite {n}',
       adjust_title: 'Ecken anpassen', adjust_help: 'Ziehe die Ecken auf die Kanten der Seite', retake: 'Neu aufnehmen', rotate: 'Drehen', keep: 'Übernehmen', delete: 'Löschen', edit: 'Ecken bearbeiten', detect: 'Neu erkennen',
@@ -32,6 +80,30 @@
       empty: 'Noch keine Seiten', discard: '{n} gescannte Seiten verwerfen?', offline: 'Du bist offline. Verbinde dich und tippe auf „Erneut versuchen“.', to_inbox: 'Landet in {path}'
     },
     it: {
+      ocr_enabled: "Riconosci testo nel browser",
+      ocr_limits: "OCR nel browser: massimo 5 pagine e PDF di 50 MiB (circa 52,4 MB). Controlla il testo prima di caricare.",
+      ocr_language: "Lingua del documento",
+      ocr_start: "Riconosci e controlla il testo",
+      ocr_working: "Riconoscimento su questo dispositivo…",
+      ocr_review: "Controlla il testo riconosciuto",
+      ocr_hint: "Confronta testo e pagine. Importi, date e nomi possono contenere errori. Nessun documento è ancora archiviato.",
+      ocr_partial: "Riconoscimento incompleto o non verificato. Controlla il PDF prima di continuare.",
+      ocr_ack: "Ho verificato il risultato incompleto e desidero conservarlo.",
+      ocr_commit: "Salva PDF ricercabile per la verifica",
+      ocr_commit_partial: "Conserva PDF incompleto per la verifica",
+      ocr_back: "Torna alle immagini",
+      ocr_cancel: "Annulla riconoscimento",
+      ocr_error: "Riconoscimento o salvataggio non riuscito. Le immagini restano disponibili.",
+      ocr_blocked: "OCR nel browser disattivato o non supportato. Puoi scegliere di salvare un PDF immagine.",
+      ocr_too_many: "Massimo cinque pagine per OCR. Riduci la scansione o salva senza OCR.",
+      ocr_too_big: "Il PDF originale o riconosciuto supera il limite OCR di 50 MiB (originale: {size} MiB). Le foto sono ancora disponibili. Torna indietro e rimuovi le pagine duplicate o non necessarie oppure dividi la scansione. Anche grigio o bianco e nero possono ridurre il file. Poi riprova.",
+      ocr_saved: "{name} salvato per la verifica. L’originale acquisito resta separato.",
+      ocr_saved_title: "Salvato per la verifica",
+      ocr_preview: "Apri PDF risultante",
+      ocr_raw: "Salva PDF immagine senza OCR",
+      ocr_retry_upload: "Riprova il salvataggio verificato",
+      ocr_committing: "Salvataggio del risultato confermato…",
+
       title: 'Scansiona', app: 'Paperflow Scan', hint_search: 'Inquadra un documento', hint_hold: 'Tieni fermo…', hint_captured: 'Acquisito', hint_manual: 'Tocca lo scatto quando sei pronto',
       auto: 'Auto', manual: 'Manuale', torch: 'Luce', close: 'Chiudi', shutter: 'Scatta foto', done: 'Fine', pages_n: '{n} pagine', page_1: '1 pagina', page_n: 'Pagina {n}',
       adjust_title: 'Regola gli angoli', adjust_help: 'Trascina gli angoli sui bordi della pagina', retake: 'Rifai', rotate: 'Ruota', keep: 'Conferma', delete: 'Elimina', edit: 'Modifica angoli', detect: 'Rileva di nuovo',
@@ -865,6 +937,8 @@
     this.cfg = { uid: ds.uid || '', inbox: ds.inbox || 'Paperflow/Inbox', dav: ds.dav || '', token: ds.requesttoken || '', app: ds.app || '/', sw: ds.sw || '', scope: ds.scope || '' };
     V.lang = STR[ds.lang] ? ds.lang : ((navigator.language || 'en').slice(0, 2) in STR ? (navigator.language || 'en').slice(0, 2) : 'en');
     document.documentElement.lang = V.lang;
+    this.useOcr = ds.browserOcr === '1' && !!root.PFScanOcr && root.PF.browserOcr.support().supported;
+    this.ocrLanguage = V.lang === 'en' ? 'eng' : 'deu';
     this.pages = [];
     this.mode = 'color';
     this.autoRotate = true;
@@ -1445,6 +1519,11 @@
     seg.style.setProperty('--i', ['color', 'gray', 'bw'].indexOf(this.mode));
     var toggle = el('label', { class: 'pfs-switch' }, el('input', { type: 'checkbox', checked: this.autoRotate, onchange: function () { self.autoRotate = this.checked; self.refreshAll(); } }), el('span', { class: 'pfs-switch-ui', 'aria-hidden': 'true' }), el('span', { text: L('autorotate') }));
     this.nameInput = el('input', { class: 'pfs-input', type: 'text', value: keepName, maxlength: '120', autocomplete: 'off', spellcheck: 'false', 'aria-label': L('filename') });
+    var ocrToggle = el('input', { type: 'checkbox', checked: this.useOcr, disabled: this.root.dataset.browserOcr !== '1' || !root.PF.browserOcr.support().supported });
+    var ocrLanguage = el('select', { class: 'pfs-input', 'aria-label': L('ocr_language') }, el('option', { value: 'deu', text: 'Deutsch' }), el('option', { value: 'eng', text: 'English' })); ocrLanguage.value = this.ocrLanguage;
+    ocrLanguage.addEventListener('change', function () { self.ocrLanguage = ocrLanguage.value; });
+    var saveButton = el('button', { class: 'pfs-btn pfs-btn-hero', type: 'button', onclick: function () { self.save(); } }, icon('check', 20), el('span', { text: L(this.useOcr ? 'ocr_start' : 'ocr_raw') }));
+    ocrToggle.addEventListener('change', function () { self.useOcr = ocrToggle.checked; saveButton.querySelector('span').textContent = L(self.useOcr ? 'ocr_start' : 'ocr_raw'); });
     var n = this.pages.length;
     add(rv, [
       el('header', { class: 'pfs-rv-top' },
@@ -1456,7 +1535,9 @@
         toggle,
         el('label', { class: 'pfs-field' }, el('span', { class: 'pfs-label', text: L('filename') }), el('div', { class: 'pfs-name' }, this.nameInput, el('span', { class: 'pfs-ext', text: '.pdf' }))),
         el('p', { class: 'pfs-dest' }, icon('open', 14), L('to_inbox', { path: '/' + this.cfg.inbox })),
-        el('button', { class: 'pfs-btn pfs-btn-hero', type: 'button', onclick: function () { self.save(); } }, icon('check', 20), L('save')))
+        el('label', { class: 'pfs-switch' }, ocrToggle, el('span', { class: 'pfs-switch-ui', 'aria-hidden': 'true' }), el('span', { text: L('ocr_enabled') })),
+        el('label', { class: 'pfs-field' }, el('span', { text: L('ocr_language') }), ocrLanguage),
+        el('p', { class: 'pfs-dest', text: L(ocrToggle.disabled ? 'ocr_blocked' : 'ocr_limits') }), saveButton)
     ]);
   };
   P.setMode = function (m) {
@@ -1485,7 +1566,72 @@
   };
 
   /* ---- save: build PDF + upload with progress ring ---- */
-  P.save = function () {
+  P.buildScanFile = async function (name) {
+    var self = this;
+    for (var page of this.pages) { await (page.jpeg && !page.job ? Promise.resolve() : (page.job || processPage(page, { mode: self.mode, autoRotate: self.autoRotate }))); }
+    return new File([PFPdf.build(this.pages.map(function (p) { return { jpeg: p.jpeg }; }), { title: name.replace(/\.pdf$/i, ''), author: this.cfg.uid, date: new Date() })], name, { type: 'application/pdf' });
+  };
+  P.save = async function () {
+    if (!this.useOcr) { this.saveImagePdf(); return; }
+    if (!this.pages.length || this.saving) { return; }
+    var self = this, controller = new AbortController(), scanBytes = 0; this.saving = true;
+    this.scanFlow = root.PFScanOcr.browser();
+    var status = el('p', { role: 'status', text: L('ocr_working') }), progress = el('progress', { max: '1', value: '0', 'aria-label': L('ocr_working') });
+    var card = el('div', { class: 'pfs-up-card' }, el('h2', { text: L('ocr_working') }), status, progress,
+      el('button', { class: 'pfs-btn', type: 'button', onclick: function () { controller.abort(); } }, L('ocr_cancel')));
+    this.sheet.replaceChildren(card); this.sheet.hidden = false;
+    try {
+      if (this.pages.length > 5) { throw new Error('too_many'); }
+      var file = await this.buildScanFile(V.safeName(this.nameInput ? this.nameInput.value : ''));
+      scanBytes = file.size;
+      if (controller.signal.aborted) { throw new DOMException('Cancelled', 'AbortError'); }
+      await this.scanFlow.recognize(file, { language: this.ocrLanguage, signal: controller.signal, onProgress: function (event) { progress.value = event.progress || 0; status.textContent = L('page_n', { n: event.page || 1 }); } });
+      this.saving = false; this.showOcrReview();
+    } catch (e) {
+      this.saving = false;
+      if (e.name === 'AbortError') { this.sheet.hidden = true; return; }
+      status.textContent = L(e.code === 'too_big' || e.message === 'too_big' ? 'ocr_too_big' : e.code === 'too_many' || e.message === 'too_many' ? 'ocr_too_many' : e.message === 'browser_disabled' || e.message === 'browser_unsupported' ? 'ocr_blocked' : 'ocr_error', { size: (scanBytes / 1048576).toFixed(1) });
+      progress.hidden = true; card.querySelector('button').remove();
+      card.appendChild(el('button', { class: 'pfs-btn', type: 'button', onclick: function () { self.sheet.hidden = true; } }, L('ocr_back')));
+      card.appendChild(el('button', { class: 'pfs-btn', type: 'button', onclick: function () { self.sheet.hidden = true; self.save(); } }, L('retry')));
+    }
+  };
+  P.showOcrReview = function () {
+    var self = this, result = this.scanFlow.result(), read = result.serverReview || result, partial = read.status !== 'succeeded';
+    var card = el('div', { class: 'pfs-ocr-card' }, el('h2', { text: L('ocr_review') }), el('p', { text: L('ocr_hint') }));
+    if (partial) { card.appendChild(el('p', { class: 'pfs-ocr-warning', role: 'alert', text: L('ocr_partial') })); }
+    (read.pages || []).forEach(function (page, index) {
+      var text = el('textarea', { class: 'pfs-input pfs-ocr-text', readonly: true, 'aria-label': L('page_n', { n: index + 1 }) }); text.value = page.text || '';
+      var image = self.pages[index] && self.pages[index].thumb;
+      card.appendChild(el('section', { class: 'pfs-ocr-page' }, el('h3', { text: L('page_n', { n: index + 1 }) }), image ? el('img', { src: image, alt: L('page_n', { n: index + 1 }) }) : null, text));
+    });
+    if (this.ocrUrl) { URL.revokeObjectURL(this.ocrUrl); }
+    this.ocrUrl = URL.createObjectURL(result.file);
+    card.appendChild(el('a', { class: 'pfs-btn', href: this.ocrUrl, target: '_blank', rel: 'noopener', text: L('ocr_preview') }));
+    var acknowledgement = el('input', { type: 'checkbox' });
+    var save = el('button', { class: 'pfs-btn pfs-btn-primary', type: 'button', disabled: partial, text: L(partial ? 'ocr_commit_partial' : 'ocr_commit') });
+    if (partial) { card.appendChild(el('label', { class: 'pfs-ocr-ack' }, acknowledgement, el('span', { text: L('ocr_ack') }))); acknowledgement.addEventListener('change', function () { save.disabled = !acknowledgement.checked; }); }
+    var back = el('button', { class: 'pfs-btn', type: 'button', text: L('ocr_back'), onclick: async function () { back.disabled = true; try { await self.scanFlow.cancel(); self.sheet.hidden = true; } catch (e) { note.textContent = L('ocr_error'); back.disabled = false; } } });
+    var note = el('p', { role: 'status' });
+    save.addEventListener('click', async function () {
+      if (self.saving) { return; } self.saving = true; save.disabled = back.disabled = true; note.textContent = L('ocr_committing');
+      try {
+        var receipt = await self.scanFlow.commit({ confirmed: true, allowPartial: partial && acknowledgement.checked });
+        self.saving = false; card.replaceChildren(el('h2', { text: L('ocr_saved_title') }), el('p', { text: L('ocr_saved', { name: receipt.name }) }),
+          el('a', { class: 'pfs-btn', href: self.cfg.app, text: L('open_app') }), el('button', { class: 'pfs-btn pfs-btn-primary', type: 'button', text: L('scan_more'), onclick: function () { self.reset(); } }));
+        self.lastSaved = receipt.name;
+      } catch (e) {
+        self.saving = false;
+        if (e.code === 'server_review_required') { self.showOcrReview(); return; }
+        note.textContent = L('ocr_error'); save.disabled = false; save.textContent = L('ocr_retry_upload');
+        // Retry keeps the candidate/receipt identity; do not imply that closing cancels an uncertain commit.
+        back.disabled = true;
+      }
+    });
+    card.appendChild(el('div', { class: 'pfs-row' }, back, save)); card.appendChild(note);
+    this.sheet.replaceChildren(card); this.sheet.hidden = false;
+  };
+  P.saveImagePdf = function () {
     var self = this;
     if (!this.pages.length || this.saving) { return; }
     this.saving = true;
@@ -1555,6 +1701,8 @@
     }
   };
   P.reset = function () {
+    if (this.ocrUrl) { URL.revokeObjectURL(this.ocrUrl); this.ocrUrl = null; }
+    this.scanFlow = null;
     this.pages.forEach(function (p) { if (p.thumb) { URL.revokeObjectURL(p.thumb); } });
     this.pages = [];
     this.nameInput = null;

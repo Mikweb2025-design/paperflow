@@ -546,8 +546,17 @@
 .pf-tool { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--pf-soft); margin-bottom: 6px; }
 .pf-tool b { flex: 1; }
 .pf-tool .ok { color: var(--pf-ok); font-weight: 700; } .pf-tool .no { color: var(--pf-bad); font-weight: 700; }
-.pf-level { display: inline-flex; padding: 4px 12px; border-radius: 99px; color: #fff; font-weight: 800; background: var(--pf-ok); }
-.pf-level.text { background: var(--pf-warn); color: #231a00; } .pf-level.basic { background: var(--pf-bad); }
+.pf-admin-ocr-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 28px; }
+.pf-admin-ocr-columns > div { min-width: 0; }
+.pf-admin-ocr > h3 { font-size: 17px; }
+.pf-admin-ocr-columns h4 { margin: 0 0 8px; font-size: 14px; }
+.pf-admin-ocr-columns .pf-set h4 { margin-bottom: 0; }
+.pf-admin-ocr-limits { margin-top: 14px; }
+.pf-admin-ocr-limit-fields { margin-top: 12px; }
+.pf-admin-ocr-limit-fields fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.pf-admin-ocr-limit-fields legend { font-weight: 700; margin-bottom: 8px; }
+.pf-admin-ocr [hidden] { display: none; }
+.pf-admin-ocr .pf-sc-status.off i { background: var(--pf-bad); box-shadow: 0 0 0 5px color-mix(in srgb, var(--pf-bad) 22%, transparent); }
 .pf-admin pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 10px; border-radius: 10px; background: var(--pf-soft); }
 .pf-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 18px; margin: 0 0 18px; padding: 22px 24px; border-radius: 26px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--pf-accent) 13%, var(--pf-bg)), color-mix(in srgb, var(--pf-accent-2) 9%, var(--pf-card-solid)));

@@ -12,7 +12,7 @@ import argparse, base64, csv, io, json, os, re, shutil, subprocess, sys, tempfil
 ap = argparse.ArgumentParser()
 ap.add_argument('--base', required=True)
 ap.add_argument('--user', required=True)
-ap.add_argument('--password', required=True)
+ap.add_argument('--password', default=os.environ.get('PF_PASS', ''))
 ap.add_argument('--keep', help='folder to keep the downloaded PDF, CSV and ZIP in')
 a = ap.parse_args()
 AUTH = 'Basic ' + base64.b64encode((a.user + ':' + a.password).encode()).decode()

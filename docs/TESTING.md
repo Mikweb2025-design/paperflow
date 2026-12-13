@@ -1,5 +1,18 @@
 # Testing
 
+Current release gates and outstanding acceptance are recorded in [RELEASE_READINESS.md](RELEASE_READINESS.md). Results from earlier versions below are historical evidence.
+
+For the integrated phone scanner, new workflow/DOM/QR tests, real two-page OCR and HTTPS acceptance commands see [dev/phone-lab](../dev/phone-lab/README.md). `bin/pack.sh` now gates these tests too. jsdom is a DOM/event test, Node WASM tests the actual packaged OCR engine, and the HTTP test checks real server processing. None substitutes for Safari/camera acceptance on a physical phone.
+
+For the current OCR selection/comparison, synthetic fixtures, HTTP fault checks, real WASM and coverage commands see [dev/ocr-lab](../dev/ocr-lab/README.md) and [OCR_ORCHESTRATION.md](OCR_ORCHESTRATION.md). Historical counts below are not current coverage claims.
+
+
+## OCR settings regression
+
+`node tests/frontend/ocr-settings.test.js` checks central read-only routing, status/language/permission transitions, shared import controls and the original-upload path. `node tests/frontend/ocr-admin.test.js` checks the real admin DOM/save payload in EN/DE/IT. Both are package gates. `php tests/run.php OcrImportSettings` verifies shared administrator state, user override rejection and background OCR independence.
+
+`tests/e2e/ocr_settings.py` uses disposable ordinary/admin accounts on real Nextcloud. Supply `PF_PASS` and `PF_ADMIN_PASS` through the environment and follow its usage comment. It restores the central mode, checks API authorization and enum validation, runs actual German WASM/PDF recognition, compares success colours with Viewer check, exercises the native file chooser without uploading a document, and checks keyboard focus and layout at 390/768/1544 px. It is not physical-device acceptance.
+
 ## Unit tests (no Nextcloud needed)
 
 ```sh

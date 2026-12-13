@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.pf-upload-status:not(:empty) { margin: 0 0 12px; }
+.pf-ocr-runner { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; }
+.pf-module-card { padding: 20px; margin: 12px 0; }
+.pf-module-card small { display: block; margin-top: 6px; }
+
+.pf-scan-address { display: block; overflow-wrap: anywhere; margin: 12px 0; font-size: 12px; }
+.pf-scan-qr { margin: 14px 0; }
+.pf-scan-qr svg { display: block; width: min(100%, 220px); height: auto; background: white; border-radius: 8px; padding: 8px; }
+
+.pf-ocr-mode-summary { margin: 0 0 12px; }
+.pf-browser-status { margin: 12px 0; }

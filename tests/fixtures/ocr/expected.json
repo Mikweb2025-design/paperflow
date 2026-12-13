@@ -1,0 +1,15 @@
+{
+  "imageTokens": [
+    "Musterwerke",
+    "119,00",
+    "IMAGEPARTMARKER",
+    "67890"
+  ],
+  "mixedTokens": [
+    "DIGITALANCHOR",
+    "12345",
+    "IMAGEPARTMARKER",
+    "67890"
+  ],
+  "mixedSequencePages": 3
+}

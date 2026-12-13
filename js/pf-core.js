@@ -229,17 +229,9 @@ folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; e.data = j; throw e; } return j; });
     });
   };
-  PF.upload = function (davRoot, folder, file, onProgress) {
-    return new Promise(function (resolve, reject) {
-      var x = new XMLHttpRequest();
-      var path = folder.split('/').map(encodeURIComponent).join('/') + '/' + encodeURIComponent(file.name);
-      x.open('PUT', davRoot + '/' + path);
-      x.setRequestHeader('requesttoken', PF.token());
-      x.upload.onprogress = function (e) { if (onProgress && e.lengthComputable) { onProgress(e.loaded / e.total); } };
-      x.onload = function () { x.status >= 200 && x.status < 300 ? resolve() : reject(new Error('HTTP ' + x.status)); };
-      x.onerror = function () { reject(new Error('network')); };
-      x.send(file);
-    });
+  PF.upload = function (davRoot, folder, file, onProgress, options) {
+    var uploader = root.PFUpload || (typeof require === 'function' ? require('./pf-upload.js') : null);
+    return uploader.send(davRoot, folder, file, onProgress, Object.assign({ token: PF.token() }, options || {}));
   };
 
   /* ---- motion ---- */

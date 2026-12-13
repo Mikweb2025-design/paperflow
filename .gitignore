@@ -1,4 +1,7 @@
 dist/
+vendor/
+node_modules/
+assets/browser-ocr/
 demo-docs/
 __pycache__/
 *.pyc

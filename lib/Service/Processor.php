@@ -265,6 +265,8 @@ class Processor {
 				file_put_contents($tmp, $file->fopen('r'));
 				$local = $tmp;
 			}
+			$ocrImport = $this->settings->json($uid, 'ocr_receipts', [])[(string)$fileId] ?? null;
+			if (!is_array($ocrImport) || !is_string($ocrImport['outputSha256'] ?? null) || !hash_equals($ocrImport['outputSha256'], hash_file('sha256', $local))) { $ocrImport = null; }
 			// structured e-invoices: an XML file (XRechnung, Peppol UBL, CII) or the XML inside a ZUGFeRD / Factur-X PDF
 			$inv = null;
 			$invFile = null;
@@ -274,9 +276,24 @@ class Processor {
 				if ($isXml) {
 					$inv = EInvoice::parse($bytes);
 					$invFile = $file->getName();
-				} elseif (($emb = EInvoice::fromPdf($bytes)) !== null) {
-					$inv = EInvoice::parse($emb['xml']);
-					$invFile = $emb['name'];
+				} else {
+					$embedded = EInvoice::fromPdf($bytes);
+					if ($embedded === null && isset($ocrImport['originalFileId']) && is_string($ocrImport['inputSha256'] ?? null)) {
+						// Full-page OCR can remove attachments. Read a structured invoice from the
+						// unchanged, hash-verified original when the replacement no longer has it.
+						$source = $this->userFolder($uid)->getById((int)$ocrImport['originalFileId'])[0] ?? null;
+						if ($source instanceof File && $source->getSize() <= EInvoice::MAX_XML * 6) {
+							$originalBytes = $source->getContent();
+							if (hash_equals($ocrImport['inputSha256'], hash('sha256', $originalBytes))) {
+								$embedded = EInvoice::fromPdf($originalBytes);
+							}
+							unset($originalBytes);
+						}
+					}
+					if ($embedded !== null) {
+						$inv = EInvoice::parse($embedded['xml']);
+						$invFile = $embedded['name'];
+					}
 				}
 				if ($isXml) {
 					$plain = $inv !== null ? EInvoice::text($inv, $this->settings->lang($uid)) : trim((string)preg_replace('/\s+/u', ' ', strip_tags((string)preg_replace('/<!\[CDATA\[|\]\]>/', ' ', mb_substr($bytes, 0, 400000)))));
@@ -284,8 +301,15 @@ class Processor {
 				}
 				unset($bytes);
 			}
+
 			if (!$isXml) {
-				$ex = $this->extractor->extract($local, $file->getMimetype(), $file->getName());
+				// A selected candidate must reach classification unchanged; do not silently OCR it again.
+				$ex = $this->extractor->extract($local, $file->getMimetype(), $file->getName(), $ocrImport !== null);
+				if ($ocrImport !== null) {
+					$ex['reviewRequired'] = !empty($ocrImport['reviewRequired']);
+					$ex['engine'] = $ocrImport['engine']; $ex['ocr'] = $ocrImport['engine'] !== 'existing-text';
+					$ex['ocrDetails'] = ['status' => $ocrImport['status'], 'warnings' => $ocrImport['warnings'], 'accepted' => true];
+				}
 			}
 			if ($inv !== null && !$isXml && $ex['text'] === '') {
 				$ex['text'] = EInvoice::text($inv, $this->settings->lang($uid));
@@ -306,13 +330,32 @@ class Processor {
 				}
 			}
 			$entries = [];
-			if ($ex['searchable'] !== null && $this->settings->adminBool('searchable_pdf') && $file->getMimetype() === 'application/pdf') {
-				// the scan becomes a searchable PDF; the previous content stays as a file version
-				$file->putContent(fopen($ex['searchable'], 'r'));
-				$entries[] = ['op' => 'ocr', 'note' => 'searchable_pdf'];
-			}
 			if ($ex['searchable'] !== null) {
-				@unlink($ex['searchable']);
+				try {
+					if ($file->getMimetype() === 'application/pdf' && trim($ex['text']) !== '') {
+						$folder = $this->userFolder($uid);
+						$originals = $folder->nodeExists('Paperflow Originals') ? $folder->get('Paperflow Originals') : $folder->newFolder('Paperflow Originals');
+						$hash = hash_file('sha256', $local);
+						if ($hash === false) { throw new \RuntimeException('ocr_original_unreadable'); }
+						$backup = 'server-ocr-' . $fileId . '-' . $hash . '.pdf';
+						if ($originals->nodeExists($backup)) {
+							$original = $originals->get($backup);
+						} else {
+							$source = fopen($local, 'rb');
+							if ($source === false) { throw new \RuntimeException('ocr_original_unreadable'); }
+							try { $original = $originals->newFile($backup, $source); } finally { if (is_resource($source)) { fclose($source); } }
+						}
+						if (!$original instanceof File || !hash_equals($hash, (string)$original->hash('sha256'))) {
+							throw new \RuntimeException('ocr_original_backup_mismatch');
+						}
+						$output = fopen($ex['searchable'], 'rb');
+						if ($output === false) { throw new \RuntimeException('ocr_output_unreadable'); }
+						try { $file->putContent($output); } finally { if (is_resource($output)) { fclose($output); } }
+						$entries[] = ['op' => 'ocr', 'note' => 'searchable_pdf'];
+					}
+				} finally {
+					@unlink($ex['searchable']);
+				}
 			}
 			$this->store->setText($uid, $id, $ex['text']);
 			if ($ex['thumb'] !== null) {
@@ -333,6 +376,8 @@ class Processor {
 				'sources' => ['type' => $a['typeSource'], 'correspondent' => $a['correspondentSource']],
 				'deadlines' => $a['deadlines'], 'highlights' => $a['highlights'], 'boxes' => Highlights::locate($ex['words'], $a['highlights']),
 				'title' => $a['title'], 'vat' => $a['vat'], 'typeScores' => $a['typeScores'], 'thumb' => $ex['thumb'] !== null, 'ocr' => $ex['ocr'],
+				'ocrAssessment' => $ex['ocrDetails'] ?? null,
+				'ocrImport' => $ocrImport,
 				'suggestion' => ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'tags' => $a['tags']], 'ai' => $a['ai'] ?? false,
 			];
 			if ($inv !== null) {
@@ -395,7 +440,7 @@ class Processor {
 					'separators' => $stack['separators'], 'uncertain' => $stack['uncertain'], 'boundaries' => $stack['boundaries'], 'duplex' => $stack['duplex']];
 				$upd['fields'] = $fields;
 			}
-			$autofile = ($dup !== null || $stack !== null) ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
+			$autofile = ($dup !== null || $stack !== null || !empty($ex['reviewRequired'])) ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
 			$upd['status'] = 'review';
 			$this->store->updateDoc($uid, $id, $upd);
 			if ($entries !== []) {

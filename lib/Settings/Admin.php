@@ -16,6 +16,7 @@ class Admin implements ISettings {
 		Util::addScript('paperflow', 'pf-i18n');
 		Util::addScript('paperflow', 'pf-admin');
 		Util::addStyle('paperflow', 'paperflow');
+		Util::addStyle('paperflow', 'pf-import');
 		return new TemplateResponse('paperflow', 'admin', [], '');
 	}
 

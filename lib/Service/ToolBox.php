@@ -18,6 +18,8 @@ class ToolBox {
 	private const DIRS = ['/usr/bin', '/usr/local/bin', '/bin', '/opt/homebrew/bin', '/opt/local/bin', '/snap/bin'];
 
 	private array $cache = [];
+	private $cancellation = null;
+	public function setCancellation(?callable $fn): void { $this->cancellation = $fn; }
 
 	public function __construct(private Settings $settings) {
 	}
@@ -62,7 +64,10 @@ class ToolBox {
 			return ['code' => 127, 'out' => '', 'err' => $name . ' not found', 'timeout' => false];
 		}
 		$env = ['PATH' => '/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin', 'LANG' => 'C.UTF-8', 'LC_ALL' => 'C.UTF-8', 'OMP_THREAD_LIMIT' => '1', 'HOME' => sys_get_temp_dir(), 'TMPDIR' => sys_get_temp_dir()];
-		$p = proc_open(array_merge([$bin], $args), [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
+		// Isolate the process tree when supported, so OCRmyPDF's child workers stop too.
+		$group = PHP_OS_FAMILY === 'Linux' && function_exists('posix_kill') && is_executable('/usr/bin/setsid');
+		$command = array_merge($group ? ['/usr/bin/setsid', '--', $bin] : [$bin], $args);
+		$p = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
 		if (!is_resource($p)) {
 			return ['code' => 126, 'out' => '', 'err' => 'cannot start ' . $name, 'timeout' => false];
 		}
@@ -76,6 +81,10 @@ class ToolBox {
 		$err = '';
 		$start = microtime(true);
 		$timedOut = false;
+		$terminate = static function (array $status) use ($p, $group): void {
+			if ($group && ($status['pid'] ?? 0) > 1) { @posix_kill(-$status['pid'], 9); }
+			proc_terminate($p, 9);
+		};
 		while (true) {
 			$r = [$pipes[1], $pipes[2]];
 			$w = null;
@@ -90,14 +99,15 @@ class ToolBox {
 				$code = (int)$st['exitcode'];
 				break;
 			}
+			if ($this->cancellation !== null && ($this->cancellation)()) { $terminate($st); $code = 130; break; }
 			if (microtime(true) - $start > $timeout) {
-				proc_terminate($p, 9);
+				$terminate($st);
 				$timedOut = true;
 				$code = 124;
 				break;
 			}
 			if (strlen($out) > 50 * 1024 * 1024) {
-				proc_terminate($p, 9);
+				$terminate($st);
 				$code = 125;
 				break;
 			}
