@@ -45,18 +45,22 @@ final class Pattern {
 		return mb_substr($s, 0, 120);
 	}
 
-	private static function fill(string $pattern, array $v, bool $segmentWise): string {
-		$out = (string)preg_replace_callback('/\{(\w+)\}/', fn ($m) => array_key_exists($m[1], $v) ? self::segment($v[$m[1]]) : $m[0], $pattern);
-		// separators left around empty placeholders: "2026-01-02  Invoice" / "_ _" / "- -"
-		$out = (string)preg_replace('/([ _\-])[ _\-]+/u', '$1', $out);
-		return $out;
+	private static function fill(string $pattern, array $v): string {
+		$original = self::segment($v['original']);
+		// Clean up pattern separators without merging separators inside the uploaded name.
+		$parts = $original === '' ? [$pattern] : explode('{original}', $pattern);
+		foreach ($parts as &$part) {
+			$part = (string)preg_replace_callback('/\{(\w+)\}/', fn ($m) => array_key_exists($m[1], $v) ? self::segment($v[$m[1]]) : $m[0], $part);
+			$part = (string)preg_replace('/([ _\-])[ _\-]+/u', '$1', $part);
+		}
+		return implode($original, $parts);
 	}
 
 	/** file name with the original extension */
 	public static function fileName(string $pattern, array $doc, string $lang, string $ext): string {
 		$pattern = trim($pattern) === '' ? self::DEFAULT_NAME : $pattern;
 		$pattern = (string)preg_replace('/\.[A-Za-z0-9]{2,4}$/', '', $pattern);
-		$name = self::segment(self::fill(str_replace('/', ' ', $pattern), self::values($doc, $lang, false), false));
+		$name = self::segment(self::fill(str_replace('/', ' ', $pattern), self::values($doc, $lang, false)));
 		if ($name === '') {
 			$name = self::segment(self::values($doc, $lang, false)['original']) ?: 'document';
 		}
@@ -70,7 +74,7 @@ final class Pattern {
 		$v = self::values($doc, $lang, true);
 		$parts = [];
 		foreach (explode('/', $pattern) as $seg) {
-			$s = self::segment(self::fill($seg, $v, true));
+			$s = self::segment(self::fill($seg, $v));
 			if ($s !== '' && $s !== '.' && $s !== '..') {
 				$parts[] = $s;
 			}

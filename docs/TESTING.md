@@ -15,6 +15,8 @@ For the current OCR selection/comparison, synthetic fixtures, HTTP fault checks,
 
 ## Unit tests (no Nextcloud needed)
 
+The Quality workflow runs `php tests/run.php` on PHP 8.1 and 8.5 and `bash tests/frontend/run-unit.sh` on Node 22. Run the package and end-to-end gates separately using the commands below.
+
 ```sh
 php tests/run.php                 # OK: 262 tests, 2940 checks, 0 failed
 node tests/frontend/run.js        # OK: 3153 checks, 0 failed
@@ -46,6 +48,17 @@ All test documents are fictional and rendered by `bin/demo-docs.py` (`tests/fixt
 and the expected fields).
 
 ## End-to-end with Docker
+
+The local archive naming suite runs on a disposable Nextcloud with Browser and Server OCR. It checks final archive paths over WebDAV, filename rules, review previews, and immediate inbox processing. Run it after installing the app dependencies and building the browser assets:
+
+```sh
+playwright_dir=$(mktemp -d)
+npm install --prefix "$playwright_dir" --no-save playwright@1.63.0
+"$playwright_dir/node_modules/.bin/playwright" install chromium
+NODE_PATH="$playwright_dir/node_modules" bash tests/e2e/run-archive-naming.sh
+```
+
+The runner starts and stops its own container using a loopback port and synthetic documents. The PHP and JavaScript naming tests are also part of `bin/pack.sh`.
 
 ```sh
 docker run -d --name nc-paperflow -p 8740:80 -e SQLITE_DATABASE=nc -e NEXTCLOUD_ADMIN_USER=admin \

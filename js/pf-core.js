@@ -163,16 +163,22 @@
   /* pattern preview, mirrors lib/Domain/Pattern.php for the settings page */
   PF.pattern = function (pattern, doc, folder) {
     var v = {
-      date: doc.date || '', year: doc.date ? doc.date.slice(0, 4) : '', month: doc.date ? doc.date.slice(5, 7) : '', day: doc.date ? doc.date.slice(8, 10) : '',
+      date: doc.date || '', year: doc.date ? doc.date.slice(0, 4) : (folder ? doc.fallbackYear || '' : ''), month: doc.date ? doc.date.slice(5, 7) : '', day: doc.date ? doc.date.slice(8, 10) : '',
       correspondent: doc.correspondent || '', type: PF.typeLabel(doc.type || 'other', folder), amount: doc.amount == null ? '' : PF.amountInput(doc.amount) + (doc.currency ? ' ' + doc.currency : ''),
       currency: doc.currency || '', invoice: doc.invoiceNo || '', title: doc.title || '', original: String(doc.original || '').replace(/\.[A-Za-z0-9]{1,5}$/, ''), tag: (doc.tags || [])[0] || ''
     };
     var seg = function (s) { return String(s).replace(/[\x00-\x1F\x7F/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ .\t\-_]+|[ .\t\-_]+$/g, '').slice(0, 120); };
-    var fill = function (p) { return p.replace(/\{(\w+)\}/g, function (m, k) { return k in v ? seg(v[k]) : m; }).replace(/([ _\-])[ _\-]+/g, '$1'); };
+    var original = seg(v.original);
+    var fill = function (p) {
+      var parts = original ? p.split('{original}') : [p];
+      return parts.map(function (part) {
+        return part.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? seg(v[k]) : m; }).replace(/([ _\-])[ _\-]+/g, '$1');
+      }).join(original);
+    };
     if (folder) { return pattern.split('/').map(function (s) { return seg(fill(s)); }).filter(function (s) { return s && s !== '.' && s !== '..'; }).join('/'); }
-    var ext = String(doc.original || '.pdf').split('.').pop().toLowerCase();
+    var ext = /\.[^.]+$/.exec(doc.name || doc.original || '.pdf');
     var name = seg(fill(pattern.replace(/\.[A-Za-z0-9]{2,4}$/, '').replace(/\//g, ' ')));
-    return (name || seg(v.original) || 'document') + '.' + ext;
+    return (name || original || 'document') + (ext ? ext[0].toLowerCase() : '');
   };
 
   /* ---- DOM ---- */
