@@ -15,7 +15,7 @@ For the current OCR selection/comparison, synthetic fixtures, HTTP fault checks,
 
 ## Unit tests (no Nextcloud needed)
 
-The Quality workflow runs `php tests/run.php` on PHP 8.1 and 8.5 and `bash tests/frontend/run-unit.sh` on Node 22. Run the package and end-to-end gates separately using the commands below.
+The Quality workflow runs `php tests/run.php` on PHP 8.1 and 8.5 and `bash tests/frontend/run-unit.sh` on Node 22. A separate Ubuntu job builds and validates the package on both PHP versions using `bin/pack.sh`. Run the Docker end-to-end checks separately using the commands below.
 
 ```sh
 php tests/run.php                 # OK: 262 tests, 2940 checks, 0 failed
