@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 - 2026-12-16
+
+Reported by MegaV0lt (#22).
+
+- **Inbox: the category tiles no longer go black in Firefox (#22).** The drawers were drawn in 3D (depth and rotation); in Firefox the front face could disappear after a hover and leave only the dark inside. Firefox now gets a flat version of the same movement (the front slides, no perspective), and in all browsers the inside is explicitly placed behind the front. I could only test Chromium; the Firefox fix is based on the cause, not on a reproduction in Firefox.
+
 ## 0.14.1 - 2026-12-16
 
 Reported by MegaV0lt (#19, #20, #21).
