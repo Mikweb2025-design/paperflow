@@ -104,6 +104,7 @@ class ApiController extends Controller {
 			$review = [];
 			$recent = [];
 			$errors = [];
+			$processing = [];
 			$since = $this->time->getTime() - 7 * 86400;
 			foreach ($all as $d) {
 				if ($d['status'] === 'filed') {
@@ -115,6 +116,8 @@ class ApiController extends Controller {
 					$review[] = $this->processor->present($d);
 				} elseif ($d['status'] === 'error') {
 					$errors[] = $this->processor->present($d);
+				} elseif ($d['status'] === 'processing') {
+					$processing[] = ['id' => $d['id'], 'name' => (string)($d['original'] ?? $d['name'] ?? ''), 'updated' => (int)$d['updated']];
 				}
 			}
 			usort($recent, fn ($a, $b) => $b['filedAt'] <=> $a['filedAt']);
@@ -123,6 +126,7 @@ class ApiController extends Controller {
 				'pending' => $this->processor->pendingInfo($uid),
 				'review' => $review,
 				'errors' => $errors,
+				'processing' => $processing,
 				'recent' => array_map([$this->processor, 'present'], array_slice($recent, 0, 24)),
 				'drawers' => $drawers,
 				'subcategories' => CustomTypes::suggestions($all),

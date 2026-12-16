@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1 - 2026-12-16
+
+Two fixes for issues reported by MegaV0lt (#13 and #14).
+
+- **A new upload no longer "disappears" (#13).** A document that is read in the background was counted in the archive but showed up neither under "sorted" nor under "to review" until the page was reloaded. The inbox now says "Reading 1 document in the background", looks again every few seconds and then updates the numbers, the review list and the toast by itself. The counters above the machine are also refreshed after "Sort now".
+- **Documents stuck in "processing" are picked up again.** If a request was interrupted while a file was being read (time limit, restart), the document stayed in that state forever and never appeared again. After 15 minutes it is read again.
+- **Archive search field (#14).** Focusing the full-text search showed a second, misfitting frame inside the field. The frame now belongs to the field only.
+
 ## 0.13.0 - 2026-12-16
 
 Both changes come from pull requests by meltzow (#11 and #12). They are related to the issues #8 and #10.

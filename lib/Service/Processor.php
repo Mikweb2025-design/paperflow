@@ -46,6 +46,8 @@ use Psr\Log\LoggerInterface;
  * Every automatic or manual change is written to the undo log as one batch.
  */
 class Processor {
+	private const STALE_PROCESSING_SECONDS = 900;
+
 	private IAppData $appData;
 
 	public function __construct(
@@ -161,7 +163,7 @@ class Processor {
 				}
 				$seen[$n->getId()] = true;
 				$doc = $this->store->byFileId($uid, (int)$n->getId());
-				if ($doc === null || ($doc['status'] === 'error' && $n->getMTime() > $doc['updated'])) {
+				if ($doc === null || ($doc['status'] === 'error' && $n->getMTime() > $doc['updated']) || $this->staleProcessing($doc)) {
 					$out[] = $n;
 				}
 			}
@@ -170,10 +172,15 @@ class Processor {
 		return $out;
 	}
 
-	/** known with an error and changed since: worth another try (the other branch of pendingFiles) */
+	/** known with an error and changed since, or stuck in "processing": worth another try (the other branch of pendingFiles) */
 	private function pendingFileStillWaits(string $uid, File $f): bool {
 		$doc = $this->store->byFileId($uid, (int)$f->getId());
-		return $doc !== null && $doc['status'] === 'error' && $f->getMTime() > $doc['updated'];
+		return $doc !== null && (($doc['status'] === 'error' && $f->getMTime() > $doc['updated']) || $this->staleProcessing($doc));
+	}
+
+	/** a document is marked "processing" while it is read. If the request dies in the middle (time limit, memory, restart) it would stay like that forever and never show up again */
+	private function staleProcessing(array $doc): bool {
+		return $doc['status'] === 'processing' && (int)$doc['updated'] < $this->now() - self::STALE_PROCESSING_SECONDS;
 	}
 
 	public function pendingInfo(string $uid): array {

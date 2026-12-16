@@ -368,6 +368,10 @@
       badges();
       renderRecent();
     }).then(function () { return load(); }).then(function () {
+      var rib = main.querySelector('.pf-ribbon');
+      if (rib) { rib.replaceWith(ribbon(S.data)); }
+      updateProcessingNote();
+      watchProcessing();
       var filed = S.data.recent.length;
       if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
       updateSortBtn();
@@ -391,6 +395,32 @@
     btn.disabled = !n;
   }
 
+  /* a document that is being read (the server starts right after the upload) is counted in the archive but is neither waiting nor in the review yet: say so, and look again until it is done */
+  var watching = null;
+  function updateProcessingNote() {
+    var box = main.querySelector('.pf-processing-note');
+    if (!box) { return; }
+    var n = S.data && S.data.processing ? S.data.processing.length : 0;
+    box.hidden = !n;
+    if (n) { box.querySelector('span').textContent = n === 1 ? t('proc_one') : t('proc_n', { n: n }); }
+  }
+  function stopWatching() { if (watching) { clearInterval(watching); watching = null; } }
+  function watchProcessing() {
+    if (watching || !S.data || !S.data.processing || !S.data.processing.length) { return; }
+    var tries = 0;
+    watching = setInterval(function () {
+      tries++;
+      PF.api('GET', '/api/inbox').then(function (d) {
+        var before = S.data && S.data.review ? S.data.review.length : 0;
+        S.data = d; badges();
+        if (d.processing.length && tries < 80) { updateProcessingNote(); return; }
+        stopWatching();
+        if (S.view === 'inbox' && location.hash.indexOf('#doc/') !== 0) { render('inbox'); }
+        if (d.review.length > before) { PF.toast(t('review_waiting', { n: d.review.length }), t('open_review'), function () { go('review'); }); } else if (!d.processing.length) { PF.toast(t('proc_done')); }
+      }).catch(stopWatching);
+    }, 3000);
+  }
+
   function viewInbox() {
     var d = S.data;
     var sortBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-hero pf-sort-btn', onclick: runMachine }, PF.icon('bolt', 18), h('span'));
@@ -402,6 +432,8 @@
     main.appendChild(attn);
     if (S.alerts) { drawAttention(attn); }
     main.appendChild(ribbon(d));
+    main.appendChild(h('div', { class: 'pf-processing-note', role: 'status', hidden: true }, PF.icon('refresh', 16), h('span')));
+    updateProcessingNote();
     var mh = h('div', { class: 'pf-machine-host' });
     main.appendChild(mh);
     main.appendChild(h('div', { class: 'pf-onboard-host' }));
@@ -428,6 +460,7 @@
       setTimeout(function () { PF.toast(t('while_away', { n: fresh.length })); machine.replay(fresh); }, 500);
     }
     if (d.pending.length && root.sessionStorage && sessionStorage.getItem('pf-autorun') === '1') { setTimeout(runMachine, 600); }
+    watchProcessing();
   }
 
   /* the live numbers above the machine */

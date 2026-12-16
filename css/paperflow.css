@@ -439,6 +439,8 @@
 .pf-search-big { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--pf-border); background: color-mix(in srgb, var(--pf-bg) 90%, transparent); color: var(--pf-muted); }
 .pf-search-big:focus-within { border-color: var(--pf-accent); box-shadow: 0 0 0 4px var(--pf-glow); }
 .pf-search-big input { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; }
+/* the general focus rule of the fields (.pf-root input:focus) is more specific and drew a second frame inside the search field: the frame belongs to the label */
+.pf-root .pf-search-big input, .pf-root .pf-search-big input:focus, .pf-root .pf-search-big input:focus-visible { border: 0 !important; box-shadow: none !important; outline: none !important; }
 .pf-range { display: flex; align-items: center; gap: 6px; color: var(--pf-muted); }
 .pf-num { width: 92px !important; }
 .pf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1370,3 +1372,10 @@ html[data-pf-density="compact"] .pf-doc { padding: 6px; gap: 5px; }
 .pf-doc-pages { position: absolute; right: 6px; top: 10px; z-index: 3; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; line-height: 1.5; color: #fff; background: rgba(20, 22, 35, .82); border: 1px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); white-space: nowrap; }
 .pf-page-of { margin: 6px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--pf-muted, #6b7085); }
 
+
+/* a document is being read in the background (issue #13) */
+.pf-processing-note { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--pf-border); background: color-mix(in srgb, var(--pf-accent) 8%, var(--pf-card)); color: var(--pf-text, inherit); font-size: 14px; }
+.pf-processing-note[hidden] { display: none; }
+.pf-processing-note svg { flex: none; color: var(--pf-accent); animation: pf-proc-spin 1.4s linear infinite; }
+@keyframes pf-proc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pf-processing-note svg { animation: none; } }
