@@ -626,8 +626,8 @@
   }
 
   function targetPath(doc, vals) {
-    var st = S.data.settings, merged = Object.assign({}, doc, vals);
-    return '/' + PF.pattern(st.folderPattern, merged, true) + '/' + PF.pattern(st.namePattern, merged, false);
+    var st = S.data.settings, fields = doc.fields || {}, merged = Object.assign({}, doc, vals, { title: fields.title ?? doc.title });
+    return '/' + PF.pattern(fields.ruleFolder || st.folderPattern, merged, true) + '/' + PF.pattern(fields.ruleName || st.namePattern, merged, false);
   }
 
   /* the original file in the browser's own viewer: works without any preview tool on the server.
@@ -1184,7 +1184,7 @@
   /* ------------------------------------------------------------------ settings */
   function viewSettingsGeneral(host) {
     var st = Object.assign({}, S.data.settings);
-    var sample = { date: '2026-11-03', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177', original: 'IMG_20261103_scan.pdf', tags: ['Strom'] };
+    var sample = { date: '2026-11-03', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177', title: 'Rechnung Strom', original: 'IMG_20261103_scan.pdf', tags: ['Strom'] };
     var prev = h('code', { class: 'pf-dest' });
     var upd = function () { prev.textContent = '/' + PF.pattern(st.folderPattern, sample, true) + '/' + PF.pattern(st.namePattern, sample, false); };
     var text = function (k, label, help) {

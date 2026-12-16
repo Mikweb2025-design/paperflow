@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Paperflow\Listener;
 
+use OCA\DAV\Events\SabrePluginAddEvent;
 use OCA\Paperflow\BackgroundJob\InboxJob;
+use OCA\Paperflow\BackgroundJob\ProcessJob;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Service\Settings;
 use OCP\BackgroundJob\IJobList;
@@ -19,6 +21,7 @@ use OCP\Files\Events\Node\NodeRenamedEvent;
 use OCP\Files\Events\Node\NodeWrittenEvent;
 use OCP\Files\File;
 use Psr\Log\LoggerInterface;
+use Sabre\HTTP\ResponseInterface;
 
 /**
  * Fast pickup: a file written into an inbox queues a job for its owner (no work in the request itself).
@@ -26,6 +29,10 @@ use Psr\Log\LoggerInterface;
  * @template-implements IEventListener<Event>
  */
 class FileListener implements IEventListener {
+	private static bool $hasDavResponseHook = false;
+	/** @var array<string, bool> whether each scheduled owner has been processed in this request */
+	private static array $scheduled = [];
+
 	public function __construct(private Settings $settings, private IJobList $jobs, private Store $store, private LoggerInterface $logger) {
 	}
 
@@ -34,32 +41,49 @@ class FileListener implements IEventListener {
 		return preg_match('#^/([^/]+)/files/(.+)$#', $path, $m) === 1 ? [$m[1], $m[2]] : null;
 	}
 
-	/**
-	 * Instant pickup: once the upload request has been answered, the same PHP worker reads and files what waits for this user.
-	 * Only in web requests (cron and occ have the queued job); a lock keeps two workers from taking the same file.
-	 */
 	private function scanNow(string $uid): void {
-		static $queued = [];
-		if (PHP_SAPI === 'cli' || isset($queued[$uid]) || $this->settings->get($uid, 'instant') === '0') {
+		if (PHP_SAPI === 'cli' || isset(self::$scheduled[$uid]) || $this->settings->get($uid, 'instant') === '0') {
 			return;
 		}
-		$queued[$uid] = true;
-		register_shutdown_function(static function () use ($uid): void {
+		if (self::$scheduled === [] && !self::$hasDavResponseHook) {
+			register_shutdown_function(self::processScheduled(...));
+		}
+		self::$scheduled[$uid] = false;
+	}
+
+	private static function processScheduled(): void {
+		if (self::$scheduled === []) {
+			return;
+		}
+		if (function_exists('fastcgi_finish_request')) {
+			fastcgi_finish_request();
+		}
+		ignore_user_abort(true);
+		@set_time_limit(290);
+		foreach (self::$scheduled as $uid => $processed) {
+			if ($processed) {
+				continue;
+			}
+			self::$scheduled[$uid] = true;
 			try {
-				if (function_exists('fastcgi_finish_request')) {
-					fastcgi_finish_request();
-				}
-				ignore_user_abort(true);
-				@set_time_limit(290);
-				\OCA\Paperflow\BackgroundJob\ProcessJob::processUserNow($uid);
+				ProcessJob::processUserNow((string)$uid);
 			} catch (\Throwable) {
 			}
-		});
+		}
 	}
 
 	public function handle(Event $event): void {
 		try {
-			if ($event instanceof NodeCreatedEvent || $event instanceof NodeWrittenEvent) {
+			if ($event instanceof SabrePluginAddEvent) {
+				self::$hasDavResponseHook = true;
+				// Run after WebDAV releases its upload locks and sends the response, before
+				// Nextcloud clears the locking provider's cached shared locks at shutdown.
+				$event->getServer()->on('afterResponse', static function ($request, ResponseInterface $response): void {
+					if ($response->getStatus() < 400) {
+						self::processScheduled();
+					}
+				}, 200);
+			} elseif ($event instanceof NodeCreatedEvent || $event instanceof NodeWrittenEvent) {
 				$node = $event->getNode();
 				if (!$node instanceof File || ($p = self::split($node->getPath())) === null) {
 					return;

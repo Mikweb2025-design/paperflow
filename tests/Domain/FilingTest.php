@@ -34,6 +34,16 @@ class FilingTest extends TestCase {
 		$this->assertSame('2026-11 SW-2026-04177 IMG_20261103_scan Strom.pdf', Pattern::fileName('{year}-{month} {invoice} {original} {tag}', self::DOC, 'en', 'pdf'));
 	}
 
+	public function testDayCurrencyAndTitlePlaceholders(): void {
+		$this->assertSame('03 EUR Rechnung Strom.pdf', Pattern::fileName('{day} {currency} {title}', self::DOC, 'de', 'pdf'));
+		$this->assertSame('Archive/03/Rechnung Strom', Pattern::folder('Archive/{day}/{title}', self::DOC, 'de'));
+	}
+
+	public function testOriginalPlaceholderPreservesRepeatedSeparatorsInTheUploadedName(): void {
+		$doc = ['date' => '2026-11-03', 'original' => 'Konto__2026.pdf'];
+		$this->assertSame('2026-11-03 Konto__2026.pdf', Pattern::fileName('{date} {original}', $doc, 'de', 'pdf'));
+	}
+
 	public function testUnsafeCharactersAndTraversal(): void {
 		$doc = ['correspondent' => 'A/B: "C" <D>|E*?', 'type' => 'other', 'date' => '2026-01-01'];
 		$this->assertSame('A B C D E.pdf', Pattern::fileName('{correspondent}', $doc, 'en', 'pdf'));

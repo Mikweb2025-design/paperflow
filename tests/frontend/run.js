@@ -83,6 +83,11 @@ const doc = { date: '2026-11-03', correspondent: 'Stadtwerke Nordhafen GmbH', ty
 ok(PF.pattern('{date} {correspondent} {type} {amount}', doc, false) === '2026-11-03 Stadtwerke Nordhafen GmbH Rechnung 86,35 EUR.pdf', 'pattern name: ' + PF.pattern('{date} {correspondent} {type} {amount}', doc, false));
 ok(PF.pattern('Paperflow/Archive/{year}/{type}', doc, true) === 'Paperflow/Archive/2026/Rechnungen', 'pattern folder');
 ok(PF.pattern('{date} {amount}', { type: 'letter', correspondent: 'ACME', original: 'scan.pdf' }, false) === 'scan.pdf', 'empty pattern -> original');
+ok(PF.pattern('{day} {currency} {title}', { ...doc, title: 'Rechnung Strom' }, false) === '03 EUR Rechnung Strom.pdf', 'day, currency, and document title in the filename pattern');
+const repeatedSeparators = PF.pattern('{date} {original}', { date: '2026-11-03', original: 'Konto__2026.pdf' }, false);
+ok(repeatedSeparators === '2026-11-03 Konto__2026.pdf', 'original name keeps its separators in the preview: ' + repeatedSeparators);
+ok(PF.pattern('{original}', { name: 'Aufnahme-ocr.pdf', original: 'Aufnahme.png' }, false) === 'Aufnahme.pdf', 'the preview uses the processed file extension');
+ok(PF.pattern('Archive/{year}/{type}', { type: 'other', fallbackYear: '2025' }, true) === 'Archive/2025/Sonstiges', 'undated folder preview uses the server filing year');
 ok(PF.esc('<a href="x">') === '&lt;a href=&quot;x&quot;&gt;', 'escape');
 PF.lang = 'en';
 

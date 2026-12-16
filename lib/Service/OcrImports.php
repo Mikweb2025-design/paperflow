@@ -173,7 +173,7 @@ class OcrImports {
 			if (!$originals->nodeExists($sourceName)) { $originals->newFile($sourceName, fopen($this->workspace->path($uid, $id) . '/original', 'r')); }
 			$inbox = $this->processor->ensureInbox($uid);
 			$name = preg_replace('/\.[^.]*$/', '', $d['name']) . '-ocr-' . substr($id, 0, 8) . '.pdf';
-			$provenance = ['reviewRequired' => $d['reviewRequired'] ?? false, 'outputSha256' => hash_file('sha256', $this->candidate($uid, $id, $d['selected'])), 'status' => $d['attempts'][$d['selected']]['status'], 'warnings' => $d['attempts'][$d['selected']]['warnings'], 'confirmed' => $d['confirmed'], 'import' => $id, 'source' => $d['attempts'][$d['selected']]['source'], 'engine' => $d['attempts'][$d['selected']]['engine'], 'inputSha256' => $d['inputSha256'], 'originalFileId' => $originals->get($sourceName)->getId()];
+			$provenance = ['reviewRequired' => $d['reviewRequired'] ?? false, 'outputSha256' => hash_file('sha256', $this->candidate($uid, $id, $d['selected'])), 'status' => $d['attempts'][$d['selected']]['status'], 'warnings' => $d['attempts'][$d['selected']]['warnings'], 'confirmed' => $d['confirmed'], 'import' => $id, 'source' => $d['attempts'][$d['selected']]['source'], 'engine' => $d['attempts'][$d['selected']]['engine'], 'inputSha256' => $d['inputSha256'], 'originalName' => $d['name'], 'originalFileId' => $originals->get($sourceName)->getId()];
 			$receiptMap = $this->settings->json($uid, 'ocr_receipts', []); $receiptMap[(string)$node->getId()] = $provenance;
 			$this->settings->setJson($uid, 'ocr_receipts', $receiptMap);
 			if ($node->getParent()->getName() === '.paperflow-imports') {

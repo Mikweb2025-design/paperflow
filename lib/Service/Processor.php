@@ -237,6 +237,20 @@ class Processor {
 		return ['docs' => $docs, 'remaining' => $remaining];
 	}
 
+	private function importedOriginalName(string $uid, array $import): ?string {
+		if (is_string($import['originalName'] ?? null) && $import['originalName'] !== '') {
+			return $import['originalName'];
+		}
+		// Older receipts stored only the ID of the separately retained original.
+		if (empty($import['import']) || empty($import['originalFileId'])) {
+			return null;
+		}
+		$backup = $this->nodeById($uid, (int)$import['originalFileId']);
+		$prefix = $import['import'] . '-';
+		$name = $backup instanceof File ? $backup->getName() : '';
+		return str_starts_with($name, $prefix) ? (substr($name, strlen($prefix)) ?: null) : null;
+	}
+
 	public function processFile(string $uid, File $file, ?array $existing = null): ?array {
 		$now = $this->now();
 		$fileId = (int)$file->getId();
@@ -267,6 +281,7 @@ class Processor {
 			}
 			$ocrImport = $this->settings->json($uid, 'ocr_receipts', [])[(string)$fileId] ?? null;
 			if (!is_array($ocrImport) || !is_string($ocrImport['outputSha256'] ?? null) || !hash_equals($ocrImport['outputSha256'], hash_file('sha256', $local))) { $ocrImport = null; }
+			$originalName = $this->importedOriginalName($uid, $ocrImport ?? []) ?? $existing['original'] ?? $file->getName();
 			// structured e-invoices: an XML file (XRechnung, Peppol UBL, CII) or the XML inside a ZUGFeRD / Factur-X PDF
 			$inv = null;
 			$invFile = null;
@@ -362,7 +377,7 @@ class Processor {
 				$this->saveThumb($id, $ex['thumb']);
 			}
 			$mem = $this->memory($uid);
-			$a = Analyzer::analyze($ex['text'], $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem)]);
+			$a = Analyzer::analyze($ex['text'], $ocrImport !== null ? $originalName : $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem)]);
 			if ($inv !== null) {
 				$a = EInvoice::overlay($a, $inv, $this->today()); // exact values: no AI, no guessing
 			} elseif ($ex['text'] !== '' && $this->ai->externalEnabled()) {
@@ -384,7 +399,7 @@ class Processor {
 				$fields['einvoice'] = EInvoice::summary($inv, $invFile);
 			}
 			$view = ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'], 'currency' => $a['currency'],
-				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $file->getName(), 'text' => $ex['text']];
+				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $originalName, 'text' => $ex['text']];
 			$rules = Rules::apply($this->store->rules($uid), $view);
 			$fields['rules'] = $rules['matched'];
 			$fields['ruleFolder'] = $rules['folder'];
@@ -394,7 +409,7 @@ class Processor {
 				'type' => $rules['type'] ?? $a['type'], 'correspondent' => $rules['correspondent'] ?? $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'],
 				'currency' => $a['currency'], 'invoiceNo' => $a['invoiceNo'] === null ? null : mb_substr($a['invoiceNo'], 0, 64), 'iban' => $a['iban'], 'due' => $a['due'], 'dueKind' => $a['dueKind'],
 				'tags' => $tags, 'fields' => $fields, 'confidence' => (float)$a['confidence'], 'engine' => $ex['engine'], 'pages' => $ex['pages'], 'updated' => $this->now(),
-				'name' => $file->getName(), 'path' => $this->rel($uid, $file), 'size' => $file->getSize(),
+				'name' => $file->getName(), 'original' => $originalName, 'path' => $this->rel($uid, $file), 'size' => $file->getSize(),
 			];
 			// what was bought (warranty wallet), how often it is billed (subscriptions), tax category (tax package)
 			$upd += $this->insights($uid, $upd + ['id' => $id, 'title' => $a['title']], $ex['text']);
@@ -662,6 +677,10 @@ class Processor {
 
 	// ---- filing ------------------------------------------------------------------------------------------------
 
+	private function filingYear(array $doc): string {
+		return date('Y', $doc['created'] ?: $this->now());
+	}
+
 	/**
 	 * renames, moves, tags and schedules a document according to the patterns (or the folder/name of a rule).
 	 * $kind: auto | accept | refile
@@ -680,7 +699,7 @@ class Processor {
 		$f = $doc['fields'];
 		$folderPattern = !empty($f['ruleFolder']) ? $f['ruleFolder'] : $this->settings->folderPattern($uid);
 		$namePattern = !empty($f['ruleName']) ? $f['ruleName'] : $this->settings->namePattern($uid);
-		$pdoc = $doc + ['title' => $f['title'] ?? null, 'fallbackYear' => date('Y', $doc['created'] ?: $this->now())];
+		$pdoc = $doc + ['title' => $f['title'] ?? null, 'fallbackYear' => $this->filingYear($doc)];
 		$folderRel = Pattern::folder($folderPattern, $pdoc, $lang);
 		$ext = pathinfo($node->getName(), PATHINFO_EXTENSION);
 		$name = Pattern::fileName($namePattern, $pdoc, $lang, $ext);
@@ -1207,7 +1226,12 @@ class Processor {
 		$doc['viewUrl'] = $this->urls->linkToRoute('paperflow.api.file', ['id' => $doc['id']]);
 		$doc['deadlines'] = $f['deadlines'] ?? [];
 		$doc['urgency'] = !empty($doc['due']) ? Deadlines::urgency($doc['due'], $this->today()) : null;
-		unset($doc['fields']['typeScores'], $doc['fields']['ruleFolder'], $doc['fields']['ruleName']);
+		unset($doc['fields']['typeScores']);
+		if ($doc['status'] === 'review') {
+			$doc['fallbackYear'] = $this->filingYear($doc);
+		} else {
+			unset($doc['fields']['ruleFolder'], $doc['fields']['ruleName']);
+		}
 		return $doc;
 	}
 

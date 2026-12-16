@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Paperflow\AppInfo;
 
+use OCA\DAV\Events\SabrePluginAddEvent;
 use OCA\Paperflow\Dashboard\DueWidget;
 use OCA\Paperflow\Listener\FileListener;
 use OCA\Paperflow\Listener\UserDeletedListener;
@@ -31,7 +32,7 @@ class Application extends App implements IBootstrap {
 
 	public function register(IRegistrationContext $context): void {
 		$context->registerNotifierService(Notifier::class);
-		foreach ([NodeCreatedEvent::class, NodeWrittenEvent::class, NodeRenamedEvent::class, NodeDeletedEvent::class] as $e) {
+		foreach ([NodeCreatedEvent::class, NodeWrittenEvent::class, NodeRenamedEvent::class, NodeDeletedEvent::class, SabrePluginAddEvent::class] as $e) {
 			$context->registerEventListener($e, FileListener::class);
 		}
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
