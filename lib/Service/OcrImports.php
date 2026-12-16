@@ -18,12 +18,16 @@ class OcrImports {
 			// Recover an interrupted commit without touching a candidate already moved into filing.
 			if (($d['status'] ?? '') !== 'committing' || empty($d['owner'])) { return; }
 			$folder = $this->files->getUserFolder($d['owner']);
-			$pending = '.paperflow-imports/' . $d['id'] . '.pending';
-			if ($folder->nodeExists($pending)) {
+			// the staging folder moved inside "Paperflow" in 0.14.3: look in both places
+			foreach ([Processor::IMPORTS, '.paperflow-imports'] as $stagingDir) {
+				$pending = $stagingDir . '/' . $d['id'] . '.pending';
+				if (!$folder->nodeExists($pending)) { continue; }
 				$node = $folder->get($pending);
 				if (isset($d['fileId']) && $node->getId() !== $d['fileId']) { throw new \RuntimeException('staging_identity'); }
-				$source = 'Paperflow Originals/' . $d['id'] . '-' . $d['name'];
-				if ($folder->nodeExists($source)) { $folder->get($source)->delete(); }
+				foreach ([Stacks::ORIGINALS, 'Paperflow Originals'] as $originalsDir) {
+					$source = $originalsDir . '/' . $d['id'] . '-' . $d['name'];
+					if ($folder->nodeExists($source)) { $folder->get($source)->delete(); }
+				}
 				$node->delete();
 			}
 		});
@@ -151,8 +155,8 @@ class OcrImports {
 				$d['confirmed'] = $confirmed; $d['reviewRequired'] = $reviewRequired || ($direct && $a['status'] === 'needs_review'); $d['selected'] = $attempt; $d['status'] = 'committing';
 			}
 			if ($d['status'] === 'accepted') { return; }
-			$folder = $this->files->getUserFolder($uid);
-			$staging = $folder->nodeExists('.paperflow-imports') ? $folder->get('.paperflow-imports') : $folder->newFolder('.paperflow-imports');
+			$this->processor->adoptLegacyFolders($uid);
+			$staging = $this->processor->ensureFolder($uid, Processor::IMPORTS);
 			// This hidden user folder contains only the selected final candidate; source stays in private appdata.
 			$temp = $id . '.pending';
 			if (empty($d['fileId'])) {
@@ -168,7 +172,8 @@ class OcrImports {
 		$data = $this->workspace->update($uid, $id, function (&$d) use ($uid, $id): void {
 			if ($d['status'] === 'accepted') { return; }
 			$folder = $this->files->getUserFolder($uid); $found = $folder->getById($d['fileId']); $node = $found[0] ?? throw new \RuntimeException('selected_file_missing');
-			$originals = $folder->nodeExists('Paperflow Originals') ? $folder->get('Paperflow Originals') : $folder->newFolder('Paperflow Originals');
+			$this->processor->adoptLegacyFolders($uid);
+			$originals = $this->processor->ensureFolder($uid, Stacks::ORIGINALS);
 			$sourceName = $id . '-' . $d['name'];
 			if (!$originals->nodeExists($sourceName)) { $originals->newFile($sourceName, fopen($this->workspace->path($uid, $id) . '/original', 'r')); }
 			$inbox = $this->processor->ensureInbox($uid);
@@ -176,7 +181,7 @@ class OcrImports {
 			$provenance = ['reviewRequired' => $d['reviewRequired'] ?? false, 'outputSha256' => hash_file('sha256', $this->candidate($uid, $id, $d['selected'])), 'status' => $d['attempts'][$d['selected']]['status'], 'warnings' => $d['attempts'][$d['selected']]['warnings'], 'confirmed' => $d['confirmed'], 'import' => $id, 'source' => $d['attempts'][$d['selected']]['source'], 'engine' => $d['attempts'][$d['selected']]['engine'], 'inputSha256' => $d['inputSha256'], 'originalName' => $d['name'], 'originalFileId' => $originals->get($sourceName)->getId()];
 			$receiptMap = $this->settings->json($uid, 'ocr_receipts', []); $receiptMap[(string)$node->getId()] = $provenance;
 			$this->settings->setJson($uid, 'ocr_receipts', $receiptMap);
-			if ($node->getParent()->getName() === '.paperflow-imports') {
+			if (in_array($node->getParent()->getName(), ['.imports', '.paperflow-imports'], true)) {
 				if ($inbox->nodeExists($name)) { throw new \DomainException('destination_collision'); }
 				$node->move($inbox->getPath() . '/' . $name);
 			}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.3 - 2026-12-16
+
+Reported by MegaV0lt (#23).
+
+- **Everything now lives inside the "Paperflow" folder (#23).** Versions up to 0.14.2 created two extra folders in the root of your files when OCR was used: "Paperflow Originals" (the untouched originals) and ".paperflow-imports" (a short-lived staging folder). The originals now go to `Paperflow/Originals` (where the split originals already were) and the staging file to the hidden `Paperflow/.imports`.
+- **Existing folders are moved for you.** The first time Paperflow opens your inbox after the update, the files of the two old folders are moved into the new places (same files, nothing overwritten, nothing copied) and the old folders are removed once they are empty. If a file with the same name is already there it stays where it was and the old folder is kept.
+
 ## 0.14.2 - 2026-12-16
 
 Reported by MegaV0lt (#22).

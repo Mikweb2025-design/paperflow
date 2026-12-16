@@ -80,7 +80,7 @@ class Processor {
 	}
 
 	/** creates the folder path below the user's root; returns it and the paths that were created (for undo) */
-	private function ensureFolder(string $uid, string $rel, array &$created = []): Folder {
+	public function ensureFolder(string $uid, string $rel, array &$created = []): Folder {
 		$cur = $this->userFolder($uid);
 		$path = '';
 		foreach (array_filter(explode('/', $rel), fn ($s) => $s !== '') as $part) {
@@ -124,7 +124,37 @@ class Processor {
 	}
 
 	public function ensureInbox(string $uid): Folder {
+		$this->adoptLegacyFolders($uid);
 		return $this->ensureFolder($uid, $this->settings->inbox($uid));
+	}
+
+	/** where the OCR import keeps its short-lived staging file: hidden, inside the Paperflow folder (issue #23) */
+	public const IMPORTS = 'Paperflow/.imports';
+
+	/**
+	 * Versions up to 0.14.2 created two folders next to "Paperflow" in the root of the user's files:
+	 * "Paperflow Originals" and ".paperflow-imports". Everything now lives inside "Paperflow"
+	 * (Paperflow/Originals and Paperflow/.imports). Existing files are moved (same file ids, so
+	 * receipts and references keep working); a file is never overwritten, and a legacy folder is only
+	 * removed once it is empty.
+	 */
+	public function adoptLegacyFolders(string $uid): void {
+		$root = $this->userFolder($uid);
+		foreach (['Paperflow Originals' => Stacks::ORIGINALS, '.paperflow-imports' => self::IMPORTS] as $legacy => $target) {
+			try {
+				if (!$root->nodeExists($legacy)) { continue; }
+				$old = $root->get($legacy);
+				if (!$old instanceof Folder) { continue; }
+				$dest = $this->ensureFolder($uid, $target);
+				foreach ($old->getDirectoryListing() as $child) {
+					if ($dest->nodeExists($child->getName())) { continue; }
+					$child->move($dest->getPath() . '/' . $child->getName());
+				}
+				if ($old->getDirectoryListing() === []) { $old->delete(); }
+			} catch (\Throwable $e) {
+				$this->logger->warning('Paperflow could not move the legacy folder ' . $legacy . ': ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
 	}
 
 	private function rel(string $uid, Node $n): string {
@@ -357,8 +387,8 @@ class Processor {
 			if ($ex['searchable'] !== null) {
 				try {
 					if ($file->getMimetype() === 'application/pdf' && trim($ex['text']) !== '') {
-						$folder = $this->userFolder($uid);
-						$originals = $folder->nodeExists('Paperflow Originals') ? $folder->get('Paperflow Originals') : $folder->newFolder('Paperflow Originals');
+						$this->adoptLegacyFolders($uid);
+						$originals = $this->ensureFolder($uid, Stacks::ORIGINALS);
 						$hash = hash_file('sha256', $local);
 						if ($hash === false) { throw new \RuntimeException('ocr_original_unreadable'); }
 						$backup = 'server-ocr-' . $fileId . '-' . $hash . '.pdf';
