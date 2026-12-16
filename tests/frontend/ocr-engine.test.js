@@ -7,6 +7,12 @@ const assert = require('node:assert/strict'), fs = require('node:fs/promises'), 
 const { pathToFileURL } = require('node:url'), { PDFDocument } = require('pdf-lib');
 const E = require('../../js/pf-ocr-engine.js');
 (async () => {
+  assert.equal(E.pdfRaster(595.28, 841.89).dpi, 300);
+  const large = E.pdfRaster(1190.56, 1683.78);
+  assert(large.width <= 3600 && large.height <= 3600);
+  assert(large.width * large.height <= 9000000);
+  assert.equal(large.dpi, Math.round(large.width * 72 / 1190.56));
+  assert(large.dpi < 300, 'large pages use their actual bounded resolution');
   assert.equal(E.rotation({orientation_degrees:90,orientation_confidence:13.9}),0);
   assert.equal(E.rotation({orientation_degrees:180,orientation_confidence:14}),180);
   assert.equal(E.rotation({orientation_degrees:270,orientation_confidence:21}),270);

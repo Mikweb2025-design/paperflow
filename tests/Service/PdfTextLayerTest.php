@@ -83,6 +83,36 @@ class PdfTextLayerTest extends TestCase {
 		}
 	}
 
+	public function testLargeImageWithoutTypeKeepsTextAndImageWithoutDecodingPixels(): void {
+		$image = gzcompress(str_repeat('A', 2480 * 3507 * 3));
+		$content = "BT /F1 14 Tf 40 700 Td (Small amount 87.49 EUR) Tj ET\nq 100 0 0 100 20 20 cm /Im0 Do Q";
+		$objects = [
+			'<< /Type /Catalog /Pages 2 0 R >>',
+			'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+			'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 5 0 R >> >> /Contents 6 0 R >>',
+			'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+			'<< /Subtype /Image /Width 2480 /Height 3507 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ' . strlen($image) . ">>\nstream\n" . $image . "\nendstream",
+			'<< /Length ' . strlen($content) . ">>\nstream\n" . $content . "\nendstream",
+		];
+		$pdf = "%PDF-1.4\n";
+		$offsets = [0];
+		foreach ($objects as $i => $object) {
+			$offsets[] = strlen($pdf);
+			$pdf .= ($i + 1) . " 0 obj\n" . $object . "\nendobj\n";
+		}
+		$xref = strlen($pdf);
+		$pdf .= "xref\n0 7\n0000000000 65535 f \n";
+		foreach (array_slice($offsets, 1) as $offset) { $pdf .= sprintf("%010d 00000 n \n", $offset); }
+		$pdf .= "trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF\n";
+		$file = tempnam(sys_get_temp_dir(), 'pf-image');
+		try {
+			file_put_contents($file, $pdf);
+			$result = PdfTextLayer::inspect($file, 5);
+			$this->assertStringContainsString('Small amount 87.49 EUR', $result['text']);
+			$this->assertTrue($result['pageResults'][0]['hasImage']);
+		} finally { unlink($file); }
+	}
+
 	public function testDecodedStreamLimitIsNotSilentTruncation(): void {
 		try {
 			PdfTextLayer::extractFile($this->fixture('decode-limit.pdf'), 20);

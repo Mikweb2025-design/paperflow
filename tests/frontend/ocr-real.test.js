@@ -50,6 +50,25 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
   await task.destroy();assert(content.includes('IMAGEPARTMARKER'));assert.equal((content.match(/IMAGEPARTMARKER/g)||[]).length,1,name+' duplicated OCR layer');
   console.log('OK: real OCR '+name+' targets='+result.targets+' status='+result.status);
  }
+ // Regression: small text survives the scanner-sized PDF raster and is searchable in the result.
+ const smallPage=createCanvas(2481,3508), smallContext=smallPage.getContext('2d');
+ smallContext.fillStyle='white'; smallContext.fillRect(0,0,smallPage.width,smallPage.height);
+ smallContext.fillStyle='black'; smallContext.font='44px sans-serif';
+ for(let line=0;line<15;line++) smallContext.fillText('PAPERFLOW INVOICE DOCUMENT PAYMENT REFERENCE',120,180+line*100);
+ smallContext.font='32px sans-serif'; smallContext.fillText('Invoice amount EUR 1234.56',120,1900);
+ smallContext.font='20px sans-serif'; smallContext.fillText('Small print fee EUR 87.49',120,2100);
+ const reducedPage=createCanvas(1838,2600); reducedPage.getContext('2d').drawImage(smallPage,0,0,1838,2600);
+ const smallWriter=require('../../js/pf-pdfbuild.js');
+ const smallPdf=new File([smallWriter.build([{jpeg:reducedPage.toBuffer('image/jpeg',90)}])],'small-print.pdf',{type:'application/pdf'});
+ const smallResult=await engine.process(smallPdf,{language:'eng'});
+ assert(smallResult.text.includes('Invoice amount EUR 1234.56'),smallResult.text);
+ assert(smallResult.text.includes('Small print fee EUR 87.49'),smallResult.text);
+ const smallTask=(await import('../../assets/browser-ocr/pdfjs/pdf.mjs')).getDocument({data:new Uint8Array(await smallResult.file.arrayBuffer())});
+ const smallDoc=await smallTask.promise;
+ const smallText=(await(await smallDoc.getPage(1)).getTextContent()).items.map(item=>item.str).join(' ');
+ assert(smallText.includes('Small print fee EUR 87.49'),smallText);
+ await smallTask.destroy();
+ console.log('OK: small-print invoice text and amounts survive in the searchable PDF');
  // Exercise the exact phone PDF writer, two ordered JPEG captures, scanner orchestration and a fresh reader.
  const writer=require('../../js/pf-pdfbuild.js'),scanner=require('../../js/pf-scan-ocr.js');
  const photo=await loadImage(await fs.readFile(path.join(__dirname,'../fixtures/ocr/image.png')));

@@ -123,6 +123,10 @@ function run(ok) {
   const os = V.outputSize([[0, 0], [210, 0], [210, 297], [0, 297]]), ol = V.outputSize([[0, 0], [297, 0], [297, 210], [0, 210]]);
   ok(os.width === 1240 && os.height === 1754 && ol.width === 1754 && ol.height === 1240, 'A4 output size portrait/landscape');
 
+  ok(V.captureOutputSize([[0,0],[2100,0],[2100,3000],[0,3000]]).height === 2600, 'large capture retains detail within the limit');
+  ok(V.captureOutputSize([[0,0],[1400,0],[1400,2000],[0,2000]]).height === 2000, 'capture output follows available source detail');
+  ok(V.captureOutputSize([[0,0],[700,0],[700,1000],[0,1000]]).height === 1754, 'small captures retain the previous minimum size');
+
   /* ---------- enhancement ---------- */
   const doc = photo(120, 160, [[0, 0], [120, 0], [120, 160], [0, 160]], { text: true });
   const bw = V.enhance({ width: doc.width, height: doc.height, data: doc.data.slice() }, 'bw');
