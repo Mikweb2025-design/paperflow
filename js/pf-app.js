@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { overview: 'chart', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
+  var SUB_ICONS = { about: 'sparkle', overview: 'chart', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -229,6 +229,7 @@
     main.className = 'pf-main view-' + v;
     var fn = ({ inbox: viewInbox, review: viewReview, insights: viewInsights, archive: viewArchive, settings: viewSettings })[v];
     fn(main, ctx());
+    main.appendChild(aboutFooter());
     PF.animate(main, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
 
@@ -1354,13 +1355,42 @@
       h('div', { class: 'pf-set' }, h('b', { text: t('nv_density') }), seg('density', [['comfortable', t('nv_density_comfortable')], ['compact', t('nv_density_compact')]])));
   }
 
+  /* the small line at the bottom of every page and the "About" tab (issue #20) */
+  var REPO = 'https://github.com/Mikweb2025-design/paperflow';
+  function appVersion() { return (S.data && S.data.app && S.data.app.version) || ''; }
+  function extLink(href, text) { return h('a', { href: href, target: '_blank', rel: 'noopener noreferrer', text: text }); }
+  function aboutFooter() {
+    var v = appVersion();
+    return h('footer', { class: 'pf-foot' }, h('a', { href: '#settings/about', text: 'Paperflow' + (v ? ' ' + v : '') }), extLink(REPO, t('about_project')), extLink(REPO + '/issues', t('about_report')));
+  }
+  function viewAbout(host) {
+    var v = appVersion();
+    var details = 'Paperflow ' + (v || '?') + '\n' + (root.navigator && navigator.userAgent ? navigator.userAgent : '') + '\n' + (PF.lang || '');
+    var copy = h('button', { type: 'button', class: 'pf-btn', onclick: function () {
+      var done = function () { PF.toast(t('about_copied')); };
+      try { navigator.clipboard.writeText(details).then(done, function () { PF.toast(details); }); } catch (e) { PF.toast(details); }
+    } }, PF.icon('copy', 16), h('span', { text: t('about_copy') }));
+    host.appendChild(h('section', { class: 'pf-card pf-about' },
+      h('h3', { text: 'Paperflow' }),
+      h('p', { class: 'pf-about-ver' }, h('b', { text: t('about_version') + ' ' }), h('span', { text: v || '?' })),
+      h('p', { class: 'pf-muted', text: t('about_text') }),
+      h('ul', { class: 'pf-about-links' },
+        h('li', null, extLink(REPO, t('about_project'))),
+        h('li', null, extLink(REPO + '/releases', t('about_releases'))),
+        h('li', null, extLink(REPO + '/issues', t('about_report'))),
+        h('li', null, extLink('https://apps.nextcloud.com/apps/paperflow', t('about_store')))),
+      h('p', { class: 'pf-muted', text: t('about_licence') }),
+      h('p', { class: 'pf-muted', text: t('about_copy_help') }),
+      copy));
+  }
+
   function viewSettings(host, c) {
     var sub = S.sub || 'general';
     host.appendChild(c.section(t('settings_title'), t('settings_sub')));
     host.appendChild(pills(PFNav.SETTINGS, sub, 'settings', t('nav_settings')));
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
-    if (sub === 'rules') { viewRules(body); } else if (sub === 'scanning') { PF.views.scanning(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else { viewSettingsGeneral(body); }
+    if (sub === 'rules') { viewRules(body); } else if (sub === 'about') { viewAbout(body); } else if (sub === 'scanning') { PF.views.scanning(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else { viewSettingsGeneral(body); }
   }
 
   /* ------------------------------------------------------------------ keys */

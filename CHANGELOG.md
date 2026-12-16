@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.1 - 2026-12-16
+
+Reported by MegaV0lt (#19, #20, #21).
+
+- **About (#20).** A small line at the bottom of every page shows the version and links to the project page and to "Report a problem". New settings tab **About** with the version, the project page, the release notes, the App Store page, the licence and a button that copies the version, your browser and the language for a bug report.
+- **Subcategories you used before (#21).** Under the Subcategory field there are now clickable chips with the values you already used: first those of the same type, then those of all other types (at most six chips; the list in the field itself keeps up to 50). A type without history is no longer empty.
+- **Counters in the Inbox (#19).** I could not reproduce the mismatch between the number above the machine and the "Needs a look" drawer with three PDFs added at once on 0.14.0 (both showed 2 after reading and after a reload); the cause was most probably the stale Inbox fixed in 0.13.1.
+
 ## 0.14.0 - 2026-12-16
 
 Reported by MegaV0lt (#8, #16, #17, #18).

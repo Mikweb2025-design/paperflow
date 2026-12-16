@@ -37,6 +37,11 @@ function setup(lang) {
   eq(T.suggest(map, 'bank', ''), [], 'another type has none');
   eq(T.suggest({ letter: Array.from({ length: 80 }, (_, i) => 'S' + i) }, 'letter', '').length, 50, 'at most 50');
   eq(T.suggest(null, 'x', ''), [], 'no map');
+  var all = T.suggestAll({ insurance: ['Haftpflicht', 'Hausrat'], bank: ['Giro', 'haftpflicht', 'Tagesgeld'] }, 'insurance');
+  eq(all, ['Haftpflicht', 'Hausrat', 'Giro', 'Tagesgeld'], 'own type first, then the others, no duplicates ignoring case');
+  eq(T.suggestAll({ bank: ['Giro'] }, 'letter'), ['Giro'], 'a type without history gets the global list');
+  eq(T.suggestAll(null, 'x'), [], 'no map, no list');
+  eq(T.suggestAll({ a: Array.from({ length: 40 }, (_, i) => 'A' + i), b: Array.from({ length: 40 }, (_, i) => 'B' + i) }, 'a').length, 50, 'at most 50');
   ok(T.matches('Nebenkostenabrechnung Wohnung', ['nebenkosten']).length === 1 && T.matches('Zählernebenkosten', ['nebenkosten']).length === 0, 'start of a word');
   ok(T.PALETTE.length === 8 && T.PALETTE.every((c, i) => /^#[0-9a-f]{6}$/.test(c) && T.colorName(c) === 'ty_col_' + i), 'palette of 8 with a name each');
   // contrast of the palette: at least 4.5:1 on white, 3:1 on a dark background
@@ -101,7 +106,11 @@ function setup(lang) {
   const input = f.el.querySelector('input'), opts = () => [...f.el.querySelectorAll('datalist option')].map((o) => o.value);
   ok(input.value === 'Kasko' && input.maxLength === 60 && input.getAttribute('list') === f.el.querySelector('datalist').id, 'field with value, limit and list');
   eq(opts(), map.insurance, 'suggestions of the type');
-  f.setType('bank'); eq(opts(), [], 'another type, other suggestions');
+  f.setType('bank'); eq(opts(), T.suggestAll(map, 'bank'), 'another type: its own values first, then the ones used for other types');
+  const chips = () => [...f.el.querySelectorAll('.pf-sub-pick')].map((b) => b.textContent);
+  ok(chips().length > 0 && chips().length <= 6 && !f.el.querySelector('.pf-sub-recent').hidden, 'used-before chips are shown (at most 6)');
+  f.el.querySelector('.pf-sub-pick').click();
+  ok(got[got.length - 1] === input.value, 'a chip fills the field and reports the value');
   f.setType('insurance');
   input.value = 'Haus/rat\\ <x>'; input.dispatchEvent(new x.w.Event('input'));
   ok(input.value === 'Hausrat x' && got[got.length - 1] === 'Hausrat x', 'forbidden characters are removed: ' + input.value);

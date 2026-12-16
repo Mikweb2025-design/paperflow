@@ -1381,3 +1381,11 @@ html[data-pf-density="compact"] .pf-doc { padding: 6px; gap: 5px; }
 .pf-processing-note svg { flex: none; color: var(--pf-accent); animation: pf-proc-spin 1.4s linear infinite; }
 @keyframes pf-proc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pf-processing-note svg { animation: none; } }
+
+/* version line at the bottom of every page and the About tab (issue #20) */
+.pf-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--pf-border); font-size: 12.5px; }
+.pf-foot a { color: var(--pf-muted, #6b7280); text-decoration: none; }
+.pf-foot a:hover, .pf-foot a:focus-visible { color: var(--pf-accent); text-decoration: underline; }
+.pf-about .pf-about-ver { font-size: 16px; margin: 4px 0 10px; }
+.pf-about ul.pf-about-links { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 6px; }
+.pf-about a { color: var(--pf-accent); }

@@ -55,7 +55,7 @@ function run(ok) {
   ok(N.TABS.filter((x) => x.badge).map((x) => x.id).join() === 'inbox,review', 'badges only on Inbox and Review');
   ok(N.PHONE_TABS.join() === 'inbox,review,archive,insights', 'four phone tabs');
   ok(N.INSIGHTS.join() === 'overview,radar,money,income,flow,payrun,subscriptions,warranties,tax,expenses,savings,year,retention', 'insights pills in order');
-  ok(N.SETTINGS.join() === 'general,rules,scanning', 'settings pills');
+  ok(N.SETTINGS.join() === 'general,rules,scanning,about', 'settings pills');
 
   /* routes, including the hashes of 0.3.0 */
   const r = (h) => N.resolveHash(h);

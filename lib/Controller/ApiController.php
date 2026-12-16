@@ -20,6 +20,7 @@ use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\ModuleRegistry;
 use OCA\Paperflow\Service\Settings;
 use OCA\Paperflow\Service\ToolBox;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -48,6 +49,7 @@ class ApiController extends Controller {
 		private IURLGenerator $urls,
 		private LoggerInterface $logger,
 		private ModuleRegistry $modules,
+		private IAppManager $apps,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -133,6 +135,7 @@ class ApiController extends Controller {
 				'total' => count($all),
 				'settings' => $this->settings->forUser($uid),
 				'level' => $this->tools->level(),
+				'app' => ['version' => $this->apps->getAppVersion(Application::APP_ID)],
 				'phoneScanUrl' => $this->settings->phoneScanUrl(),
 				'today' => $this->today(),
 				'davRoot' => $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid),

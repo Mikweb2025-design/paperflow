@@ -23,7 +23,7 @@
       ty_n_kw: '{n} keywords', ty_no_kw: 'no keywords', ty_save: 'Save type', ty_cancel: 'Cancel', ty_saved: 'Type saved', ty_deleted: 'Type deleted: {n} documents are “Other” again',
       ty_limit: 'You can add at most {n} types of your own.', ty_err_label: 'Enter a name of up to {n} characters, without < or >.', ty_err_taken: 'A type with this name already exists.', ty_err_keywords: 'Check the keywords: at most {n}, each 2 to 40 characters.', ty_err: 'The type could not be saved.',
       ty_del_title: 'Delete the type “{name}”?', ty_del_text: '{docs} documents have this type and go back to “Other”. {rules} rules use it and are removed or lose that action. The files and folders stay where they are.', ty_del_ok: 'Delete type',
-      sc_label: 'Subcategory', sc_ph: 'optional, e.g. Person or event', sc_help: 'A detail below the type, up to {n} characters. No slashes or angle brackets.', sc_trimmed: 'Not allowed here: / \\ < >',
+      sc_label: 'Subcategory', sc_recent: 'Used before:', sc_pick: 'Use "{v}"', sc_ph: 'optional, e.g. Person or event', sc_help: 'A detail below the type, up to {n} characters. No slashes or angle brackets.', sc_trimmed: 'Not allowed here: / \\ < >',
       sc_all: 'All subcategories', sc_filter: 'Subcategory', sc_bb: 'Subcategory', sc_bb_ph: 'Subcategory (empty clears it)', sc_chip: 'Subcategory: {v}', sc_none: 'None',
       f_subcategory: 'Subcategory', rf_subcategory: 'Subcategory', ra_subcategory: 'subcategory “{v}”'
     },
@@ -38,7 +38,7 @@
       ty_n_kw: '{n} Stichwörter', ty_no_kw: 'keine Stichwörter', ty_save: 'Art speichern', ty_cancel: 'Abbrechen', ty_saved: 'Art gespeichert', ty_deleted: 'Art gelöscht: {n} Dokumente sind wieder „Sonstiges“',
       ty_limit: 'Du kannst höchstens {n} eigene Arten anlegen.', ty_err_label: 'Gib einen Namen mit bis zu {n} Zeichen ein, ohne < oder >.', ty_err_taken: 'Eine Art mit diesem Namen gibt es schon.', ty_err_keywords: 'Prüfe die Stichwörter: höchstens {n}, je 2 bis 40 Zeichen.', ty_err: 'Die Art konnte nicht gespeichert werden.',
       ty_del_title: 'Die Art „{name}“ löschen?', ty_del_text: '{docs} Dokumente haben diese Art und werden wieder „Sonstiges“. {rules} Regeln nutzen sie und werden entfernt oder verlieren diese Aktion. Dateien und Ordner bleiben, wo sie sind.', ty_del_ok: 'Art löschen',
-      sc_label: 'Unterkategorie', sc_ph: 'optional, z. B. Person oder Ereignis', sc_help: 'Ein Detail unter der Art, bis {n} Zeichen. Ohne Schrägstriche oder spitze Klammern.', sc_trimmed: 'Hier nicht erlaubt: / \\ < >',
+      sc_label: 'Unterkategorie', sc_recent: 'Schon benutzt:', sc_pick: '„{v}“ übernehmen', sc_ph: 'optional, z. B. Person oder Ereignis', sc_help: 'Ein Detail unter der Art, bis {n} Zeichen. Ohne Schrägstriche oder spitze Klammern.', sc_trimmed: 'Hier nicht erlaubt: / \\ < >',
       sc_all: 'Alle Unterkategorien', sc_filter: 'Unterkategorie', sc_bb: 'Unterkategorie', sc_bb_ph: 'Unterkategorie (leer = entfernen)', sc_chip: 'Unterkategorie: {v}', sc_none: 'Keine',
       f_subcategory: 'Unterkategorie', rf_subcategory: 'Unterkategorie', ra_subcategory: 'Unterkategorie „{v}“'
     },
@@ -53,7 +53,7 @@
       ty_n_kw: '{n} parole chiave', ty_no_kw: 'nessuna parola chiave', ty_save: 'Salva tipo', ty_cancel: 'Annulla', ty_saved: 'Tipo salvato', ty_deleted: 'Tipo eliminato: {n} documenti tornano «Altro»',
       ty_limit: 'Puoi aggiungere al massimo {n} tipi tuoi.', ty_err_label: 'Inserisci un nome fino a {n} caratteri, senza < o >.', ty_err_taken: 'Esiste già un tipo con questo nome.', ty_err_keywords: 'Controlla le parole chiave: al massimo {n}, da 2 a 40 caratteri ciascuna.', ty_err: 'Non è stato possibile salvare il tipo.',
       ty_del_title: 'Eliminare il tipo «{name}»?', ty_del_text: '{docs} documenti hanno questo tipo e tornano «Altro». {rules} regole lo usano e vengono rimosse o perdono quell’azione. File e cartelle restano dove sono.', ty_del_ok: 'Elimina tipo',
-      sc_label: 'Sottocategoria', sc_ph: 'facoltativa, es. Persona o evento', sc_help: 'Un dettaglio sotto il tipo, fino a {n} caratteri. Niente barre o parentesi angolari.', sc_trimmed: 'Non consentito qui: / \\ < >',
+      sc_label: 'Sottocategoria', sc_recent: 'Già usate:', sc_pick: 'Usa «{v}»', sc_ph: 'facoltativa, es. Persona o evento', sc_help: 'Un dettaglio sotto il tipo, fino a {n} caratteri. Niente barre o parentesi angolari.', sc_trimmed: 'Non consentito qui: / \\ < >',
       sc_all: 'Tutte le sottocategorie', sc_filter: 'Sottocategoria', sc_bb: 'Sottocategoria', sc_bb_ph: 'Sottocategoria (vuoto = toglie)', sc_chip: 'Sottocategoria: {v}', sc_none: 'Nessuna',
       f_subcategory: 'Sottocategoria', rf_subcategory: 'Sottocategoria', ra_subcategory: 'sottocategoria «{v}»'
     }
@@ -102,6 +102,13 @@
     list.forEach(function (x) { var l = x.toLowerCase(); if (l.indexOf(q) === 0) { starts.push(x); } else if (l.indexOf(q) > 0) { rest.push(x); } });
     return starts.concat(rest);
   };
+  /* what was used before: the values of this type first, then those of all other types, no duplicates (ignoring case), at most 50 */
+  T.suggestAll = function (map, type) {
+    var out = [], seen = {};
+    var add = function (list) { (Array.isArray(list) ? list : []).forEach(function (x) { if (typeof x !== 'string' || !x) { return; } var k = x.toLowerCase(); if (!seen[k] && out.length < 50) { seen[k] = true; out.push(x); } }); };
+    if (map) { add(map[type]); Object.keys(map).forEach(function (k) { if (k !== type) { add(map[k]); } }); }
+    return out;
+  };
   /* the keywords of the user's own types, for the demo of the detection in the browser (same rule as the server: start of a word, lowercase) */
   T.matches = function (text, keywords) {
     var s = String(text || '').toLowerCase();
@@ -137,17 +144,27 @@
     var input = h('input', { type: 'text', class: 'pf-sub-in', maxlength: T.MAX_SUB, list: id + '-l', autocomplete: 'off', spellcheck: 'false', placeholder: t('sc_ph'), 'aria-describedby': id + '-h', value: opts.value || '' });
     var dl = h('datalist', { id: id + '-l' });
     var hint = h('small', { class: 'pf-muted', id: id + '-h', role: 'status', text: t('sc_help', { n: T.MAX_SUB }) });
+    var recent = h('div', { class: 'pf-sub-recent', role: 'group', 'aria-label': t('sc_recent'), hidden: true });
     var fill = function () {
       dl.innerHTML = '';
-      T.suggest(opts.source ? opts.source() : {}, type, '').forEach(function (x) { dl.appendChild(h('option', { value: x })); });
+      var all = T.suggestAll(opts.source ? opts.source() : {}, type);
+      all.forEach(function (x) { dl.appendChild(h('option', { value: x })); });
+      recent.innerHTML = '';
+      var shown = all.filter(function (x) { return x.toLowerCase() !== T.subValue(input.value).toLowerCase(); }).slice(0, 6);
+      recent.hidden = !shown.length;
+      if (shown.length) { recent.appendChild(h('span', { class: 'pf-sub-recent-l', text: t('sc_recent') })); }
+      shown.forEach(function (x) {
+        recent.appendChild(h('button', { type: 'button', class: 'pf-sub-pick', title: t('sc_pick', { v: x }), 'aria-label': t('sc_pick', { v: x }), onclick: function () { input.value = x; opts.onChange(T.subValue(x)); hint.textContent = t('sc_help', { n: T.MAX_SUB }); fill(); input.focus(); } }, x));
+      });
     };
     input.addEventListener('input', function () {
       var c = T.cleanSub(input.value);
       if (c.trimmed) { input.value = c.value; hint.textContent = t('sc_trimmed'); } else { hint.textContent = t('sc_help', { n: T.MAX_SUB }); }
       opts.onChange(T.subValue(input.value));
+      fill();
     });
     fill();
-    var el = h('label', { class: 'pf-field pf-field-sub', style: { '--c': 'var(--pf-accent)' } }, h('span', { class: 'pf-field-l', text: t('sc_label') }), input, dl, hint);
+    var el = h('label', { class: 'pf-field pf-field-sub', style: { '--c': 'var(--pf-accent)' } }, h('span', { class: 'pf-field-l', text: t('sc_label') }), input, dl, recent, hint);
     return { el: el, input: input, setType: function (ty) { type = ty; fill(); } };
   };
 
