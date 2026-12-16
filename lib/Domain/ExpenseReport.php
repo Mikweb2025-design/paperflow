@@ -563,7 +563,7 @@ final class ExpenseReport {
 			$tags = array_map(fn ($x) => Text::fold(trim((string)$x)), (array)($d['tags'] ?? []));
 			$expenseTag = array_intersect($tags, array_map([Text::class, 'fold'], self::EXPENSE_TAGS)) !== [];
 			$boarding = preg_match('/boarding\s?pass|bordkarte|carta d.imbarco/iu', (string)($d['correspondent'] ?? '') . ' ' . (string)($d['title'] ?? '') . ' ' . (string)($d['name'] ?? '') . ' ' . mb_substr((string)($d['text'] ?? ''), 0, 600)) === 1;
-			if (!in_array($d['type'] ?? '', $types, true) && !$expenseTag && !$boarding) {
+			if (!in_array(DocTypes::baseType($d), $types, true) && !$expenseTag && !$boarding) {
 				continue;
 			}
 			if ($tag !== '' && !in_array($tag, $tags, true)) {

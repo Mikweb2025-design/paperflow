@@ -119,7 +119,7 @@ final class TaxPackage {
 				}
 			}
 		}
-		$type = (string)($doc['type'] ?? 'other');
+		$type = DocTypes::baseType($doc);
 		if (in_array($type, self::EXCLUDE_TYPES, true)) {
 			return null;
 		}

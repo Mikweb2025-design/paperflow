@@ -62,8 +62,10 @@
   /* 'in' (payslip or tagged as income), 'out' (spending) or null. A tag wins over the type: an invoice you wrote yourself is income. */
   IE.kind = function (d) {
     if (!d || !(d.amount > 0)) { return null; }
-    if (d.type === 'payslip' || hasIncomeTag(d)) { return 'in'; }
-    return IE.OUT.indexOf(d.type) >= 0 ? 'out' : null;
+    var type = root.PF && root.PF.custom && root.PF.custom[d.type];
+    if (hasIncomeTag(d)) { return 'in'; }
+    if (type ? type.spending : IE.OUT.indexOf(d.type) >= 0) { return 'out'; }
+    return (type && type.baseType || d.type) === 'payslip' ? 'in' : null;
   };
   function monthsBack(nowM, n) {
     var y = +nowM.slice(0, 4), m = +nowM.slice(5, 7), out = [];

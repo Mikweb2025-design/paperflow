@@ -12,7 +12,7 @@ namespace OCA\Paperflow\Domain;
  * Pure and context free: every function takes the user's list (the user setting `custom_types`) as a parameter, so DocTypes stays static
  * and one user never sees the types of another.
  *
- * A custom type: {key, label, color, keywords[], spending}. The key is "c" + a number that is never reused (c1, c2 ...) and fits the
+ * A custom type: {key, label, color, keywords[], spending, baseType?}. The key is "c" + a number that is never reused (c1, c2 ...) and fits the
  * 16 characters of the `type` column. An unknown key (the type was deleted) behaves like "other" everywhere.
  */
 final class CustomTypes {
@@ -33,7 +33,7 @@ final class CustomTypes {
 		return preg_match(self::KEY_PATTERN, $k) === 1;
 	}
 
-	/** @param mixed $stored the decoded user setting @return list<array{key:string,label:string,color:string,keywords:list<string>,spending:bool}> valid entries only */
+	/** @param mixed $stored the decoded user setting @return list<array{key:string,label:string,color:string,keywords:list<string>,spending:bool,baseType?:string}> valid entries only */
 	public static function normalize(mixed $stored): array {
 		$out = [];
 		$seen = [];
@@ -48,6 +48,9 @@ final class CustomTypes {
 			$color = in_array($e['color'] ?? null, self::PALETTE, true) ? $e['color'] : self::PALETTE[0];
 			$seen[$e['key']] = true;
 			$out[] = ['key' => $e['key'], 'label' => $label, 'color' => $color, 'keywords' => self::cleanKeywords($e['keywords'] ?? [])[0], 'spending' => ($e['spending'] ?? false) === true];
+			if (is_string($e['baseType'] ?? null) && DocTypes::valid($e['baseType'])) {
+				$out[count($out) - 1]['baseType'] = $e['baseType'];
+			}
 			if (count($out) >= self::MAX_TYPES) {
 				break;
 			}
@@ -105,9 +108,9 @@ final class CustomTypes {
 
 	/**
 	 * Validates the input of "add type" (no $key) or "edit type" ($key of the existing one).
-	 * @param array $in {label, color?, keywords?, spending?}
+	 * @param array $in {label, color?, keywords?, spending?, baseType?}
 	 * @param list<array> $existing the user's list
-	 * @return array{0:?array,1:list<string>} [entry or null, invalid fields: label | label_taken | color | keywords | spending | key | limit]
+	 * @return array{0:?array,1:list<string>} [entry or null, invalid fields: label | label_taken | color | keywords | spending | baseType | key | limit]
 	 */
 	public static function build(array $in, array $existing, ?string $key = null, int $seq = 0): array {
 		$existing = self::normalize($existing);
@@ -143,10 +146,18 @@ final class CustomTypes {
 				$spending = false;
 			}
 		}
+		$base = array_key_exists('baseType', $in) ? $in['baseType'] : ($cur['baseType'] ?? null);
+		if ($base === '') {
+			$base = null;
+		}
+		if ($base !== null && (!is_string($base) || !DocTypes::valid($base))) {
+			$bad[] = 'baseType';
+		}
 		if ($bad !== []) {
 			return [null, $bad];
 		}
-		return [['key' => $key ?? self::nextKey($existing, $seq), 'label' => $label, 'color' => strtolower((string)$color), 'keywords' => $kw, 'spending' => $spending], []];
+		$extra = $base === null ? [] : ['baseType' => $base];
+		return [['key' => $key ?? self::nextKey($existing, $seq), 'label' => $label, 'color' => strtolower((string)$color), 'keywords' => $kw, 'spending' => $spending] + $extra, []];
 	}
 
 	/** the next key: "c" + a number above every number used so far (also above $seq, the counter the caller keeps, so keys of deleted types are not reused) */
@@ -249,6 +260,17 @@ final class CustomTypes {
 			}
 		}
 		return $out;
+	}
+
+	/** Attach user-owned processing semantics while retaining the type key for display and filing. */
+	public static function annotate(array $doc, array $list): array {
+		$type = (string)($doc['type'] ?? 'other');
+		$custom = self::find($list, $type);
+		$doc['baseType'] = $custom['baseType'] ?? $type;
+		if ($custom !== null) {
+			$doc['countsAsSpending'] = $custom['spending'];
+		}
+		return $doc;
 	}
 
 	/** keywords of the custom types for TypeDetector: key => [keyword => weight] */

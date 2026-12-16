@@ -103,7 +103,7 @@ function setup(lang) {
       calls.push([method, url, body]);
       if (method === 'POST' && url === '/api/types') {
         const key = body.key || 'c' + (list.length + 5);
-        const e = { key, label: body.label, color: body.color, keywords: body.keywords, spending: body.spending };
+        const e = { key, label: body.label, color: body.color, keywords: body.keywords, spending: body.spending, baseType: body.baseType };
         list = body.key ? list.map((y) => (y.key === body.key ? e : y)) : list.concat([e]);
         return { type: e, types: list };
       }
@@ -133,10 +133,12 @@ function setup(lang) {
     name.value = 'Persone  e famiglia'; name.dispatchEvent(new x.w.Event('input'));
     kw.value = 'Geburtsurkunde, passaporto'; form.querySelectorAll('[role=radio]')[3].click();
     ok(form.querySelector('.pf-ty-prev').textContent === 'Persone e famiglia', 'live preview');
-    form.querySelector('input[type=checkbox]').checked = true;
+    form.querySelector('select').value = 'invoice';
+    form.querySelector('select').dispatchEvent(new x.w.Event('change'));
+    ok(form.querySelector('input[type=checkbox]').checked, 'suggest spending for a new invoice type');
     form.dispatchEvent(new x.w.Event('submit', { cancelable: true })); await tick(); await tick();
     const post = calls.filter((c) => c[0] === 'POST')[0];
-    eq(post[2], { label: 'Persone e famiglia', color: T.PALETTE[3], keywords: ['geburtsurkunde', 'passaporto'], spending: true }, 'request body');
+    eq(post[2], { label: 'Persone e famiglia', color: T.PALETTE[3], keywords: ['geburtsurkunde', 'passaporto'], spending: true, baseType: 'invoice' }, 'request body');
     ok(card.querySelectorAll('.pf-ty-row').length === 2 && !card.querySelector('form'), 'the new type is listed, the form is closed');
     ok(PF.allTypes().length === 13 && PF.typeLabel('c6') === 'Persone e famiglia', 'the app knows it at once');
     ok(changed.length === 1 && changed[0].length === 2, 'the owner of the card is told');

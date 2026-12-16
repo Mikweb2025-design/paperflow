@@ -535,8 +535,9 @@ class Processor {
 	/** open bills a booking can pay */
 	private function openInvoices(string $uid): array {
 		$out = [];
+		$types = $this->settings->customTypes($uid);
 		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $d) {
-			if (!$d['paid'] && ($d['amount'] ?? 0) > 0 && in_array($d['type'], ['invoice', 'tax', 'medical', 'insurance', 'other'], true) && empty($d['dupOf'])) {
+			if (!$d['paid'] && ($d['amount'] ?? 0) > 0 && in_array(DocTypes::baseType(CustomTypes::annotate($d, $types)), ['invoice', 'tax', 'medical', 'insurance', 'other'], true) && empty($d['dupOf'])) {
 				$out[] = ['id' => $d['id'], 'amount' => $d['amount'], 'currency' => $d['currency'] ?? 'EUR', 'invoiceNo' => $d['invoiceNo'], 'correspondent' => $d['correspondent'],
 					'iban' => $d['iban'], 'due' => $d['due'], 'date' => $d['date'], 'direction' => 'payable'];
 			}
@@ -593,7 +594,8 @@ class Processor {
 
 	/** product, billing period, warranty end and tax category of a document */
 	public function insights(string $uid, array $doc, string $text): array {
-		$product = Products::product($text, (string)$doc['type']);
+		$doc = CustomTypes::annotate($doc, $this->settings->customTypes($uid));
+		$product = Products::product($text, DocTypes::baseType($doc));
 		$rec = $doc + ['product' => $product, 'text' => $text];
 		$out = ['product' => $product === null ? null : mb_substr($product, 0, 190), 'period' => Products::period($text), 'warrantyEnd' => null, 'taxCat' => null];
 		try {

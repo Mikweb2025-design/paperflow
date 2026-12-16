@@ -13,7 +13,7 @@
 
   T.STRINGS = {
     en: {
-      ty_title: 'Document types', ty_sub: 'Add your own types next to the built-in ones. A document that contains one of your keywords is suggested with that type. You can use the types in rules, filters, file names and folders.',
+      ty_base: 'Base type', ty_base_none: 'No special processing', ty_base_help: 'Choose how payment, subscription and warranty features handle this type. Counts as spending controls the spending totals.', ty_title: 'Document types', ty_sub: 'Add your own types next to the built-in ones. A document that contains one of your keywords is suggested with that type. You can use the types in rules, filters, file names and folders.',
       ty_builtin: 'Built-in types', ty_builtin_note: 'These stay as they are.', ty_own: 'Your types', ty_none: 'You have not added a type yet.', ty_add: 'Add type', ty_edit: 'Edit type', ty_edit_x: 'Edit {name}', ty_delete_x: 'Delete {name}',
       ty_name: 'Name', ty_name_ph: 'e.g. Home', ty_name_help: 'Up to {n} characters, plain text. It is also used in file and folder names.', ty_color: 'Colour', ty_color_pick: 'Colour: {name}',
       ty_col_0: 'blue', ty_col_1: 'teal', ty_col_2: 'purple', ty_col_3: 'orange', ty_col_4: 'pink', ty_col_5: 'green', ty_col_6: 'cyan', ty_col_7: 'gold',
@@ -27,7 +27,7 @@
       f_subcategory: 'Subcategory', rf_subcategory: 'Subcategory', ra_subcategory: 'subcategory “{v}”'
     },
     de: {
-      ty_title: 'Dokumentarten', ty_sub: 'Füge eigene Arten zu den eingebauten hinzu. Ein Dokument mit einem deiner Stichwörter wird mit dieser Art vorgeschlagen. Die Arten lassen sich in Regeln, Filtern, Dateinamen und Ordnern verwenden.',
+      ty_base: 'Basisart', ty_base_none: 'Keine besondere Verarbeitung', ty_base_help: 'Bestimmt die Zahlungs-, Abo- und Garantiefunktionen. „Zählt als Ausgabe“ steuert die Ausgabensummen.', ty_title: 'Dokumentarten', ty_sub: 'Füge eigene Arten zu den eingebauten hinzu. Ein Dokument mit einem deiner Stichwörter wird mit dieser Art vorgeschlagen. Die Arten lassen sich in Regeln, Filtern, Dateinamen und Ordnern verwenden.',
       ty_builtin: 'Eingebaute Arten', ty_builtin_note: 'Diese bleiben, wie sie sind.', ty_own: 'Deine Arten', ty_none: 'Du hast noch keine eigene Art angelegt.', ty_add: 'Art hinzufügen', ty_edit: 'Art bearbeiten', ty_edit_x: '{name} bearbeiten', ty_delete_x: '{name} löschen',
       ty_name: 'Name', ty_name_ph: 'z. B. Wohnung', ty_name_help: 'Bis {n} Zeichen, einfacher Text. Wird auch in Datei- und Ordnernamen verwendet.', ty_color: 'Farbe', ty_color_pick: 'Farbe: {name}',
       ty_col_0: 'Blau', ty_col_1: 'Petrol', ty_col_2: 'Lila', ty_col_3: 'Orange', ty_col_4: 'Rosa', ty_col_5: 'Grün', ty_col_6: 'Cyan', ty_col_7: 'Gold',
@@ -41,7 +41,7 @@
       f_subcategory: 'Unterkategorie', rf_subcategory: 'Unterkategorie', ra_subcategory: 'Unterkategorie „{v}“'
     },
     it: {
-      ty_title: 'Tipi di documento', ty_sub: 'Aggiungi tipi tuoi a quelli integrati. Un documento che contiene una delle tue parole chiave viene proposto con quel tipo. I tipi si possono usare in regole, filtri, nomi di file e cartelle.',
+      ty_base: 'Tipo di base', ty_base_none: 'Nessuna elaborazione specifica', ty_base_help: 'Determina le funzioni di pagamento, abbonamento e garanzia. Conta come spesa controlla i totali delle spese.', ty_title: 'Tipi di documento', ty_sub: 'Aggiungi tipi tuoi a quelli integrati. Un documento che contiene una delle tue parole chiave viene proposto con quel tipo. I tipi si possono usare in regole, filtri, nomi di file e cartelle.',
       ty_builtin: 'Tipi integrati', ty_builtin_note: 'Restano come sono.', ty_own: 'I tuoi tipi', ty_none: 'Non hai ancora aggiunto nessun tipo.', ty_add: 'Aggiungi tipo', ty_edit: 'Modifica tipo', ty_edit_x: 'Modifica {name}', ty_delete_x: 'Elimina {name}',
       ty_name: 'Nome', ty_name_ph: 'es. Abitazione', ty_name_help: 'Fino a {n} caratteri, testo semplice. Si usa anche nei nomi di file e cartelle.', ty_color: 'Colore', ty_color_pick: 'Colore: {name}',
       ty_col_0: 'blu', ty_col_1: 'petrolio', ty_col_2: 'viola', ty_col_3: 'arancione', ty_col_4: 'rosa', ty_col_5: 'verde', ty_col_6: 'ciano', ty_col_7: 'oro',
@@ -159,6 +159,15 @@
       var name = h('input', { type: 'text', class: 'pf-input', maxlength: T.MAX_LABEL, value: e.label, placeholder: t('ty_name_ph'), 'aria-label': t('ty_name'), 'data-autofocus': '1' });
       var kw = h('input', { type: 'text', class: 'pf-input', value: (e.keywords || []).join(', '), placeholder: t('ty_keywords_ph'), 'aria-label': t('ty_keywords'), spellcheck: 'false', autocomplete: 'off' });
       var spend = h('input', { type: 'checkbox', class: 'pf-switch', checked: !!e.spending });
+      var base = h('select', { class: 'pf-input', 'aria-label': t('ty_base') },
+        h('option', { value: '', text: t('ty_base_none') }), PF.TYPES.map(function (type) {
+          return h('option', { value: type, text: PF.typeLabel(type), selected: type === e.baseType });
+        }));
+      var spendingChosen = Boolean(e.key);
+      spend.addEventListener('change', function () { spendingChosen = true; });
+      base.addEventListener('change', function () {
+        if (!spendingChosen) { spend.checked = ['invoice', 'receipt', 'insurance', 'medical', 'tax'].indexOf(base.value) >= 0; }
+      });
       var swatches = h('div', { class: 'pf-ty-colors', role: 'radiogroup', 'aria-label': t('ty_color') });
       var paint = function () {
         swatches.innerHTML = '';
@@ -179,12 +188,14 @@
         if (busy) { return; }
         busy = true;
         var body = { label: label, color: color, keywords: k.list, spending: spend.checked };
+        if (base.value || e.baseType) { body.baseType = base.value; }
         if (e.key) { body.key = e.key; }
         PF.api('POST', '/api/types', body).then(function (r) { busy = false; applyList(r.types); editing = null; draw(); PF.toast(t('ty_saved')); }).catch(function (x) { busy = false; toastErr(x); });
       };
       var form = h('form', { class: 'pf-ty-form', 'aria-label': e.key ? t('ty_edit') : t('ty_add'), novalidate: 'novalidate' },
         h('h4', { text: e.key ? t('ty_edit') : t('ty_add') }),
         h('label', { class: 'pf-set' }, h('b', { text: t('ty_name') }), name, h('small', { class: 'pf-muted', text: t('ty_name_help', { n: T.MAX_LABEL }) })),
+        h('label', { class: 'pf-set' }, h('b', { text: t('ty_base') }), base, h('small', { class: 'pf-muted', text: t('ty_base_help') })),
         h('div', { class: 'pf-set' }, h('b', { text: t('ty_color') }), swatches, prevBox),
         h('label', { class: 'pf-set' }, h('b', { text: t('ty_keywords') }), kw, h('small', { class: 'pf-muted', text: t('ty_keywords_help', { n: T.MAX_KEYWORDS }) })),
         h('label', { class: 'pf-set pf-set-row' }, h('span', null, h('b', { text: t('ty_spending') }), h('small', { class: 'pf-muted', text: t('ty_spending_help' ) })), spend),
@@ -219,7 +230,7 @@
           typeChip(c.key),
           h('span', { class: 'pf-ty-meta pf-muted', text: (c.keywords.length ? t('ty_n_kw', { n: c.keywords.length }) : t('ty_no_kw')) + (c.spending ? ' · ' + t('ty_spending_on') : '') }),
           h('span', { class: 'pf-ty-btns' },
-            h('button', { type: 'button', class: 'pf-icon-btn', title: t('ty_edit'), 'aria-label': t('ty_edit_x', { name: c.label }), onclick: function () { editing = { key: c.key, label: c.label, color: c.color, keywords: c.keywords.slice(), spending: c.spending }; draw(); } }, PF.icon('edit', 16)),
+            h('button', { type: 'button', class: 'pf-icon-btn', title: t('ty_edit'), 'aria-label': t('ty_edit_x', { name: c.label }), onclick: function () { editing = { key: c.key, label: c.label, color: c.color, keywords: c.keywords.slice(), spending: c.spending, baseType: c.baseType || '' }; draw(); } }, PF.icon('edit', 16)),
             h('button', { type: 'button', class: 'pf-icon-btn', title: t('delete'), 'aria-label': t('ty_delete_x', { name: c.label }), onclick: function () { remove(c); } }, PF.icon('trash', 16)))));
       });
       card.appendChild(h('div', { class: 'pf-set' }, h('b', { text: t('ty_own') }), own.length ? list : h('p', { class: 'pf-muted', text: t('ty_none') })));

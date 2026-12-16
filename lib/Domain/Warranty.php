@@ -56,7 +56,7 @@ final class Warranty {
 		if ($cat !== '' && isset($opts['categories'][$cat])) {
 			return (int)$opts['categories'][$cat];
 		}
-		$type = (string)($doc['type'] ?? '');
+		$type = DocTypes::baseType($doc);
 		if (isset($opts['types'][$type])) {
 			return (int)$opts['types'][$type];
 		}
@@ -69,7 +69,7 @@ final class Warranty {
 
 	/** one wallet entry, or null when the record is not a purchase with a product */
 	public static function item(array $doc, string $today, array $opts = []): ?array {
-		$type = (string)($doc['type'] ?? '');
+		$type = DocTypes::baseType($doc);
 		$product = trim((string)($doc['product'] ?? ''));
 		$start = (string)($doc['deliveryDate'] ?? $doc['date'] ?? '');
 		if ($start === '' || !in_array($type, self::TYPES, true) || ($product === '' && $type !== 'warranty')) {

@@ -14,6 +14,10 @@ ok(I.kind(d('invoice', 'Me', '2026-01-31', 100, { tags: ['Einnahme'] })) === 'in
 ok(I.kind(d('letter', 'Me', '2026-01-31', 100, { tags: ['#income'] })) === 'in', 'the tag works with a hash and in English');
 ok(I.kind(d('bank', 'Bank', '2026-01-31', 100)) === null && I.kind(d('warranty', 'X', '2026-01-31', 100)) === null && I.kind(d('contract', 'X', '2026-01-31', 100)) === null, 'statements, warranties and contracts are neither');
 ok(I.kind(d('invoice', 'A', '2026-01-31', 0)) === null && I.kind(d('invoice', 'A', '2026-01-31', null)) === null && I.kind(null) === null, 'no amount, no count');
+global.PF = { custom: { c1: { spending: true }, c2: { baseType: 'invoice', spending: false }, c3: { baseType: 'payslip', spending: false }, c4: { baseType: 'payslip', spending: true } } };
+ok(I.kind(d('c1', 'A', '2026-01-31', 100)) === 'out' && I.kind(d('c2', 'A', '2026-01-31', 100)) === null, 'custom spending flag is independent of the invoice base type');
+ok(I.kind(d('c3', 'A', '2026-01-31', 100)) === 'in' && I.kind(d('c4', 'A', '2026-01-31', 100)) === 'out', 'the spending switch overrides the payslip base');
+delete global.PF;
 
 const docs = [
   d('payslip', 'Arbeitgeber', '2026-10-31', 300000), d('payslip', 'Arbeitgeber', '2026-11-30', 300000), d('payslip', 'Arbeitgeber', '2026-12-10', 300000),

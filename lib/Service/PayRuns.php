@@ -9,6 +9,7 @@ namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\PayRun;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Pay run: open bills -> one SEPA file for the online banking. Paperflow never moves money. */
@@ -35,7 +36,8 @@ class PayRuns {
 	}
 
 	private function allDocs(string $uid): array {
-		return $this->store->docs($uid, ['status' => ['filed', 'review']], 5000);
+		$types = $this->settings->customTypes($uid);
+		return array_map(fn ($doc) => CustomTypes::annotate($doc, $types), $this->store->docs($uid, ['status' => ['filed', 'review']], 5000));
 	}
 
 	private function own(string $uid, array $payer): array {

@@ -49,15 +49,15 @@ final class Cashflow {
 				continue;
 			}
 			$ym = substr((string)$r['date'], 0, 7);
-			$type = (string)($r['type'] ?? 'other');
-			if ($type === 'payslip') {
+			$type = DocTypes::baseType($r);
+			if ($type === 'payslip' && empty($r['countsAsSpending'])) {
 				$payslips[] = $r;
 				if (isset($midx[$ym])) {
 					$in[$midx[$ym]] += (int)$r['amount'];
 				}
 				continue;
 			}
-			if (!in_array($type, self::OUT_TYPES, true) || !isset($midx[$ym])) {
+			if (!($r['countsAsSpending'] ?? in_array($type, self::OUT_TYPES, true)) || !isset($midx[$ym])) {
 				continue;
 			}
 			$a = (int)$r['amount'];
@@ -69,7 +69,8 @@ final class Cashflow {
 			}
 			$name = trim((string)($r['correspondent'] ?? '')) ?: '?';
 			$bySender[$name] = ($bySender[$name] ?? 0) + $a;
-			$byType[$type] = ($byType[$type] ?? 0) + $a;
+			$displayType = (string)($r['type'] ?? $type);
+			$byType[$displayType] = ($byType[$displayType] ?? 0) + $a;
 		}
 		arsort($bySender);
 		arsort($byType);
@@ -81,7 +82,7 @@ final class Cashflow {
 			if (!empty($r['paid']) || empty($r['due']) || ($r['dueKind'] ?? 'payment') !== 'payment' || (int)($r['amount'] ?? 0) <= 0 || ($r['currency'] ?? $cur) !== $cur) {
 				continue;
 			}
-			if (!in_array($r['type'] ?? '', array_merge(self::OUT_TYPES, ['other', 'letter']), true)) {
+			if (!in_array(DocTypes::baseType($r), array_merge(self::OUT_TYPES, ['other', 'letter']), true)) {
 				continue;
 			}
 			$due = (string)$r['due'];
@@ -94,7 +95,7 @@ final class Cashflow {
 			$openBy[Text::nameKey((string)($r['correspondent'] ?? ''))][] = $due;
 		}
 		foreach ($subs['items'] ?? [] as $it) {
-			if (!in_array($it['status'], ['active', 'due'], true) || empty($it['period']) || empty($it['next']) || $it['currency'] !== $cur || $it['type'] === 'contract') {
+			if (!in_array($it['status'], ['active', 'due'], true) || empty($it['period']) || empty($it['next']) || $it['currency'] !== $cur || DocTypes::baseType($it) === 'contract') {
 				continue;
 			}
 			$k = Text::nameKey((string)$it['correspondent']);

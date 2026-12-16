@@ -55,6 +55,12 @@ final class DocTypes {
 			'letter' => ['Lettera', 'Lettere'], 'other' => ['Documento', 'Altro']],
 	];
 
+	/** The processing type is separate from the user-facing custom type key. */
+	public static function baseType(array $doc): string {
+		$base = $doc['baseType'] ?? null;
+		return is_string($base) && self::valid($base) ? $base : (string)($doc['type'] ?? 'other');
+	}
+
 	public static function valid(string $t): bool {
 		return in_array($t, self::ALL, true);
 	}
