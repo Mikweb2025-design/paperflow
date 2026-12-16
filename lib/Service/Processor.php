@@ -22,6 +22,7 @@ use OCA\Paperflow\Domain\Highlights;
 use OCA\Paperflow\Domain\Identifiers;
 use OCA\Paperflow\Domain\Learner;
 use OCA\Paperflow\Domain\Pattern;
+use OCA\Paperflow\Domain\PdfEvidence;
 use OCA\Paperflow\Domain\Products;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
@@ -1292,10 +1293,63 @@ class Processor {
 		return $n instanceof File ? $n : null;
 	}
 
-	public function deleteThumb(int $id): void {
+	public static function pdfRevision(File $file): string {
+		return hash('sha256', $file->getId() . ':' . $file->getEtag());
+	}
+
+	public function pdfEvidence(int $id, File $file, string $revision): array {
 		try {
-			$this->thumbFolder()->getFile($id . '.jpg')->delete();
-		} catch (\Throwable) {
+			$stored = json_decode($this->thumbFolder()->getFile($id . '-pdf-evidence.json')->getContent(), true, 512, JSON_THROW_ON_ERROR);
+			if (($stored['revision'] ?? null) === $revision) {
+				return $stored;
+			}
+		} catch (NotFoundException | \JsonException) {
+		}
+		$pages = [];
+		if ($file->getSize() <= (int)$this->settings->admin('max_mb') * 1024 * 1024) {
+			$tmp = tempnam(sys_get_temp_dir(), 'pf-evidence-');
+			if ($tmp === false) {
+				throw new \RuntimeException('evidence_temp');
+			}
+			$stream = $file->fopen('r');
+			try {
+				if (is_resource($stream) && file_put_contents($tmp, $stream) === $file->getSize()) {
+					$pages = $this->extractor->pdfEvidence($tmp, max(1, (int)$this->settings->admin('max_pages')));
+				}
+			} finally {
+				if (is_resource($stream)) {
+					fclose($stream);
+				}
+				unlink($tmp);
+			}
+		}
+		return ['revision' => $revision, 'source' => 'server', 'pages' => $pages];
+	}
+
+	public function savePdfEvidence(int $id, File $file, string $revision, array $pages, bool $partial): array {
+		$limits = $this->settings->ocrLimits(true);
+		if ($file->getSize() > $limits['maxBytes']) {
+			throw new \InvalidArgumentException('size');
+		}
+		$pages = PdfEvidence::browserPages($pages, $limits['maxPages']);
+		$data = ['revision' => $revision, 'source' => 'browser', 'pages' => $pages, 'partial' => $partial];
+		$folder = $this->thumbFolder();
+		$name = $id . '-pdf-evidence.json';
+		$json = json_encode($data, JSON_THROW_ON_ERROR);
+		try {
+			$folder->getFile($name)->putContent($json);
+		} catch (NotFoundException) {
+			$folder->newFile($name, $json);
+		}
+		return $data;
+	}
+
+	public function deleteThumb(int $id): void {
+		foreach ([$id . '.jpg', $id . '-pdf-evidence.json'] as $name) {
+			try {
+				$this->thumbFolder()->getFile($name)->delete();
+			} catch (\Throwable) {
+			}
 		}
 	}
 }

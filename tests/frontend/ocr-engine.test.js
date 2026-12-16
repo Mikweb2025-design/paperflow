@@ -12,6 +12,12 @@ const E = require('../../js/pf-ocr-engine.js');
   assert.equal(E.rotation({orientation_degrees:270,orientation_confidence:21}),270);
   assert.equal(E.rotation({orientation_degrees:45,orientation_confidence:21}),0);
   assert.equal(E.rotation(null),0);
+  const tsv = [
+    '5\t1\t1\t1\t1\t1\t10\t40\t10\t20\t96\tInvoice',
+    '5\t1\t1\t1\t1\t2\t30\t40\t20\t20\t96\t42',
+  ].join('\n');
+  assert.deepEqual(E.tsvLines(tsv, 100, 200, 90), [{ text: 'Invoice 42', rect: [0.2, 0.5, 0.3, 0.9] }]);
+  assert.deepEqual(E.tsvLines(tsv, 100, 200, 270), [{ text: 'Invoice 42', rect: [0.7, 0.1, 0.8, 0.5] }]);
   await import('pdfjs-dist/legacy/build/pdf.mjs');
   const {createCanvas} = require('@napi-rs/canvas'); globalThis.document = {createElement: () => createCanvas(1,1)};
   const engine = E.create({ fontAssets: path.resolve(__dirname, '../../assets/browser-ocr/pdfjs/standard_fonts') + '/', assets: pathToFileURL(path.resolve(__dirname, '../../assets/browser-ocr')).href });
@@ -23,6 +29,9 @@ const E = require('../../js/pf-ocr-engine.js');
     assert.equal(result.file, file); assert.equal(result.ocrApplied, false); assert.deepEqual(result.warnings, name === 'simple.pdf' ? ['has_text'] : []);
     assert(result.text.includes(name === 'simple.pdf' ? 'SIMPLE-42' : 'SEITE-ZWEI-MARKER'));
   }
+  const evidence = await engine.process(await fixture('simple.pdf'), {analyze:true});
+  const anchor = evidence.pages[0].find(line => line.text.includes('SIMPLE-42'));
+  assert(anchor && anchor.rect[0] < anchor.rect[2] && anchor.rect[1] < anchor.rect[3]);
   const mixed = await PDFDocument.create();
   for (const name of ['image-only.pdf', 'simple.pdf']) {
     const source = await PDFDocument.load(await (await fixture(name)).arrayBuffer());

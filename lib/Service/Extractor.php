@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\Domain\Highlights;
+use OCA\Paperflow\Domain\PdfEvidence;
 use OCA\Paperflow\Domain\PdfText;
 use Psr\Log\LoggerInterface;
 
@@ -40,6 +41,15 @@ class Extractor {
 			$f .= $suffix;
 		}
 		return $f;
+	}
+
+	/** Geometry from the PDF that is actually displayed, including a searchable OCR layer if present. */
+	public function pdfEvidence(string $path, int $maxPages): array {
+		if (!$this->tools->has('pdftotext')) {
+			return [];
+		}
+		$result = $this->tools->run('pdftotext', ['-cropbox', '-bbox-layout', '-enc', 'UTF-8', '-l', (string)$maxPages, $path, '-'], 25);
+		return $result['code'] === 0 && $result['out'] !== '' ? PdfEvidence::fromPoppler($result['out']) : [];
 	}
 
 	/**

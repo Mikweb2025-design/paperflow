@@ -1039,7 +1039,7 @@
     if (!S.sheet) { return; }
     var el = sheetHost.firstChild;
     S.sheet = null;
-    if (el) { PF.animate(el.querySelector('.pf-sheet'), [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 240, easing: 'ease-in' }).then(function () { el.remove(); }); }
+    if (el) { el.disposeEvidence?.(); PF.animate(el.querySelector('.pf-sheet'), [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 240, easing: 'ease-in' }).then(function () { el.remove(); }); }
     if (!silent && /^#doc\//.test(location.hash)) { history.replaceState(null, '', here()); }
   }
 
@@ -1049,6 +1049,7 @@
       var existing = sheetHost.firstChild;
       var paper = PF.paper(doc, {});
       var vw = viewer(doc, { auto: !doc.thumbUrl });
+      var evidence = PF.pdfEvidence?.(doc);
       var form = fieldForm(doc, function () { save.disabled = false; });
       var save = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', disabled: true, onclick: function () {
         save.disabled = true;
@@ -1070,9 +1071,11 @@
         h('div', { class: 'pf-sheet-body' },
           h('div', { class: 'pf-sheet-paper' }, paper, PF.pageOf(doc), vw ? vw.buttons : null, vw ? vw.box : null,
             h('div', { class: 'pf-sheet-tools' },
+              evidence?.toggle,
               h('a', { class: 'pf-btn pf-btn-s', href: doc.fileUrl }, PF.icon('open', 15), t('open_files')),
               h('a', { class: 'pf-btn pf-btn-s', href: doc.davUrl, download: doc.name }, PF.icon('download', 15), t('download')),
-              h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/reprocess').then(function () { PF.toast(t('reprocessed')); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('refresh', 15), t('reprocess')))),
+              h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/reprocess').then(function () { PF.toast(t('reprocessed')); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('refresh', 15), t('reprocess'))),
+            evidence?.panel),
           h('div', { class: 'pf-sheet-side' },
             doc.duplicate ? h('div', { class: 'pf-note warn' }, PF.icon('link', 16), h('span', { text: t('dup_of', { name: doc.duplicate.name }) }), h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { openDoc(doc.duplicate.id); } }, t('open')),
               h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/notdup').then(function () { openDoc(id, true); }).catch(fail); } }, t('not_dup'))) : null,
@@ -1092,7 +1095,8 @@
             h('details', { class: 'pf-details' }, h('summary', { text: t('full_text') + ' · ' + (doc.engine || '-') }), textBox),
             h('p', { class: 'pf-muted pf-meta-line', text: [doc.original, PF.size(doc.size), doc.pages + ' ' + t('pages'), doc.engine].filter(Boolean).join(' · ') }))));
       var wrap = h('div', { class: 'pf-sheet-wrap' }, h('div', { class: 'pf-scrim', onclick: function () { closeSheet(); } }), sheet);
-      if (existing) { existing.remove(); }
+      wrap.disposeEvidence = evidence?.dispose;
+      if (existing) { existing.disposeEvidence?.(); existing.remove(); }
       sheetHost.appendChild(wrap);
       if (!refresh) { PF.animate(sheet, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
       setTimeout(function () { PF.drawBoxes(paper, doc, !refresh); }, refresh ? 0 : 350);

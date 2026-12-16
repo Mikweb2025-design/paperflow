@@ -20,6 +20,8 @@ Whole-page rebuilding can change exact text, vectors, forms, signatures and layo
 
 Browser and Server OCR use the configurable upload limits, defaulting to 40 MiB and twenty pages. Browser OCR supports German and English, including both in one run. Stacks are inspected and split first, up to thirty pages/10 MiB, with OCR per part. Completed parts survive a later failure or cancellation. No automatic re-upload of the whole stack occurs.
 
+Open an existing Paperflow PDF and select **Text locations in PDF** to see the lines the server can locate in the PDF text layer, including a searchable layer created by server OCR. Selecting a line marks its location on that page. **Analyse again in browser** also works for files originally received through the Nextcloud inbox. It reads digital pages and runs OCR on scans during the open session. Paperflow saves the resulting lines and positions for the displayed file revision. The archived PDF and its filing are unaffected.
+
 ## Capabilities and integration boundaries
 
 On Linux with POSIX process signals and `setsid`, cancellation/timeout stops the OCR process group, including child workers; other environments can only guarantee parent termination and need separate acceptance.

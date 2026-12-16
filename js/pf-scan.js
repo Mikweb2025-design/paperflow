@@ -16,8 +16,19 @@
       ocr_start: "Recognise text and review",
       ocr_working: "Recognising text on this device…",
       ocr_review: "Check recognised text",
-      ocr_hint: "Compare the text with each page. Amounts, dates and names may contain errors. Nothing has been filed yet.",
-      ocr_partial: "Recognition is incomplete or could not be verified. Check the PDF before continuing.",
+      ocr_hint: "Compare the photo and text. Check amounts, dates and names.",
+      ocr_page_position: "Page {n} of {total}",
+      ocr_page_prev: "Previous page",
+      ocr_page_next: "Next page",
+      ocr_page_check: "Check this page",
+      ocr_page_blank: "Page marked blank",
+      ocr_page_no_text: "No text recognised",
+      ocr_photo: "Photo",
+      ocr_text: "Text",
+      ocr_no_photo: "Photo preview unavailable",
+      ocr_zoom: "Enlarge photo",
+      ocr_retake: "Retake this page",
+      ocr_partial: "Text recognition is incomplete or could not be verified.",
       ocr_ack: "I have checked the incomplete result and want to keep it.",
       ocr_commit: "Save searchable PDF for review",
       ocr_commit_partial: "Keep incomplete PDF for review",
@@ -37,6 +48,7 @@
       title: 'Scan', app: 'Paperflow Scan', hint_search: 'Point the camera at a document', hint_hold: 'Hold still…', hint_captured: 'Captured', hint_manual: 'Tap the shutter when ready',
       auto: 'Auto', manual: 'Manual', torch: 'Flash', close: 'Close', shutter: 'Take photo', done: 'Done', pages_n: '{n} pages', page_1: '1 page', page_n: 'Page {n}',
       adjust_title: 'Adjust corners', adjust_help: 'Drag the corners onto the edges of the page', retake: 'Retake', rotate: 'Rotate', keep: 'Keep', delete: 'Delete', edit: 'Edit corners', detect: 'Detect again',
+      capture_blur: 'Capture may be blurry', capture_detail: 'Very little detail detected', capture_check: 'Check the text in the photo. A sharper photo may improve text recognition.', capture_keep: 'Use anyway',
       review_title: 'Your document', review_sub: 'Drag pages to reorder', mode: 'Look', mode_color: 'Colour', mode_gray: 'Greyscale', mode_bw: 'Black & white', autorotate: 'Auto-rotate pages',
       filename: 'File name', add_page: 'Add page', save: 'Save to Inbox', building: 'Building PDF…', uploading: 'Uploading…', processing: 'Straightening…',
       saved_title: 'In your Inbox', saved_text: '{name} has arrived. Paperflow reads and files it in a moment.', open_app: 'Open Paperflow', scan_more: 'Scan another',
@@ -51,8 +63,19 @@
       ocr_start: "Text erkennen und prüfen",
       ocr_working: "Text wird auf diesem Gerät erkannt …",
       ocr_review: "Erkannten Text prüfen",
-      ocr_hint: "Text mit jeder Seite vergleichen. Beträge, Daten und Namen können Fehler enthalten. Es wurde noch nichts abgelegt.",
-      ocr_partial: "Die Erkennung ist unvollständig oder konnte nicht bestätigt werden. Das PDF vor der Übernahme prüfen.",
+      ocr_hint: "Vergleiche Foto und Text. Prüfe Beträge, Daten und Namen.",
+      ocr_page_position: "Seite {n} von {total}",
+      ocr_page_prev: "Vorherige Seite",
+      ocr_page_next: "Nächste Seite",
+      ocr_page_check: "Diese Seite prüfen",
+      ocr_page_blank: "Als leer erkannt",
+      ocr_page_no_text: "Kein Text erkannt",
+      ocr_photo: "Foto",
+      ocr_text: "Text",
+      ocr_no_photo: "Fotovorschau nicht verfügbar",
+      ocr_zoom: "Foto vergrößern",
+      ocr_retake: "Seite neu aufnehmen",
+      ocr_partial: "Die Texterkennung ist unvollständig oder konnte nicht bestätigt werden.",
       ocr_ack: "Ich habe das unvollständige Ergebnis geprüft und möchte es übernehmen.",
       ocr_commit: "Durchsuchbares PDF zur Prüfung speichern",
       ocr_commit_partial: "Unvollständiges PDF zur Prüfung übernehmen",
@@ -72,6 +95,7 @@
       title: 'Scannen', app: 'Paperflow Scan', hint_search: 'Kamera auf ein Dokument richten', hint_hold: 'Ruhig halten…', hint_captured: 'Aufgenommen', hint_manual: 'Auslöser tippen, wenn bereit',
       auto: 'Auto', manual: 'Manuell', torch: 'Licht', close: 'Schließen', shutter: 'Foto aufnehmen', done: 'Fertig', pages_n: '{n} Seiten', page_1: '1 Seite', page_n: 'Seite {n}',
       adjust_title: 'Ecken anpassen', adjust_help: 'Ziehe die Ecken auf die Kanten der Seite', retake: 'Neu aufnehmen', rotate: 'Drehen', keep: 'Übernehmen', delete: 'Löschen', edit: 'Ecken bearbeiten', detect: 'Neu erkennen',
+      capture_blur: 'Aufnahme möglicherweise unscharf', capture_detail: 'Wenig Details erkannt', capture_check: 'Prüfe die Schrift im Foto. Mit einem schärferen Foto ist der Text oft besser erkennbar.', capture_keep: 'Trotzdem verwenden',
       review_title: 'Dein Dokument', review_sub: 'Seiten zum Sortieren ziehen', mode: 'Darstellung', mode_color: 'Farbe', mode_gray: 'Graustufen', mode_bw: 'Schwarz-Weiß', autorotate: 'Seiten automatisch drehen',
       filename: 'Dateiname', add_page: 'Seite hinzufügen', save: 'In den Posteingang', building: 'PDF wird erstellt…', uploading: 'Wird hochgeladen…', processing: 'Wird begradigt…',
       saved_title: 'Im Posteingang', saved_text: '{name} ist angekommen. Paperflow liest und sortiert es gleich ein.', open_app: 'Paperflow öffnen', scan_more: 'Weiteres scannen',
@@ -86,8 +110,19 @@
       ocr_start: "Riconosci e controlla il testo",
       ocr_working: "Riconoscimento su questo dispositivo…",
       ocr_review: "Controlla il testo riconosciuto",
-      ocr_hint: "Confronta testo e pagine. Importi, date e nomi possono contenere errori. Nessun documento è ancora archiviato.",
-      ocr_partial: "Riconoscimento incompleto o non verificato. Controlla il PDF prima di continuare.",
+      ocr_hint: "Confronta foto e testo. Controlla importi, date e nomi.",
+      ocr_page_position: "Pagina {n} di {total}",
+      ocr_page_prev: "Pagina precedente",
+      ocr_page_next: "Pagina successiva",
+      ocr_page_check: "Controlla questa pagina",
+      ocr_page_blank: "Pagina segnalata come vuota",
+      ocr_page_no_text: "Nessun testo riconosciuto",
+      ocr_photo: "Foto",
+      ocr_text: "Testo",
+      ocr_no_photo: "Anteprima della foto non disponibile",
+      ocr_zoom: "Ingrandisci la foto",
+      ocr_retake: "Acquisisci di nuovo questa pagina",
+      ocr_partial: "Riconoscimento del testo incompleto o non verificato.",
       ocr_ack: "Ho verificato il risultato incompleto e desidero conservarlo.",
       ocr_commit: "Salva PDF ricercabile per la verifica",
       ocr_commit_partial: "Conserva PDF incompleto per la verifica",
@@ -107,6 +142,7 @@
       title: 'Scansiona', app: 'Paperflow Scan', hint_search: 'Inquadra un documento', hint_hold: 'Tieni fermo…', hint_captured: 'Acquisito', hint_manual: 'Tocca lo scatto quando sei pronto',
       auto: 'Auto', manual: 'Manuale', torch: 'Luce', close: 'Chiudi', shutter: 'Scatta foto', done: 'Fine', pages_n: '{n} pagine', page_1: '1 pagina', page_n: 'Pagina {n}',
       adjust_title: 'Regola gli angoli', adjust_help: 'Trascina gli angoli sui bordi della pagina', retake: 'Rifai', rotate: 'Ruota', keep: 'Conferma', delete: 'Elimina', edit: 'Modifica angoli', detect: 'Rileva di nuovo',
+      capture_blur: 'Foto forse sfocata', capture_detail: 'Pochi dettagli rilevati', capture_check: 'Controlla il testo nella foto. Una foto più nitida può migliorare il riconoscimento.', capture_keep: 'Usa comunque',
       review_title: 'Il tuo documento', review_sub: 'Trascina le pagine per riordinarle', mode: 'Aspetto', mode_color: 'Colori', mode_gray: 'Scala di grigi', mode_bw: 'Bianco e nero', autorotate: 'Ruota le pagine automaticamente',
       filename: 'Nome file', add_page: 'Aggiungi pagina', save: 'Salva nella posta', building: 'Creo il PDF…', uploading: 'Caricamento…', processing: 'Raddrizzo…',
       saved_title: 'Nella posta in arrivo', saved_text: '{name} è arrivato. Paperflow lo legge e lo archivia tra un attimo.', open_app: 'Apri Paperflow', scan_more: 'Scansiona un altro',
@@ -426,6 +462,43 @@
   V.scaleQuad = function (q, sx, sy) { return q.map(function (p) { return [p[0] * sx, p[1] * (sy == null ? sx : sy)]; }); };
   V.lerpQuad = function (a, b, f) { return a.map(function (p, i) { return [p[0] + (b[i][0] - p[0]) * f, p[1] + (b[i][1] - p[1]) * f]; }); };
   V.insetQuad = function (w, h, f) { var x = w * f, y = h * f; return [[x, y], [w - x, y], [w - x, h - y], [x, h - y]]; };
+
+  /* At strong edges, compare gradients over 2 and 4 pixels to estimate
+   * how far the contrast is spread. Exclude the paper border and check
+   * both directions so sideways camera shake cannot hide behind sharp horizontal lines.
+   */
+  V.captureQuality = function (img, quad) {
+    var w = img.width, h = img.height, g = V.gray(img.data, w, h);
+    var center = quad.reduce(function (p, q) { return [p[0] + q[0] / 4, p[1] + q[1] / 4]; }, [0, 0]);
+    var inner = V.lerpQuad(quad, [center, center, center, center], 0.16);
+    var top = Math.max(2, Math.ceil(Math.min.apply(null, inner.map(function (p) { return p[1]; }))));
+    var bottom = Math.min(h - 2, Math.ceil(Math.max.apply(null, inner.map(function (p) { return p[1]; }))));
+    var edgesX = 0, edgesY = 0, fineX = 0, fineY = 0, wideX = 0, wideY = 0;
+    for (var y = top; y < bottom; y++) {
+      var left = w, right = 0;
+      for (var side = 0; side < 4; side++) {
+        var a = inner[side], b = inner[(side + 1) % 4];
+        if ((a[1] > y) === (b[1] > y)) { continue; }
+        var x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+        left = Math.min(left, x); right = Math.max(right, x);
+      }
+      var first = y * w + Math.max(2, Math.ceil(left));
+      var end = y * w + Math.min(w - 2, Math.ceil(right));
+      for (var i = first; i < end; i++) {
+        var dx = g[i + 2] - g[i - 2], dy = g[i + 2 * w] - g[i - 2 * w];
+        var sx = g[i + 1] - g[i - 1], sy = g[i + w] - g[i - w];
+        if (Math.max(Math.abs(dx), Math.abs(sx)) >= 24) {
+          edgesX++; fineX += sx * sx; wideX += dx * dx;
+        }
+        if (Math.max(Math.abs(dy), Math.abs(sy)) >= 24) {
+          edgesY++; fineY += sy * sy; wideY += dy * dy;
+        }
+      }
+    }
+    if (edgesX < 48 || edgesY < 48) { return 'low_detail'; }
+    var score = Math.min(fineX / Math.max(1, wideX), fineY / Math.max(1, wideY));
+    return score < 0.39 ? 'blur' : 'clear';
+  };
 
   /* ---- perspective ---- */
 
@@ -767,7 +840,7 @@
   function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function standalone() { return (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 
-  var DETECT_SIZE = 320, OUT_LONG = 1754, CAPTURE_MAX = 3264;
+  var DETECT_SIZE = 320, FOCUS_SIZE = 960, OUT_LONG = 1754, CAPTURE_MAX = 3264;
 
   /* ---------------- pages ---------------- */
   var seq = 0;
@@ -942,12 +1015,12 @@
     this.pages = [];
     this.mode = 'color';
     this.autoRotate = true;
-    this.auto = true;
     this.torch = false;
     this.screen = 'camera';
     this.tracker = new V.Tracker();
     this.disp = null; this.dispAlpha = 0; this.progress = 0;
     this.build();
+    this.setAuto(false);
     this.bind();
     this.registerSW();
     this.startCamera();
@@ -968,7 +1041,7 @@
     this.stage = el('div', { class: 'pfs-stage' }, this.video, this.overlay, this.flash, this.errorBox);
     // top bar
     this.btnTorch = el('button', { class: 'pfs-icon-btn', type: 'button', hidden: true, 'aria-pressed': 'false', 'aria-label': L('torch'), title: L('torch'), onclick: function () { self.setTorch(!self.torch); } }, icon('bolt'));
-    this.btnAuto = el('button', { class: 'pfs-pill pfs-auto on', type: 'button', 'aria-pressed': 'true', onclick: function () { self.setAuto(!self.auto); } }, el('span', { class: 'pfs-pill-dot' }), el('span', { class: 'pfs-pill-t', text: L('auto') }));
+    this.btnAuto = el('button', { class: 'pfs-pill pfs-auto', type: 'button', onclick: function () { self.setAuto(!self.auto); } }, el('span', { class: 'pfs-pill-dot' }), el('span', { class: 'pfs-pill-t' }));
     this.btnInstall = el('button', { class: 'pfs-pill pfs-install', type: 'button', hidden: true, onclick: function () { self.install(); } }, icon('install', 16), el('span', { text: L('install') }));
     var top = el('header', { class: 'pfs-top' },
       el('button', { class: 'pfs-icon-btn', type: 'button', 'aria-label': L('close'), title: L('close'), onclick: function () { self.leave(); } }, icon('close')),
@@ -1225,32 +1298,92 @@
   };
 
   /* ---- capture ---- */
-  P.capture = function (kind) {
-    var self = this;
+  P.capture = async function (kind) {
     if (this.busy || !this.stream || this.screen !== 'camera' || !this.video.videoWidth) { return; }
     this.busy = true;
-    var now = performance.now(), v = this.video;
-    var quadV = this.tracker.target ? this.tracker.target.map(function (p) { return p.slice(); }) : null;
-    this.tracker.captured(now);
     this.progress = 0;
-    var shot = snapshot(v, CAPTURE_MAX), sc = shot.scale;
-    var quad = quadV ? V.scaleQuad(quadV, sc) : V.insetQuad(shot.canvas.width, shot.canvas.height, 0.1);
-    vibrate(kind === 'auto' ? [18, 40, 18] : 25);
-    this.flashUntil = now + 900;
-    this.setHint('hint_captured', 'ok');
-    anim(this.flash, [{ opacity: 0.85 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
-    anim(this.shutter, [{ transform: 'scale(1)' }, { transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' });
-    var ghost = this.flyGhost(shot.canvas, quadV);
-    toBlob(shot.canvas, 'image/jpeg', 0.92).then(function (blob) {
-      var page = newPage(blob, shot.canvas.width, shot.canvas.height, quad);
-      shot.canvas.width = shot.canvas.height = 1;
-      self.addPage(page);
-      self.renderStrip(page.id);
-      self.flyTo(ghost, page.id);
-      self.busy = false;
-      if (kind === 'manual') { self.openEditor(page, true); }
-      return processPage(page, { mode: self.mode, autoRotate: self.autoRotate }).then(function () { self.renderStrip(); });
-    }).catch(function (e) { self.busy = false; if (root.console) { console.error(e); } });
+    var frame, preview, page;
+    try {
+      var vw = this.video.videoWidth, vh = this.video.videoHeight;
+      frame = snapshot(this.video, CAPTURE_MAX).canvas;
+      var small = snapshot(frame, DETECT_SIZE).canvas;
+      var detected = V.detect(ctx2d(small).getImageData(0, 0, small.width, small.height));
+      var quadV = detected ? V.scaleQuad(detected.quad, vw / small.width, vh / small.height) : this.tracker.target;
+      small.width = small.height = 1;
+      var quad = quadV ? V.scaleQuad(quadV, frame.width / vw, frame.height / vh) : V.insetQuad(frame.width, frame.height, 0.1);
+      preview = snapshot(frame, FOCUS_SIZE).canvas;
+      var previewQuad = V.scaleQuad(quad, preview.width / frame.width, preview.height / frame.height);
+      var quality = V.captureQuality(ctx2d(preview).getImageData(0, 0, preview.width, preview.height), previewQuad);
+      if (quality !== 'clear' && !await this.confirmCapture(preview, quality)) {
+        this.tracker.count = 0;
+        this.tracker.lastCaptureAt = performance.now(); // time to reframe before another automatic shot
+        this.flashUntil = 0;
+        this.setHint(this.auto ? 'hint_hold' : 'hint_manual', 'found');
+        return;
+      }
+
+      var blob = await toBlob(frame, 'image/jpeg', 0.92);
+      var now = performance.now();
+      this.tracker.captured(now);
+      vibrate(kind === 'auto' ? [18, 40, 18] : 25);
+      this.flashUntil = now + 900;
+      this.setHint('hint_captured', 'ok');
+      anim(this.flash, [{ opacity: 0.85 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+      anim(this.shutter, [{ transform: 'scale(1)' }, { transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      var ghost = this.flyGhost(frame, quadV);
+      page = newPage(blob, frame.width, frame.height, quad);
+      this.addPage(page);
+      this.renderStrip(page.id);
+      this.flyTo(ghost, page.id);
+    } catch (e) {
+      if (root.console) { console.error(e); }
+      return;
+    } finally {
+      if (frame) { frame.width = frame.height = 1; }
+      if (preview) { preview.width = preview.height = 1; }
+      this.busy = false;
+    }
+    if (kind === 'manual') { this.openEditor(page, true); }
+    try {
+      await processPage(page, { mode: this.mode, autoRotate: this.autoRotate });
+      this.renderStrip();
+    } catch (e) { if (root.console) { console.error(e); } }
+  };
+  P.confirmCapture = function (preview, quality) {
+    var self = this, sheet = this.sheet;
+    return new Promise(function (resolve) {
+      var focusBefore = document.activeElement;
+      var finish = function (usePhoto) {
+        if (sheet.hidden) { return; }
+        sheet.hidden = true;
+        sheet.onkeydown = null;
+        sheet.removeAttribute('aria-labelledby');
+        sheet.removeAttribute('aria-describedby');
+        sheet.replaceChildren();
+        self.cam.inert = false;
+        (focusBefore && self.cam.contains(focusBefore) ? focusBefore : self.shutter).focus();
+        resolve(usePhoto);
+      };
+      var retry = el('button', { class: 'pfs-btn pfs-btn-primary', type: 'button', text: L('retake'), onclick: function () { finish(false); } });
+      var keep = el('button', { class: 'pfs-btn', type: 'button', text: L('capture_keep'), onclick: function () { finish(true); } });
+      preview.className = 'pfs-capture-preview';
+      preview.setAttribute('role', 'img');
+      preview.setAttribute('aria-label', L('hint_captured'));
+      var title = el('h2', { id: 'pfs-capture-title', text: L(quality === 'blur' ? 'capture_blur' : 'capture_detail') });
+      var note = el('p', { class: 'pfs-up-text', id: 'pfs-capture-note', text: L('capture_check') });
+      sheet.replaceChildren(el('div', { class: 'pfs-up-card pfs-capture-check' }, title, preview, note, el('div', { class: 'pfs-row' }, retry, keep)));
+      sheet.setAttribute('aria-labelledby', title.id);
+      sheet.setAttribute('aria-describedby', note.id);
+      sheet.onkeydown = function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        if (e.key === 'Tab' && document.activeElement === (e.shiftKey ? retry : keep)) {
+          e.preventDefault(); (e.shiftKey ? keep : retry).focus();
+        }
+      };
+      self.cam.inert = true;
+      sheet.hidden = false;
+      retry.focus();
+    });
   };
   /* a copy of the captured sheet (clipped to the quad) that flies into the strip */
   P.flyGhost = function (frame, quadV) {
@@ -1360,7 +1493,7 @@
         el('div', {}, el('h2', { text: L('adjust_title') }), el('p', { text: L('adjust_help') }))),
       stage,
       el('footer', { class: 'pfs-edit-bar' },
-        el('button', { class: 'pfs-tool', type: 'button', onclick: function () { var at = self.pages.indexOf(page); self.removePage(page.id); self.insertAt = at >= 0 ? at : null; self.closeEditor(false); self.showCamera(); } }, icon('retake'), el('span', { text: L('retake') })),
+        el('button', { class: 'pfs-tool', type: 'button', onclick: function () { self.closeEditor(false); self.beginRetake(page); } }, icon('retake'), el('span', { text: L('retake') })),
         el('button', { class: 'pfs-tool', type: 'button', onclick: function () { page.rot = (page.rot + 90) % 360; rotBadge.hidden = !page.rot; rotBadge.textContent = page.rot + '°'; anim(rotBadge, [{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 260 }); } }, icon('rotate'), el('span', { text: L('rotate') })),
         el('button', { class: 'pfs-tool', type: 'button', onclick: function () { redetect(); } }, icon('detect'), el('span', { text: L('detect') })),
         keep)
@@ -1462,10 +1595,21 @@
     this.screen = this.prevScreen || 'camera';
     if (this.screen === 'camera') { this.showCamera(); } else if (this.screen === 'review') { this.renderReview(); }
   };
-  /* new pages go to the end, or into the slot of a page that is being retaken */
+  P.beginRetake = function (page) {
+    this.retakePage = page;
+    this.tracker.reset();
+    this.flashUntil = 0;
+    this.showCamera();
+  };
+  /* Keep the old page in its slot until the replacement is accepted. */
   P.addPage = function (page) {
-    if (this.insertAt != null && this.insertAt <= this.pages.length) { this.pages.splice(this.insertAt, 0, page); } else { this.pages.push(page); }
-    this.insertAt = null;
+    var index = this.pages.indexOf(this.retakePage);
+    if (index >= 0) {
+      var previous = this.pages[index];
+      this.pages[index] = page;
+      if (previous.thumb) { URL.revokeObjectURL(previous.thumb); }
+    } else { this.pages.push(page); }
+    this.retakePage = null;
   };
   P.removePage = function (id) {
     this.pages = this.pages.filter(function (p) { if (p.id === id && p.thumb) { URL.revokeObjectURL(p.thumb); } return p.id !== id; });
@@ -1483,6 +1627,7 @@
   P.openReview = function (focusId) {
     var self = this;
     if (!this.pages.length) { return; }
+    this.retakePage = null;
     this.screen = 'review';
     this.stopCamera();
     this.renderReview();
@@ -1596,40 +1741,146 @@
       card.appendChild(el('button', { class: 'pfs-btn', type: 'button', onclick: function () { self.sheet.hidden = true; self.save(); } }, L('retry')));
     }
   };
-  P.showOcrReview = function () {
-    var self = this, result = this.scanFlow.result(), read = result.serverReview || result, partial = read.status !== 'succeeded';
-    var card = el('div', { class: 'pfs-ocr-card' }, el('h2', { text: L('ocr_review') }), el('p', { text: L('ocr_hint') }));
-    if (partial) { card.appendChild(el('p', { class: 'pfs-ocr-warning', role: 'alert', text: L('ocr_partial') })); }
-    (read.pages || []).forEach(function (page, index) {
-      var text = el('textarea', { class: 'pfs-input pfs-ocr-text', readonly: true, 'aria-label': L('page_n', { n: index + 1 }) }); text.value = page.text || '';
-      var image = self.pages[index] && self.pages[index].thumb;
-      card.appendChild(el('section', { class: 'pfs-ocr-page' }, el('h3', { text: L('page_n', { n: index + 1 }) }), image ? el('img', { src: image, alt: L('page_n', { n: index + 1 }) }) : null, text));
+  P.clearOcrPreview = function () {
+    if (this.ocrUrl) { URL.revokeObjectURL(this.ocrUrl); this.ocrUrl = null; }
+    if (this.ocrPhotoUrl) { URL.revokeObjectURL(this.ocrPhotoUrl); this.ocrPhotoUrl = null; }
+  };
+  P.ocrPageReview = function (read, initialIndex) {
+    var self = this, total = this.pages.length;
+    var results = (read.pages || []).reduce(function (pages, page, order) {
+      pages.set(page.page == null ? order + 1 : Number(page.page), page);
+      return pages;
+    }, new Map());
+    var states = this.pages.map(function (_, index) {
+      var n = index + 1, page = results.get(n) || {};
+      if (page.blank) { return 'ocr_page_blank'; }
+      if (!String(page.text || '').trim()) { return 'ocr_page_no_text'; }
+      var warnings = read.warnings || [];
+      if (page.status === 'failed' || warnings.includes('coverage_uncertain_' + n) || warnings.includes('text_changed_' + n)) {
+        return 'ocr_page_check';
+      }
+      return '';
     });
-    if (this.ocrUrl) { URL.revokeObjectURL(this.ocrUrl); }
+    var attentionIndex = states.findIndex(function (state) { return state && state !== 'ocr_page_blank'; });
+    var index = initialIndex == null ? Math.max(0, attentionIndex) : initialIndex;
+    var position = el('h3', { id: 'pfs-ocr-page-position', 'aria-live': 'polite' });
+    var pageState = el('p', { class: 'pfs-ocr-page-state', role: 'status' });
+    var previous = el('button', { class: 'pfs-btn', type: 'button', 'aria-label': L('ocr_page_prev'), onclick: function () { showPage(index - 1); } }, icon('back', 18));
+    var next = el('button', { class: 'pfs-btn pfs-ocr-next', type: 'button', 'aria-label': L('ocr_page_next'), onclick: function () { showPage(index + 1); } }, icon('back', 18));
+    var text = el('textarea', { class: 'pfs-input pfs-ocr-text', readonly: true });
+    var photo = el('img', { alt: '', draggable: 'false' });
+    var photoFrame = el('div', { class: 'pfs-ocr-photo-frame', tabindex: '0', 'aria-label': L('ocr_photo') }, photo);
+    var photoMissing = el('p', { class: 'pfs-ocr-page-state', text: L('ocr_no_photo') });
+    var zoom = el('button', { class: 'pfs-btn', type: 'button', text: L('ocr_zoom'), 'aria-pressed': 'false', onclick: function () {
+      this.setAttribute('aria-pressed', String(photoFrame.classList.toggle('zoomed')));
+      photoFrame.scrollTop = photoFrame.scrollLeft = 0;
+    } });
+    var photoTab = el('button', { type: 'button', text: L('ocr_photo'), 'aria-controls': 'pfs-ocr-photo', 'aria-pressed': 'true', onclick: function () { setView('photo'); } });
+    var textTab = el('button', { type: 'button', text: L('ocr_text'), 'aria-controls': 'pfs-ocr-text', 'aria-pressed': 'false', onclick: function () { setView('text'); } });
+    var views = el('div', { class: 'pfs-ocr-views', 'data-view': 'photo' },
+      el('section', { class: 'pfs-ocr-photo', id: 'pfs-ocr-photo', 'aria-label': L('ocr_photo') }, photoFrame, photoMissing, zoom),
+      el('section', { class: 'pfs-ocr-text-pane', id: 'pfs-ocr-text', 'aria-label': L('ocr_text') }, text));
+    function setView(view) {
+      views.dataset.view = view;
+      photoTab.setAttribute('aria-pressed', String(view === 'photo'));
+      textTab.setAttribute('aria-pressed', String(view === 'text'));
+    }
+    function showPage(at) {
+      if (at < 0 || at >= total) { return; }
+      index = at;
+      var n = at + 1, page = results.get(n) || {}, captured = self.pages[at];
+      position.textContent = L('ocr_page_position', { n: n, total: total });
+      pageState.textContent = states[at] ? L(states[at]) : '';
+      pageState.hidden = !states[at];
+      var moveFocus = (at === 0 && document.activeElement === previous) || (n === total && document.activeElement === next);
+      previous.disabled = at === 0;
+      next.disabled = n === total;
+      if (moveFocus) { (at === 0 ? next : previous).focus(); }
+      text.value = page.text || '';
+      text.setAttribute('aria-label', L('ocr_text') + ' · ' + L('page_n', { n: n }));
+      text.scrollTop = 0;
+      if (self.ocrPhotoUrl) { URL.revokeObjectURL(self.ocrPhotoUrl); }
+      self.ocrPhotoUrl = captured.jpeg && captured.jpeg.length ? URL.createObjectURL(new Blob([captured.jpeg], { type: 'image/jpeg' })) : null;
+      var src = self.ocrPhotoUrl || captured.thumb;
+      if (src) { photo.src = src; } else { photo.removeAttribute('src'); }
+      photo.alt = L('page_n', { n: n });
+      photoFrame.hidden = zoom.hidden = !src;
+      photoMissing.hidden = !!src;
+      photoFrame.classList.remove('zoomed');
+      photoFrame.scrollTop = photoFrame.scrollLeft = 0;
+      zoom.setAttribute('aria-pressed', 'false');
+    }
+    showPage(index);
+    var navigation = el('div', { class: 'pfs-ocr-navigation' }, previous, position, next);
+    previous.hidden = next.hidden = total < 2;
+    return {
+      element: el('section', { class: 'pfs-ocr-page', 'aria-labelledby': position.id }, navigation, pageState,
+        el('div', { class: 'pfs-ocr-view-switch' }, photoTab, textTab), views),
+      index: function () { return index; }
+    };
+  };
+  P.showOcrReview = function (initialIndex) {
+    var self = this, result = this.scanFlow.result(), read = result.serverReview || result, partial = read.status !== 'succeeded';
+    this.clearOcrPreview();
+    var heading = el('h2', { id: 'pfs-ocr-review-title', tabindex: '-1', text: L('ocr_review') });
+    var card = el('div', { class: 'pfs-ocr-card' }, heading, el('p', { class: 'pfs-ocr-intro', text: L('ocr_hint') }));
+    if (partial) { card.appendChild(el('p', { class: 'pfs-ocr-warning', role: 'alert', text: L('ocr_partial') })); }
+    var pageReview = this.ocrPageReview(read, initialIndex);
+    card.appendChild(pageReview.element);
     this.ocrUrl = URL.createObjectURL(result.file);
-    card.appendChild(el('a', { class: 'pfs-btn', href: this.ocrUrl, target: '_blank', rel: 'noopener', text: L('ocr_preview') }));
+    var preview = el('a', { class: 'pfs-btn', href: this.ocrUrl, target: '_blank', rel: 'noopener', text: L('ocr_preview') });
     var acknowledgement = el('input', { type: 'checkbox' });
     var save = el('button', { class: 'pfs-btn pfs-btn-primary', type: 'button', disabled: partial, text: L(partial ? 'ocr_commit_partial' : 'ocr_commit') });
-    if (partial) { card.appendChild(el('label', { class: 'pfs-ocr-ack' }, acknowledgement, el('span', { text: L('ocr_ack') }))); acknowledgement.addEventListener('change', function () { save.disabled = !acknowledgement.checked; }); }
-    var back = el('button', { class: 'pfs-btn', type: 'button', text: L('ocr_back'), onclick: async function () { back.disabled = true; try { await self.scanFlow.cancel(); self.sheet.hidden = true; } catch (e) { note.textContent = L('ocr_error'); back.disabled = false; } } });
+    if (partial) { acknowledgement.addEventListener('change', function () { save.disabled = self.saving || !acknowledgement.checked; }); }
+    var back = el('button', { class: 'pfs-btn', type: 'button', text: L('ocr_back'), onclick: function () { leave(); } });
+    var retake = el('button', { class: 'pfs-btn', type: 'button', text: L('ocr_retake'), onclick: function () { leave(self.pages[pageReview.index()]); } });
     var note = el('p', { role: 'status' });
+    async function leave(page) {
+      if (self.saving) { return; }
+      self.saving = true; back.disabled = retake.disabled = save.disabled = true;
+      acknowledgement.disabled = true;
+      try {
+        await self.scanFlow.cancel();
+        self.clearOcrPreview();
+        self.scanFlow = null;
+        self.sheet.hidden = true;
+        self.sheet.removeAttribute('aria-labelledby');
+        self.review.inert = false;
+        if (page) { self.beginRetake(page); self.shutter.focus(); }
+        else { self.review.querySelector('.pfs-btn-hero')?.focus(); }
+      } catch (e) {
+        note.textContent = L('ocr_error');
+        back.disabled = retake.disabled = acknowledgement.disabled = false;
+        save.disabled = partial && !acknowledgement.checked;
+      } finally { self.saving = false; }
+    }
     save.addEventListener('click', async function () {
-      if (self.saving) { return; } self.saving = true; save.disabled = back.disabled = true; note.textContent = L('ocr_committing');
+      if (self.saving) { return; }
+      self.saving = true; save.disabled = back.disabled = retake.disabled = acknowledgement.disabled = true;
+      note.textContent = L('ocr_committing');
       try {
         var receipt = await self.scanFlow.commit({ confirmed: true, allowPartial: partial && acknowledgement.checked });
-        self.saving = false; card.replaceChildren(el('h2', { text: L('ocr_saved_title') }), el('p', { text: L('ocr_saved', { name: receipt.name }) }),
+        self.clearOcrPreview();
+        heading.textContent = L('ocr_saved_title');
+        card.replaceChildren(heading, el('p', { text: L('ocr_saved', { name: receipt.name }) }),
           el('a', { class: 'pfs-btn', href: self.cfg.app, text: L('open_app') }), el('button', { class: 'pfs-btn pfs-btn-primary', type: 'button', text: L('scan_more'), onclick: function () { self.reset(); } }));
         self.lastSaved = receipt.name;
+        heading.focus();
       } catch (e) {
-        self.saving = false;
-        if (e.code === 'server_review_required') { self.showOcrReview(); return; }
+        if (e.code === 'server_review_required') { self.showOcrReview(pageReview.index()); return; }
         note.textContent = L('ocr_error'); save.disabled = false; save.textContent = L('ocr_retry_upload');
-        // Retry keeps the candidate/receipt identity; do not imply that closing cancels an uncertain commit.
-        back.disabled = true;
-      }
+        // Keep the candidate and the confirmed acknowledgement for retry after an uncertain commit.
+      } finally { self.saving = false; }
     });
-    card.appendChild(el('div', { class: 'pfs-row' }, back, save)); card.appendChild(note);
+    var actions = el('footer', { class: 'pfs-ocr-actions' }, el('div', { class: 'pfs-ocr-actions-secondary' }, retake, preview, back));
+    if (partial) { actions.appendChild(el('label', { class: 'pfs-ocr-ack' }, acknowledgement, el('span', { text: L('ocr_ack') }))); }
+    actions.appendChild(save);
+    actions.appendChild(note);
+    card.appendChild(actions);
     this.sheet.replaceChildren(card); this.sheet.hidden = false;
+    this.sheet.setAttribute('aria-labelledby', heading.id);
+    this.review.inert = true;
+    heading.focus();
   };
   P.saveImagePdf = function () {
     var self = this;
@@ -1701,12 +1952,15 @@
     }
   };
   P.reset = function () {
-    if (this.ocrUrl) { URL.revokeObjectURL(this.ocrUrl); this.ocrUrl = null; }
+    this.clearOcrPreview();
     this.scanFlow = null;
     this.pages.forEach(function (p) { if (p.thumb) { URL.revokeObjectURL(p.thumb); } });
     this.pages = [];
     this.nameInput = null;
+    this.retakePage = null;
     this.sheet.hidden = true;
+    this.sheet.removeAttribute('aria-labelledby');
+    this.review.inert = false;
     this.renderStrip();
     this.showCamera();
   };

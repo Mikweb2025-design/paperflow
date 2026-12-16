@@ -17,6 +17,7 @@ use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\Rules;
 use OCA\Paperflow\Domain\Stats;
 use OCA\Paperflow\Service\Processor;
+use OCA\Paperflow\Service\ModuleRegistry;
 use OCA\Paperflow\Service\Settings;
 use OCA\Paperflow\Service\ToolBox;
 use OCP\AppFramework\Controller;
@@ -46,6 +47,7 @@ class ApiController extends Controller {
 		private ITimeFactory $time,
 		private IURLGenerator $urls,
 		private LoggerInterface $logger,
+		private ModuleRegistry $modules,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -218,6 +220,35 @@ class ApiController extends Controller {
 		return $this->guard(fn (string $uid) => $this->processor->reprocess($uid, $id));
 	}
 
+	#[NoAdminRequired]
+	public function pdfEvidence(int $id, bool $browser = false): Response {
+		return $this->guard(function (string $uid) use ($id, $browser) {
+			$file = $this->processor->documentFile($uid, $id) ?? throw new NotFoundException();
+			if ($file->getMimetype() !== 'application/pdf') {
+				throw new \InvalidArgumentException('pdf');
+			}
+			$revision = Processor::pdfRevision($file);
+			$available = $this->modules->enabled($uid, 'browser_ocr');
+			$data = $browser ? ['revision' => $revision] : $this->processor->pdfEvidence($id, $file, $revision);
+			return new JSONResponse($data + ['browser' => ['available' => $available, 'language' => $this->settings->browserOcrLanguage()] + $this->settings->ocrLimits(true)], 200, ['Cache-Control' => 'no-store']);
+		});
+	}
+
+	#[NoAdminRequired]
+	public function savePdfEvidence(int $id, string $revision = '', array $pages = [], bool $partial = false): Response {
+		return $this->guard(function (string $uid) use ($id, $revision, $pages, $partial) {
+			if (!$this->modules->enabled($uid, 'browser_ocr')) {
+				return new JSONResponse(['error' => 'forbidden'], Http::STATUS_FORBIDDEN);
+			}
+			$file = $this->processor->documentFile($uid, $id) ?? throw new NotFoundException();
+			if ($file->getMimetype() !== 'application/pdf' || !hash_equals(Processor::pdfRevision($file), $revision)) {
+				return new JSONResponse(['error' => 'file_changed'], Http::STATUS_CONFLICT);
+			}
+			$data = $this->processor->savePdfEvidence($id, $file, $revision, $pages, $partial);
+			return new JSONResponse($data, 200, ['Cache-Control' => 'no-store']);
+		});
+	}
+
 	/** bookings of a bank statement and the bills they pay (proposals, already matched) */
 	#[NoAdminRequired]
 	public function statement(int $id): Response {
@@ -266,7 +297,7 @@ class ApiController extends Controller {
 	/** the original file, shown inline in the viewer of the app (own documents only; works without any server side preview tool) */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function file(int $id): Response {
+	public function file(int $id, string $revision = ''): Response {
 		$uid = $this->uid();
 		if ($uid === '' || !$this->settings->allowed($uid)) {
 			return new Response(Http::STATUS_FORBIDDEN);
@@ -274,6 +305,9 @@ class ApiController extends Controller {
 		$f = $this->processor->documentFile($uid, $id);
 		if ($f === null) {
 			return new Response(Http::STATUS_NOT_FOUND);
+		}
+		if ($revision !== '' && !hash_equals(Processor::pdfRevision($f), $revision)) {
+			return new Response(Http::STATUS_CONFLICT);
 		}
 		$h = $f->fopen('r');
 		if (!is_resource($h)) {
@@ -286,7 +320,11 @@ class ApiController extends Controller {
 		$r->addHeader('Content-Type', $inline ? $mime : 'application/octet-stream');
 		$r->addHeader('Content-Disposition', ($inline ? 'inline' : 'attachment') . '; filename="' . $name . '"');
 		$r->addHeader('X-Content-Type-Options', 'nosniff');
-		$r->cacheFor(300, false, true);
+		if ($revision === '') {
+			$r->cacheFor(300, false, true);
+		} else {
+			$r->addHeader('Cache-Control', 'no-store');
+		}
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedObjectDomain("'self'");
 		$csp->addAllowedFrameAncestorDomain("'self'");

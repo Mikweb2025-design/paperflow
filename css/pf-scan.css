@@ -181,6 +181,10 @@ body.pfs-body { overflow: hidden; -webkit-text-size-adjust: 100%; -webkit-tap-hi
   border: 1px solid var(--line); box-shadow: 0 40px 90px -30px #000, inset 0 1px 0 rgba(255,255,255,.08); }
 .pfs-up-card h2 { margin: 18px 0 6px; font-size: 21px; letter-spacing: -.02em; }
 .pfs-up-text { margin: 0 0 18px; color: var(--muted); min-height: 1px; overflow-wrap: anywhere; }
+.pfs-capture-check { max-height: 100%; overflow: auto; padding: 18px; }
+.pfs-capture-check h2 { margin-top: 0; }
+.pfs-capture-preview { display: block; width: 100%; height: auto; max-height: 34vh; object-fit: contain; margin: 12px 0; border-radius: 12px; background: var(--bg); }
+.pfs-capture-check .pfs-row { flex-wrap: wrap; }
 .pfs-up-ring { position: relative; width: 128px; height: 128px; margin: 0 auto; }
 .pfs-up-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .pfs-up-bg { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 9; }
@@ -218,10 +222,34 @@ body.pfs-body { overflow: hidden; -webkit-text-size-adjust: 100%; -webkit-tap-hi
 
 /* The OCR runner is isolated; heavy assets only load when recognition starts. */
 .pf-ocr-runner { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; }
-.pfs-ocr-card { width: min(94vw, 760px); max-height: 92dvh; overflow-y: auto; padding: 24px; border-radius: 20px; background: #151622; color: #fff; }
-.pfs-ocr-page { margin: 18px 0; }
-.pfs-ocr-page img { width: 90px; max-height: 140px; object-fit: contain; float: left; margin: 0 12px 8px 0; }
-.pfs-ocr-text { display: block; width: 100%; min-height: 160px; resize: vertical; font: inherit; }
-.pfs-ocr-warning { padding: 12px; background: #563e15; border-radius: 8px; }
-.pfs-ocr-ack { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0; }
+.pfs-ocr-card { width: min(100%, 980px); max-height: 100%; overflow-y: auto; padding: clamp(14px, 3vw, 28px); border: 1px solid var(--line); border-radius: 20px; background: #151622; color: var(--ink); }
+.pfs-ocr-card h2 { margin: 0 0 6px; font-size: clamp(20px, 3vw, 25px); }
+.pfs-ocr-card h2[tabindex="-1"]:focus { outline: none; }
+.pfs-ocr-intro { margin: 0 0 16px; color: var(--muted); }
+.pfs-ocr-navigation { display: grid; grid-template-columns: 46px 1fr 46px; gap: 8px; align-items: center; }
+.pfs-ocr-navigation button { width: 46px; padding: 0; }
+.pfs-ocr-navigation h3 { grid-column: 2; margin: 0; text-align: center; font-size: 16px; }
+.pfs-ocr-next svg { transform: rotate(180deg); }
+.pfs-ocr-page-state { margin: 6px 0 0; text-align: center; color: var(--muted); }
+.pfs-ocr-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; margin-top: 12px; }
+.pfs-ocr-view-switch { display: none; }
+.pfs-ocr-photo { display: grid; gap: 8px; justify-items: start; }
+.pfs-ocr-photo-frame { width: 100%; max-height: 48dvh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 12px; background: #0e0f17; }
+.pfs-ocr-photo-frame img { display: block; width: 100%; max-height: 48dvh; object-fit: contain; }
+.pfs-ocr-photo-frame.zoomed img { width: 180%; max-height: none; }
+.pfs-ocr-text { display: block; width: 100%; height: clamp(185px, 48dvh, 550px); padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #0e0f17; line-height: 1.5; resize: vertical; }
+.pfs-ocr-warning { padding: 10px 12px; margin: 0 0 12px; background: #563e15; border-radius: 8px; }
+.pfs-ocr-actions { display: grid; justify-items: end; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pfs-ocr-actions-secondary { display: flex; justify-self: stretch; gap: 8px; flex-wrap: wrap; }
+.pfs-ocr-actions [role="status"] { margin: 0; }
+.pfs-ocr-actions [role="status"]:empty { display: none; }
+.pfs-ocr-ack { display: flex; justify-self: stretch; align-items: flex-start; gap: 8px; }
+@media (max-width: 650px) {
+  .pfs-ocr-views { display: block; }
+  .pfs-ocr-view-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  .pfs-ocr-view-switch button { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+  .pfs-ocr-view-switch button[aria-pressed="true"] { background: #343351; color: var(--ink); font-weight: 650; }
+  .pfs-ocr-views[data-view="photo"] .pfs-ocr-text-pane, .pfs-ocr-views[data-view="text"] .pfs-ocr-photo { display: none; }
+  .pfs-ocr-actions > .pfs-btn { width: 100%; }
+}
 .pfs-panel select.pfs-input { color: #fff; background: #202231; }

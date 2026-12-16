@@ -45,7 +45,9 @@ with `Feature-Policy` and the modern `Permissions-Policy` header.
 ## Scanner flow
 
 1. **Camera** (`getUserMedia`, environment facing when available): live edge detection in a worker-free loop,
-   auto-capture when the quad is stable, manual shutter otherwise, torch where supported.
+   manual shutter by default, optional auto-capture when the quad is stable, torch where supported. Both
+   shutter modes check detail inside the captured page locally. If the photo may be blurry or there is too
+   little detail to judge, the scanner shows the captured frame and offers **Retake** or **Use anyway**.
 2. **Adjust**: four draggable corners on the frozen frame, magnifier, rotate, re-detect. *Retake* removes the page
    and remembers its slot (`insertAt`), so the new shot goes back in the same position instead of at the end.
 3. **Review**: thumbnails, drag to reorder, per-page rotate/delete/edit, look (colour / greyscale / black & white),

@@ -168,6 +168,33 @@ function run(ok) {
   const blank = new Uint8Array(100 * 140).fill(240);
   ok(V.orientation(blank, 100, 140) === 0, 'orientation: blank page -> 0');
 
+  /* ---------- quality of the captured image ---------- */
+  const focusW = 170, focusH = 240, focusQuad = V.insetQuad(focusW, focusH, 0.02);
+  const focusPage = (lum, dx, dy) => {
+    const data = new Uint8ClampedArray(lum.length * 4);
+    for (let y = 0; y < focusH; y++) {
+      for (let x = 0; x < focusW; x++) {
+        let value = 0;
+        // Weighted motion streaks along either axis, or the original image with dx=dy=0.
+        for (let k = -6; k <= 6; k++) {
+          const xx = Math.max(0, Math.min(focusW - 1, x + k * dx));
+          const yy = Math.max(0, Math.min(focusH - 1, y + k * dy));
+          value += lum[yy * focusW + xx] * (7 - Math.abs(k));
+        }
+        const i = (y * focusW + x) * 4;
+        data[i] = data[i + 1] = data[i + 2] = value / 49;
+        data[i + 3] = 255;
+      }
+    }
+    return { data, width: focusW, height: focusH };
+  };
+  ok(V.captureQuality(focusPage(base, 0, 0), focusQuad) === 'clear', 'capture quality: sharp text');
+  for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    ok(V.captureQuality(focusPage(base, dx, dy), focusQuad) === 'blur', 'capture quality: detects motion blur along either axis');
+  }
+  const borderOnly = base.map((value, i) => (i % focusW < 10 || i % focusW > focusW - 10 || i < 10 * focusW || i > (focusH - 10) * focusW) ? 20 : 235);
+  ok(V.captureQuality(focusPage(borderOnly, 0, 0), focusQuad) === 'low_detail', 'capture quality: a sharp outer border cannot qualify a blank page');
+
   /* ---------- rotate ---------- */
   const r1 = V.rotate(img, 90), r2 = V.rotate(r1, 270);
   ok(r1.width === Hh && r1.height === W && r2.width === W && r2.data.every((v, i) => v === img.data[i]), 'rotate 90 + 270 = identity');

@@ -1031,6 +1031,21 @@
 .pf-viewer[hidden] { display: none; }
 .pf-viewer-frame { width: 100%; height: min(62vh, 560px); border: 1px solid var(--color-border, #ddd); border-radius: 10px; background: #fff; display: block; object-fit: contain; }
 .pf-viewer-hint { font-size: 12px; margin: 6px 0 0; }
+.pf-evidence { display: grid; gap: 8px; min-width: 0; }
+.pf-evidence [hidden], .pf-evidence[hidden] { display: none; }
+.pf-evidence p { margin: 0; }
+.pf-evidence p:empty { display: none; }
+.pf-evidence-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pf-evidence-viewport { max-height: min(45vh, 480px); overflow: auto; border: 1px solid var(--pf-border); border-radius: 8px; }
+.pf-evidence-page { position: relative; }
+.pf-evidence-page canvas { display: block; width: 100%; height: auto; background: white; }
+.pf-evidence-overlay { position: absolute; inset: 0; pointer-events: none; }
+.pf-evidence-overlay span { position: absolute; background: rgb(22 163 74 / 28%); outline: 1px solid #15803d; }
+.pf-evidence-lines { display: grid; gap: 3px; max-height: 220px; overflow: auto; }
+.pf-evidence-lines button { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.pf-evidence-lines button[aria-pressed="true"] { border-color: #15803d; background: color-mix(in srgb, #22c55e 18%, var(--pf-bg)); }
+.pf-sheet-paper:has(.pf-evidence:not([hidden])) { position: static; }
+.pf-sheet-paper:has(.pf-evidence:not([hidden])) > :is(.pf-page, .pf-page-of, .pf-viewer, .pf-viewer-actions) { display: none; }
 
 /* =====================================================================================================
    0.3.0 workspace: saved views, bulk actions, sharing, correspondent page, shared bits

@@ -76,7 +76,7 @@ class BrowserOcrController extends Controller {
 	#[NoCSRFRequired]
 	public function font(string $asset): Response {
 		$uid = (string)$this->session->getUser()?->getUID();
-		if ($uid === '' || !$this->settings->allowed($uid) || !$this->modules->enabled($uid, 'browser_ocr') || preg_match('/^[A-Za-z0-9_-]+\.(pfb|ttf)$/D', $asset) !== 1) { return new DataDisplayResponse('', 404); }
+		if ($uid === '' || !$this->settings->allowed($uid) || preg_match('/^[A-Za-z0-9_-]+\.(pfb|ttf)$/D', $asset) !== 1) { return new DataDisplayResponse('', 404); }
 		$path = dirname(__DIR__, 2) . '/assets/browser-ocr/pdfjs/standard_fonts/' . $asset;
 		if (!is_file($path)) { return new DataDisplayResponse('', 404); }
 		return new DataDisplayResponse((string)file_get_contents($path), 200, ['Content-Type' => 'application/octet-stream', 'Cache-Control' => 'private, max-age=86400']);
