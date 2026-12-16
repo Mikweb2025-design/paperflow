@@ -7,7 +7,7 @@
   'use strict';
   var T = {};
 
-  T.MAX_TYPES = 20; T.MAX_LABEL = 40; T.MAX_KEYWORDS = 20; T.MAX_KEYWORD = 40; T.MAX_SUB = 60;
+  T.MAX_TYPES = 20; T.MAX_LABEL = 40; T.MAX_FOLDER = 40; T.MAX_KEYWORDS = 20; T.MAX_KEYWORD = 40; T.MAX_SUB = 60;
   /* same palette as the server; each colour has at least 4.5:1 against white and 3:1 against a dark background, and the name is always shown next to it */
   T.PALETTE = ['#2563eb', '#0f766e', '#9333ea', '#c2410c', '#db2777', '#4d7c0f', '#0e7490', '#a16207'];
 
@@ -17,6 +17,7 @@
       ty_builtin: 'Built-in types', ty_builtin_note: 'These stay as they are.', ty_own: 'Your types', ty_none: 'You have not added a type yet.', ty_add: 'Add type', ty_edit: 'Edit type', ty_edit_x: 'Edit {name}', ty_delete_x: 'Delete {name}',
       ty_name: 'Name', ty_name_ph: 'e.g. Home', ty_name_help: 'Up to {n} characters, plain text. It is also used in file and folder names.', ty_color: 'Colour', ty_color_pick: 'Colour: {name}',
       ty_col_0: 'blue', ty_col_1: 'teal', ty_col_2: 'purple', ty_col_3: 'orange', ty_col_4: 'pink', ty_col_5: 'green', ty_col_6: 'cyan', ty_col_7: 'gold',
+      ty_folder: 'Folder name (optional)', ty_folder_help: 'Used for {type} in folder patterns, e.g. Archive/2026/Manuals. Empty: the name above is used. Example: name “Manual”, folder name “Manuals”. Up to {n} characters, no slashes. Documents that are already filed stay where they are until they are filed again.', ty_folder_prev: 'Folder: {path}', ty_err_folder: 'Check the folder name: up to {n} characters, no slashes, not only dots.',
       ty_keywords: 'Keywords (optional)', ty_keywords_ph: 'rent, landlord, utility bill', ty_keywords_help: 'Separated by commas, up to {n}. Matched at the start of a word, upper or lower case.',
       ty_spending: 'Counts as spending', ty_spending_help: 'The amounts of these documents appear in the spending charts and in the year story.', ty_spending_on: 'counts as spending',
       ty_n_kw: '{n} keywords', ty_no_kw: 'no keywords', ty_save: 'Save type', ty_cancel: 'Cancel', ty_saved: 'Type saved', ty_deleted: 'Type deleted: {n} documents are “Other” again',
@@ -31,6 +32,7 @@
       ty_builtin: 'Eingebaute Arten', ty_builtin_note: 'Diese bleiben, wie sie sind.', ty_own: 'Deine Arten', ty_none: 'Du hast noch keine eigene Art angelegt.', ty_add: 'Art hinzufügen', ty_edit: 'Art bearbeiten', ty_edit_x: '{name} bearbeiten', ty_delete_x: '{name} löschen',
       ty_name: 'Name', ty_name_ph: 'z. B. Wohnung', ty_name_help: 'Bis {n} Zeichen, einfacher Text. Wird auch in Datei- und Ordnernamen verwendet.', ty_color: 'Farbe', ty_color_pick: 'Farbe: {name}',
       ty_col_0: 'Blau', ty_col_1: 'Petrol', ty_col_2: 'Lila', ty_col_3: 'Orange', ty_col_4: 'Rosa', ty_col_5: 'Grün', ty_col_6: 'Cyan', ty_col_7: 'Gold',
+      ty_folder: 'Ordnername (optional)', ty_folder_help: 'Wird für {type} in Ordnermustern verwendet, z. B. Archiv/2026/Anleitungen. Leer: es wird der Name oben genommen. Beispiel: Name „Anleitung“, Ordnername „Anleitungen“. Bis {n} Zeichen, keine Schrägstriche. Bereits abgelegte Dokumente bleiben, wo sie sind, bis sie erneut abgelegt werden.', ty_folder_prev: 'Ordner: {path}', ty_err_folder: 'Prüfe den Ordnernamen: bis {n} Zeichen, keine Schrägstriche, nicht nur Punkte.',
       ty_keywords: 'Stichwörter (optional)', ty_keywords_ph: 'Miete, Vermieter, Nebenkosten', ty_keywords_help: 'Mit Komma getrennt, höchstens {n}. Gefunden werden Wortanfänge, Groß- und Kleinschreibung egal.',
       ty_spending: 'Zählt als Ausgabe', ty_spending_help: 'Die Beträge dieser Dokumente erscheinen in den Ausgaben-Diagrammen und im Jahresrückblick.', ty_spending_on: 'zählt als Ausgabe',
       ty_n_kw: '{n} Stichwörter', ty_no_kw: 'keine Stichwörter', ty_save: 'Art speichern', ty_cancel: 'Abbrechen', ty_saved: 'Art gespeichert', ty_deleted: 'Art gelöscht: {n} Dokumente sind wieder „Sonstiges“',
@@ -45,6 +47,7 @@
       ty_builtin: 'Tipi integrati', ty_builtin_note: 'Restano come sono.', ty_own: 'I tuoi tipi', ty_none: 'Non hai ancora aggiunto nessun tipo.', ty_add: 'Aggiungi tipo', ty_edit: 'Modifica tipo', ty_edit_x: 'Modifica {name}', ty_delete_x: 'Elimina {name}',
       ty_name: 'Nome', ty_name_ph: 'es. Abitazione', ty_name_help: 'Fino a {n} caratteri, testo semplice. Si usa anche nei nomi di file e cartelle.', ty_color: 'Colore', ty_color_pick: 'Colore: {name}',
       ty_col_0: 'blu', ty_col_1: 'petrolio', ty_col_2: 'viola', ty_col_3: 'arancione', ty_col_4: 'rosa', ty_col_5: 'verde', ty_col_6: 'ciano', ty_col_7: 'oro',
+      ty_folder: 'Nome cartella (facoltativo)', ty_folder_help: 'Si usa per {type} nei modelli di cartella, es. Archivio/2026/Manuali. Vuoto: si usa il nome sopra. Esempio: nome «Manuale», nome cartella «Manuali». Fino a {n} caratteri, senza barre. I documenti già archiviati restano dove sono finché non vengono archiviati di nuovo.', ty_folder_prev: 'Cartella: {path}', ty_err_folder: 'Controlla il nome cartella: fino a {n} caratteri, senza barre, non solo punti.',
       ty_keywords: 'Parole chiave (facoltative)', ty_keywords_ph: 'affitto, locatore, spese condominiali', ty_keywords_help: 'Separate da virgole, al massimo {n}. Si cercano all’inizio della parola, maiuscole o minuscole.',
       ty_spending: 'Conta come spesa', ty_spending_help: 'Gli importi di questi documenti compaiono nei grafici delle spese e nel riepilogo dell’anno.', ty_spending_on: 'conta come spesa',
       ty_n_kw: '{n} parole chiave', ty_no_kw: 'nessuna parola chiave', ty_save: 'Salva tipo', ty_cancel: 'Annulla', ty_saved: 'Tipo salvato', ty_deleted: 'Tipo eliminato: {n} documenti tornano «Altro»',
@@ -60,6 +63,12 @@
 
   /* name: no tags, no control characters, single spaces */
   T.cleanLabel = function (s) { return String(s == null ? '' : s).replace(/<[^>]*>?/g, ' ').replace(/[<>]/g, ' ').replace(/[\u0000-\u001F\u007F\u2028\u2029]+|\s+/g, ' ').trim(); };
+  /* optional folder name: like the name, but one path segment (no slash or backslash, not only dots); returns {value, ok}, '' = not set */
+  T.cleanFolder = function (s) {
+    var v = T.cleanLabel(s);
+    if (v === '') { return { value: '', ok: true }; }
+    return { value: v, ok: v.length <= T.MAX_FOLDER && !/[\/\\]/.test(v) && !/^[.\s]+$/.test(v) };
+  };
   /* "rent, Landlord ,rent" -> {list: ['rent','landlord'], ok: true}; too many or too long keywords make it not ok */
   T.parseKeywords = function (text) {
     var parts = Array.isArray(text) ? text : String(text == null ? '' : text).split(/[,;\n\r]+/), out = [], ok = true;
@@ -149,7 +158,7 @@
     var editing = null, busy = false;
     var toastErr = function (e) {
       var f = (e && e.data && e.data.fields) || [], k = (e && e.data && e.data.error) || '';
-      var msg = k === 'limit' ? t('ty_limit', { n: T.MAX_TYPES }) : (f.indexOf('label_taken') >= 0 ? t('ty_err_taken') : (f.indexOf('label') >= 0 ? t('ty_err_label', { n: T.MAX_LABEL }) : (f.indexOf('keywords') >= 0 ? t('ty_err_keywords', { n: T.MAX_KEYWORDS }) : t('ty_err'))));
+      var msg = k === 'limit' ? t('ty_limit', { n: T.MAX_TYPES }) : (f.indexOf('label_taken') >= 0 ? t('ty_err_taken') : (f.indexOf('folder') >= 0 ? t('ty_err_folder', { n: T.MAX_FOLDER }) : f.indexOf('label') >= 0 ? t('ty_err_label', { n: T.MAX_LABEL }) : (f.indexOf('keywords') >= 0 ? t('ty_err_keywords', { n: T.MAX_KEYWORDS }) : t('ty_err'))));
       PF.toast(msg, null, null, 'err');
     };
     var applyList = function (list) { PF.setCustomTypes(list); if (opts.onChange) { opts.onChange(list); } };
@@ -157,6 +166,8 @@
     var editor = function () {
       var e = editing, color = e.color;
       var name = h('input', { type: 'text', class: 'pf-input', maxlength: T.MAX_LABEL, value: e.label, placeholder: t('ty_name_ph'), 'aria-label': t('ty_name'), 'data-autofocus': '1' });
+      var folder = h('input', { type: 'text', class: 'pf-input', maxlength: T.MAX_FOLDER, value: e.folder || '', placeholder: e.label || t('ty_name_ph'), 'aria-label': t('ty_folder'), 'aria-describedby': 'pf-ty-folder-h', spellcheck: 'false', autocomplete: 'off' });
+      var folderPrev = h('small', { class: 'pf-ty-fprev', id: 'pf-ty-folder-h', role: 'status' });
       var kw = h('input', { type: 'text', class: 'pf-input', value: (e.keywords || []).join(', '), placeholder: t('ty_keywords_ph'), 'aria-label': t('ty_keywords'), spellcheck: 'false', autocomplete: 'off' });
       var spend = h('input', { type: 'checkbox', class: 'pf-switch', checked: !!e.spending });
       var base = h('select', { class: 'pf-input', 'aria-label': t('ty_base') },
@@ -179,15 +190,30 @@
       };
       var prevBox = h('div', { class: 'pf-ty-prev', 'aria-hidden': 'true' });
       var preview = function () { prevBox.innerHTML = ''; prevBox.appendChild(h('span', { class: 'pf-type-chip', style: { '--c': color } }, PF.icon('tag', 12), h('span', { text: T.cleanLabel(name.value) || t('ty_name_ph') }))); };
-      name.addEventListener('input', preview);
-      paint(); preview();
+      /* where the documents of this type go: the folder pattern of the user with {type} = folder name (else the name), like the server builds it */
+      var pattern = 'Paperflow/Archive/{year}/{type}';
+      var folderPreview = function () {
+        var f = T.cleanFolder(folder.value), nm = T.cleanLabel(name.value);
+        folder.placeholder = nm || t('ty_name_ph');
+        var path = '';
+        PF.custom.cpreview = { key: 'cpreview', label: nm || t('ty_name_ph'), folder: f.ok ? f.value : '', color: color, keywords: [], spending: false };
+        try { path = PF.pattern(pattern, { type: 'cpreview', date: new Date().getFullYear() + '-01-01' }, true); } finally { delete PF.custom.cpreview; }
+        folderPrev.textContent = f.ok ? t('ty_folder_prev', { path: path + '/' }) : t('ty_err_folder', { n: T.MAX_FOLDER });
+        folderPrev.classList.toggle('pf-ty-bad', !f.ok);
+      };
+      PF.api('GET', '/api/settings').then(function (d) { if (d && typeof d.folderPattern === 'string' && d.folderPattern.trim()) { pattern = d.folderPattern; folderPreview(); } }).catch(function () {});
+      name.addEventListener('input', function () { preview(); folderPreview(); });
+      folder.addEventListener('input', folderPreview);
+      paint(); preview(); folderPreview();
       var save = function () {
         var label = T.cleanLabel(name.value), k = T.parseKeywords(kw.value);
         if (!label || label.length > T.MAX_LABEL) { PF.toast(t('ty_err_label', { n: T.MAX_LABEL }), null, null, 'err'); name.focus(); return; }
+        var fo = T.cleanFolder(folder.value);
+        if (!fo.ok) { PF.toast(t('ty_err_folder', { n: T.MAX_FOLDER }), null, null, 'err'); folder.focus(); return; }
         if (!k.ok) { PF.toast(t('ty_err_keywords', { n: T.MAX_KEYWORDS }), null, null, 'err'); kw.focus(); return; }
         if (busy) { return; }
         busy = true;
-        var body = { label: label, color: color, keywords: k.list, spending: spend.checked };
+        var body = { label: label, color: color, keywords: k.list, spending: spend.checked, folder: fo.value };
         if (base.value || e.baseType) { body.baseType = base.value; }
         if (e.key) { body.key = e.key; }
         PF.api('POST', '/api/types', body).then(function (r) { busy = false; applyList(r.types); editing = null; draw(); PF.toast(t('ty_saved')); }).catch(function (x) { busy = false; toastErr(x); });
@@ -195,6 +221,7 @@
       var form = h('form', { class: 'pf-ty-form', 'aria-label': e.key ? t('ty_edit') : t('ty_add'), novalidate: 'novalidate' },
         h('h4', { text: e.key ? t('ty_edit') : t('ty_add') }),
         h('label', { class: 'pf-set' }, h('b', { text: t('ty_name') }), name, h('small', { class: 'pf-muted', text: t('ty_name_help', { n: T.MAX_LABEL }) })),
+        h('label', { class: 'pf-set' }, h('b', { text: t('ty_folder') }), folder, h('small', { class: 'pf-muted', text: t('ty_folder_help', { n: T.MAX_FOLDER }) }), folderPrev),
         h('label', { class: 'pf-set' }, h('b', { text: t('ty_base') }), base, h('small', { class: 'pf-muted', text: t('ty_base_help') })),
         h('div', { class: 'pf-set' }, h('b', { text: t('ty_color') }), swatches, prevBox),
         h('label', { class: 'pf-set' }, h('b', { text: t('ty_keywords') }), kw, h('small', { class: 'pf-muted', text: t('ty_keywords_help', { n: T.MAX_KEYWORDS }) })),
@@ -230,7 +257,7 @@
           typeChip(c.key),
           h('span', { class: 'pf-ty-meta pf-muted', text: (c.keywords.length ? t('ty_n_kw', { n: c.keywords.length }) : t('ty_no_kw')) + (c.spending ? ' · ' + t('ty_spending_on') : '') }),
           h('span', { class: 'pf-ty-btns' },
-            h('button', { type: 'button', class: 'pf-icon-btn', title: t('ty_edit'), 'aria-label': t('ty_edit_x', { name: c.label }), onclick: function () { editing = { key: c.key, label: c.label, color: c.color, keywords: c.keywords.slice(), spending: c.spending, baseType: c.baseType || '' }; draw(); } }, PF.icon('edit', 16)),
+            h('button', { type: 'button', class: 'pf-icon-btn', title: t('ty_edit'), 'aria-label': t('ty_edit_x', { name: c.label }), onclick: function () { editing = { key: c.key, label: c.label, color: c.color, keywords: c.keywords.slice(), spending: c.spending, baseType: c.baseType || '', folder: c.folder || '' }; draw(); } }, PF.icon('edit', 16)),
             h('button', { type: 'button', class: 'pf-icon-btn', title: t('delete'), 'aria-label': t('ty_delete_x', { name: c.label }), onclick: function () { remove(c); } }, PF.icon('trash', 16)))));
       });
       card.appendChild(h('div', { class: 'pf-set' }, h('b', { text: t('ty_own') }), own.length ? list : h('p', { class: 'pf-muted', text: t('ty_none') })));

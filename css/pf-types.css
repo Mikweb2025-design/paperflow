@@ -19,6 +19,8 @@
 .pf-ty-prev { margin-top: 6px; }
 .pf-ty-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pf-ty-card .pf-set small { display: block; }
+.pf-ty-fprev { margin-top: 4px; font-weight: 600; overflow-wrap: anywhere; }
+.pf-ty-fprev.pf-ty-bad { color: var(--pf-bad); }
 /* subcategory */
 .pf-field-sub .pf-sub-in { width: 100%; min-width: 0; box-sizing: border-box; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--pf-border); background: var(--pf-card-solid, var(--pf-bg)); color: var(--pf-text); font: inherit; }
 .pf-field-sub small { display: block; margin-top: 4px; font-size: 12px; }

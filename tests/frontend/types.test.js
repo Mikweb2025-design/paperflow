@@ -48,6 +48,23 @@ function setup(lang) {
   eq(Object.keys(T.STRINGS.de).sort(), Object.keys(T.STRINGS.en).sort(), 'same keys in de');
   eq(Object.keys(T.STRINGS.it).sort(), Object.keys(T.STRINGS.en).sort(), 'same keys in it');
 
+  // ---- optional folder name of an own type: same values as tests/Domain/CustomTypesTest.php (testFolderNameInPatterns)
+  eq([T.cleanFolder(''), T.cleanFolder('   '), T.cleanFolder(null), T.cleanFolder(' <b>Anleitungen</b>\n neu ')], [{ value: '', ok: true }, { value: '', ok: true }, { value: '', ok: true }, { value: 'Anleitungen neu', ok: true }], 'folder name: empty is fine, cleaned like the name');
+  eq(['x'.repeat(41), 'a/b', 'a\\b', '..', '.', '...', '../..', '../../etc'].map((v) => T.cleanFolder(v).ok), [false, false, false, false, false, false, false, false], 'folder name: too long, slashes, traversal, only dots are refused');
+  ok(T.cleanFolder('é'.repeat(40)).ok && T.MAX_FOLDER === 40, 'folder name: 40 characters');
+  const fx = setup('de'), FP = fx.PF;
+  FP.setCustomTypes([{ key: 'c1', label: 'Anleitung', color: '#2563eb', keywords: [] }, { key: 'c2', label: 'Anleitung', color: '#2563eb', keywords: [], folder: 'Anleitungen' }, { key: 'c3', label: 'X', folder: '../../etc', color: '#2563eb' }, { key: 'c4', label: 'Y', folder: '   ', color: '#2563eb' }]);
+  const dd = { date: '2026-03-04', correspondent: 'Youtube' };
+  ok(FP.custom.c1.folder === undefined && FP.custom.c2.folder === 'Anleitungen' && FP.custom.c4.folder === undefined, 'folder kept only when set (old types without the field work)');
+  ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'c1' }, true) === 'Archiv/2026/Anleitung', 'no folder name: the name (as before)');
+  ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'c2' }, true) === 'Archiv/2026/Anleitungen', 'folder name in the folder pattern');
+  ok(FP.pattern('{date} {correspondent} {type}', { ...dd, type: 'c2' }, false) === '2026-03-04 Youtube Anleitung.pdf', 'file names keep the singular name');
+  ok(FP.pattern('Paperflow/Archive/{year}/{type}', { ...dd, type: 'c2' }, true) === 'Paperflow/Archive/2026/Anleitungen', 'default folder pattern');
+  ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'c3' }, true) === 'Archiv/2026/etc', 'a folder name can never climb out');
+  ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'invoice' }, true) === 'Archiv/2026/Rechnungen', 'built-in types unchanged');
+  ok(FP.typeFolder('c2') === 'Anleitungen' && FP.typeFolder('c1') === 'Anleitung' && FP.typeFolder('tax') === 'Steuern', 'FP.typeFolder');
+  fx.dom.window.close();
+
   // ---- labels and colours in the whole app
   let x = setup('de');
   let PF = x.PF;
@@ -125,7 +142,8 @@ function setup(lang) {
     const form = card.querySelector('form');
     ok(form && form.querySelectorAll('[role=radio]').length === 8 && form.querySelectorAll('[role=radio][aria-checked=true]').length === 1, 'eight colours, one selected');
     ok([...form.querySelectorAll('[role=radio]')].every((b) => b.getAttribute('aria-label') && b.title), 'every colour has a name');
-    const [name, kw] = form.querySelectorAll('input[type=text]');
+    const [name, folderIn, kw] = form.querySelectorAll('input[type=text]');
+    ok(folderIn.maxLength === 40 && folderIn.getAttribute('aria-label') === PF.t('ty_folder') && /\{type\}/.test(form.textContent) && form.textContent.indexOf(PF.t('ty_folder_help', { n: 40 })) >= 0, lang + ': the folder name field is there with its help');
     ok(name.maxLength === 40, 'name limit in the field');
     // empty name: no request
     form.dispatchEvent(new x.w.Event('submit', { cancelable: true })); await tick();
@@ -136,9 +154,18 @@ function setup(lang) {
     form.querySelector('select').value = 'invoice';
     form.querySelector('select').dispatchEvent(new x.w.Event('change'));
     ok(form.querySelector('input[type=checkbox]').checked, 'suggest spending for a new invoice type');
+    ok(/Persone e famiglia\/$/.test(form.querySelector('.pf-ty-fprev').textContent), lang + ': folder preview shows the name when no folder name is set: ' + form.querySelector('.pf-ty-fprev').textContent);
+    folderIn.value = 'Persone'; folderIn.dispatchEvent(new x.w.Event('input'));
+    ok(/\d{4}\/Persone\/$/.test(form.querySelector('.pf-ty-fprev').textContent), lang + ': folder preview follows the folder name: ' + form.querySelector('.pf-ty-fprev').textContent);
+    ok(!x.w.PF.custom.cpreview, 'preview leaves no trace');
+    folderIn.value = 'a/b'; folderIn.dispatchEvent(new x.w.Event('input'));
+    ok(form.querySelector('.pf-ty-fprev').classList.contains('pf-ty-bad'), 'bad folder name is flagged');
+    form.dispatchEvent(new x.w.Event('submit', { cancelable: true })); await tick();
+    ok(!calls.some((c) => c[0] === 'POST') && PF._toasts.pop()[0] === PF.t('ty_err_folder', { n: 40 }), 'a folder name with a slash is not sent');
+    folderIn.value = 'Persone'; folderIn.dispatchEvent(new x.w.Event('input'));
     form.dispatchEvent(new x.w.Event('submit', { cancelable: true })); await tick(); await tick();
     const post = calls.filter((c) => c[0] === 'POST')[0];
-    eq(post[2], { label: 'Persone e famiglia', color: T.PALETTE[3], keywords: ['geburtsurkunde', 'passaporto'], spending: true, baseType: 'invoice' }, 'request body');
+    eq(post[2], { label: 'Persone e famiglia', color: T.PALETTE[3], keywords: ['geburtsurkunde', 'passaporto'], spending: true, folder: 'Persone', baseType: 'invoice' }, 'request body');
     ok(card.querySelectorAll('.pf-ty-row').length === 2 && !card.querySelector('form'), 'the new type is listed, the form is closed');
     ok(PF.allTypes().length === 13 && PF.typeLabel('c6') === 'Persone e famiglia', 'the app knows it at once');
     ok(changed.length === 1 && changed[0].length === 2, 'the owner of the card is told');

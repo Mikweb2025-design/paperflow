@@ -503,6 +503,10 @@
 
   function historyLabel(l) {
     var name = l.doc ? (l.doc.correspondent || l.doc.name) : '#' + l.docId;
+    if (l.kind === 'split') {
+      var sp = (l.entries || []).filter(function (e) { return e.op === 'split_parts'; })[0];
+      if (sp && sp.names) { return t('sp_log_split', { name: l.doc && l.doc.name ? l.doc.name : name, n: sp.names.length }); }
+    }
     return t('log_' + l.kind, { name: name });
   }
 
@@ -511,14 +515,17 @@
     if (!host) { return; }
     PF.api('GET', '/api/history').then(function (r) {
       host.innerHTML = '';
-      var list = r.history.filter(function (l) { return l.kind !== 'ocr'; }).slice(0, 9);
+      var all = r.history.filter(function (l) { return l.kind !== 'ocr'; }), list = all.slice(0, 9);
+      // a split that can still be undone always stays in sight, even when later filing entries push it down
+      var sp = all.filter(function (l) { return l.kind === 'split' && !l.undone; })[0];
+      if (sp && list.indexOf(sp) < 0) { list = list.slice(0, 8).concat([sp]); }
       if (!list.length) { host.appendChild(h('li', { class: 'pf-muted', text: t('activity_none') })); return; }
       list.forEach(function (l) {
         var move = (l.entries || []).filter(function (e) { return e.op === 'move'; })[0];
         host.appendChild(h('li', { class: l.undone ? 'undone' : '' },
           h('span', { class: 'pf-h-dot k-' + l.kind }),
           h('span', { class: 'pf-h-main' }, h('b', { text: historyLabel(l) }), h('small', { text: (move ? move.to.split('/').slice(-2).join('/') + ' · ' : '') + PF.ago(l.created) })),
-          l.undone ? h('em', { text: t('undone') }) : (['file', 'accept', 'edit', 'ignore', 'match', 'bulk', 'split', 'remove'].indexOf(l.kind) >= 0 ? h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')) : null)));
+          l.undone ? h('em', { text: t('undone') }) : (['file', 'accept', 'edit', 'ignore', 'match', 'bulk', 'split', 'remove'].indexOf(l.kind) >= 0 ? h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', title: l.kind === 'split' ? t('sp_undo_title') : null, onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')) : null)));
       });
     }).catch(function () {});
   }
@@ -749,7 +756,7 @@
     var st = doc.fields.stack, at = {};
     (st.boundaries || []).forEach(function (b) { at[b.at] = b; });
     var pages = []; for (var i = 1; i <= st.pages; i++) { pages.push({ index: i }); }
-    var data = { pages: pages, separators: st.separators || [], uncertain: (st.uncertain || []).length, documents: st.documents.map(function (d) {
+    var data = { pages: pages, separators: st.separators || [], codes: st.codePages || [], uncertain: (st.uncertain || []).length, documents: st.documents.map(function (d) {
       var b = at[d.from], rs = ((b && b.reasons) || []).map(function (x) { return SPLIT_REASON[x]; }).filter(Boolean);
       return { from: d.from, to: d.to, confidence: d.confidence == null ? 1 : d.confidence, reasons: rs };
     }) };
@@ -760,7 +767,10 @@
       h('div', { class: 'pf-rcard-actions' }, h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', onclick: function () { keepOne(); } }, PF.icon('file', 16), t('stk_keep')),
         h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'S', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip'))));
     function keepOne() { PF.api('POST', '/api/doc/' + doc.id + '/keep').then(function (r) { var k = S.data.review.map(function (x) { return x.id; }).indexOf(doc.id); if (k >= 0) { S.data.review[k] = r; } drawStack(main.querySelector('.pf-stack')); }).catch(fail); }
-    var w = root.PFSplit.mount(host, { t: t, lang: PF.lang, data: data,
+    // real page images, rendered in the browser from the original PDF with the pdf.js that ships with the app (falls back to the grey placeholders)
+    var pc = (document.getElementById('pf-root') || {}).dataset || {};
+    var pdf = doc.viewUrl && root.PFSplit.pdfSource ? root.PFSplit.pdfSource({ url: doc.viewUrl, assets: pc.pdfAssets, fonts: pc.pdfFonts }) : null;
+    var w = root.PFSplit.mount(host, { t: t, lang: PF.lang, data: data, pdf: pdf,
       onCancel: function () { skip(card); },
       onConfirm: function (parts) {
         if (!parts || parts.length < 2) { keepOne(); return; }
@@ -768,7 +778,7 @@
           PF.confetti(null, null, 60);
           S.data.review = S.data.review.filter(function (x) { return x.id !== doc.id; });
           badges();
-          PF.toast(t('stk_done', { n: r.count }), t('undo'), function () { undo(r.logId); });
+          splitDone(r);
           S.reviewIdx = 0;
           return load().then(function () { drawStack(main.querySelector('.pf-stack')); });
         }).catch(function (e) { fail(e); });
@@ -777,7 +787,23 @@
     card._skip = function () { skip(card); };
     card._ignore = function () {};
     card._w = w;
+    // free the PDF and the page images when the card is gone
+    var gone = setInterval(function () { if (!card.isConnected) { clearInterval(gone); try { w.destroy(); } catch (e) { /* already gone */ } } }, 1500);
     return card;
+  }
+
+  /* after a split: a message that stays long enough to read (the normal toast is gone after 8 seconds) and says where the undo is */
+  function splitDone(r) {
+    var host = document.getElementById('pf-toasts') || document.body.appendChild(h('div', { id: 'pf-toasts', class: 'pf-toasts', role: 'status', 'aria-live': 'polite' }));
+    var old = host.querySelector('.pf-toast-sticky'); if (old) { old.remove(); }
+    var timer = 0, box = h('div', { class: 'pf-toast pf-toast-sticky' });
+    var close = function () { clearTimeout(timer); box.remove(); };
+    box.appendChild(h('span', { text: t('sp_done_banner', { n: r.count }) }));
+    box.appendChild(h('button', { type: 'button', class: 'pf-toast-btn', text: t('undo'), onclick: function () { close(); undo(r.logId); } }));
+    box.appendChild(h('button', { type: 'button', class: 'pf-toast-btn', text: t('sp_done_open'), onclick: function () { close(); go('inbox'); setTimeout(function () { var a = main.querySelector('.pf-history-card'); if (a && a.scrollIntoView) { a.scrollIntoView({ block: 'center' }); } }, 400); } }));
+    box.appendChild(h('button', { type: 'button', class: 'pf-toast-btn', 'aria-label': t('sp_done_close'), text: '×', onclick: close }));
+    host.appendChild(box);
+    timer = setTimeout(close, 60000);
   }
 
   function reviewCard(doc) {

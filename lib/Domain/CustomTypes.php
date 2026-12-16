@@ -12,12 +12,13 @@ namespace OCA\Paperflow\Domain;
  * Pure and context free: every function takes the user's list (the user setting `custom_types`) as a parameter, so DocTypes stays static
  * and one user never sees the types of another.
  *
- * A custom type: {key, label, color, keywords[], spending, baseType?}. The key is "c" + a number that is never reused (c1, c2 ...) and fits the
+ * A custom type: {key, label, color, keywords[], spending, baseType?, folder?}. `folder` (optional, absent = the label) is the name {type} gets in FOLDER patterns. The key is "c" + a number that is never reused (c1, c2 ...) and fits the
  * 16 characters of the `type` column. An unknown key (the type was deleted) behaves like "other" everywhere.
  */
 final class CustomTypes {
 	public const MAX_TYPES = 20;
 	public const MAX_LABEL = 40;
+	public const MAX_FOLDER = 40;
 	public const MAX_KEYWORDS = 20;
 	public const MAX_KEYWORD = 40;
 	public const MAX_SUBCATEGORY = 60;
@@ -33,7 +34,7 @@ final class CustomTypes {
 		return preg_match(self::KEY_PATTERN, $k) === 1;
 	}
 
-	/** @param mixed $stored the decoded user setting @return list<array{key:string,label:string,color:string,keywords:list<string>,spending:bool,baseType?:string}> valid entries only */
+	/** @param mixed $stored the decoded user setting @return list<array{key:string,label:string,color:string,keywords:list<string>,spending:bool,baseType?:string,folder?:string}> valid entries only */
 	public static function normalize(mixed $stored): array {
 		$out = [];
 		$seen = [];
@@ -47,9 +48,13 @@ final class CustomTypes {
 			}
 			$color = in_array($e['color'] ?? null, self::PALETTE, true) ? $e['color'] : self::PALETTE[0];
 			$seen[$e['key']] = true;
+			[$folder, $folderOk] = self::cleanFolder($e['folder'] ?? '');
 			$out[] = ['key' => $e['key'], 'label' => $label, 'color' => $color, 'keywords' => self::cleanKeywords($e['keywords'] ?? [])[0], 'spending' => ($e['spending'] ?? false) === true];
 			if (is_string($e['baseType'] ?? null) && DocTypes::valid($e['baseType'])) {
 				$out[count($out) - 1]['baseType'] = $e['baseType'];
+			}
+			if ($folderOk && $folder !== '') {
+				$out[count($out) - 1]['folder'] = $folder;
 			}
 			if (count($out) >= self::MAX_TYPES) {
 				break;
@@ -67,6 +72,28 @@ final class CustomTypes {
 		$s = str_replace(['<', '>'], ' ', $s);
 		$s = (string)preg_replace('/[\x00-\x1F\x7F\x{2028}\x{2029}]+|\s+/u', ' ', $s);
 		return trim($s);
+	}
+
+	/**
+	 * Optional folder name of a type ({type} in folder patterns): the label rules (plain text, single spaces, MAX_FOLDER characters), and it must be one
+	 * path segment: no slash or backslash, not only dots. '' = not set (the label is used).
+	 * @return array{0:string,1:bool} [value, valid]
+	 */
+	public static function cleanFolder(mixed $v): array {
+		if ($v === null) {
+			return ['', true];
+		}
+		if (!is_string($v)) {
+			return ['', false];
+		}
+		$s = self::cleanLabel($v);
+		if ($s === '') {
+			return ['', true];
+		}
+		if (mb_strlen($s) > self::MAX_FOLDER || preg_match('/[\/\\\\]/u', $s) === 1 || preg_match('/^[.\s]+$/u', $s) === 1) {
+			return ['', false];
+		}
+		return [$s, true];
 	}
 
 	/**
@@ -108,9 +135,9 @@ final class CustomTypes {
 
 	/**
 	 * Validates the input of "add type" (no $key) or "edit type" ($key of the existing one).
-	 * @param array $in {label, color?, keywords?, spending?, baseType?}
+	 * @param array $in {label, color?, keywords?, spending?, baseType?, folder?}
 	 * @param list<array> $existing the user's list
-	 * @return array{0:?array,1:list<string>} [entry or null, invalid fields: label | label_taken | color | keywords | spending | baseType | key | limit]
+	 * @return array{0:?array,1:list<string>} [entry or null, invalid fields: label | label_taken | folder | color | keywords | spending | baseType | key | limit]
 	 */
 	public static function build(array $in, array $existing, ?string $key = null, int $seq = 0): array {
 		$existing = self::normalize($existing);
@@ -127,6 +154,10 @@ final class CustomTypes {
 			$bad[] = 'label';
 		} elseif (self::labelTaken($label, $existing, $key)) {
 			$bad[] = 'label_taken';
+		}
+		[$folder, $folderOk] = array_key_exists('folder', $in) ? self::cleanFolder($in['folder']) : [(string)($cur['folder'] ?? ''), true];
+		if (!$folderOk) {
+			$bad[] = 'folder';
 		}
 		$color = $in['color'] ?? ($cur['color'] ?? self::PALETTE[0]);
 		if (!is_string($color) || !in_array(strtolower($color), self::PALETTE, true)) {
@@ -156,7 +187,7 @@ final class CustomTypes {
 		if ($bad !== []) {
 			return [null, $bad];
 		}
-		$extra = $base === null ? [] : ['baseType' => $base];
+		$extra = ($base === null ? [] : ['baseType' => $base]) + ($folder === '' ? [] : ['folder' => $folder]);
 		return [['key' => $key ?? self::nextKey($existing, $seq), 'label' => $label, 'color' => strtolower((string)$color), 'keywords' => $kw, 'spending' => $spending] + $extra, []];
 	}
 
@@ -244,6 +275,15 @@ final class CustomTypes {
 	public static function label(string $type, array $list, string $lang = 'en', bool $plural = false): string {
 		$c = self::find($list, $type);
 		return $c !== null ? $c['label'] : DocTypes::label($type, $lang, $plural);
+	}
+
+	/** the name {type} gets in a FOLDER pattern: the optional folder name of the user's type, else its label ('' for a built-in type: Pattern uses the built-in plural) */
+	public static function folderName(string $type, array $list): string {
+		$c = self::find($list, $type);
+		if ($c === null) {
+			return '';
+		}
+		return (string)($c['folder'] ?? '') !== '' ? (string)$c['folder'] : (string)$c['label'];
 	}
 
 	public static function color(string $type, array $list): string {

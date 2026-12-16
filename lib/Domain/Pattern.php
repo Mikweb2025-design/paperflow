@@ -31,7 +31,7 @@ final class Pattern {
 			'month' => $valid ? substr($date, 5, 2) : '',
 			'day' => $valid ? substr($date, 8, 2) : '',
 			'correspondent' => (string)($doc['correspondent'] ?? ''),
-			'type' => (string)($doc['typeLabel'] ?? '') !== '' ? (string)$doc['typeLabel'] : DocTypes::label($type, $lang, $folder), // typeLabel: the name of one of the user's own types
+			'type' => self::typeName($doc, $type, $lang, $folder),
 			'amount' => $amount === null ? '' : Amounts::format((int)$amount, $lang, false) . ($cur !== '' ? ' ' . $cur : ''),
 			'currency' => $cur,
 			'invoice' => (string)($doc['invoiceNo'] ?? ''),
@@ -42,6 +42,14 @@ final class Pattern {
 			'status' => !empty($doc['paid']) ? (self::STATUS_DONE[$lang] ?? self::STATUS_DONE['en']) : '',
 			'subcategory' => trim((string)($doc['subcategory'] ?? '')),
 		];
+	}
+
+	/** {type}: a user's own type gives its name (typeLabel) and, in folder patterns, its optional folder name (typeFolder); a built-in type its localized name (plural in folders) */
+	private static function typeName(array $doc, string $type, string $lang, bool $folder): string {
+		if ($folder && (string)($doc['typeFolder'] ?? '') !== '') {
+			return (string)$doc['typeFolder'];
+		}
+		return (string)($doc['typeLabel'] ?? '') !== '' ? (string)$doc['typeLabel'] : DocTypes::label($type, $lang, $folder);
 	}
 
 	/** one path segment: no slashes, no control or reserved characters, no leading dots, max 120 chars */

@@ -73,7 +73,7 @@
     var share = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('send', 18), ' ', t('sc_share')), h('p', { class: 'pf-muted', text: t('sc_share_text') }),
       h('ol', { class: 'pf-sc-steps' }, [t('sc_share_1'), t('sc_share_2'), t('sc_share_3')].map(function (x) { return h('li', { text: x }); })),
       h('p', { class: 'pf-note' }, PF.icon('alert', 16), h('span', { text: t('sc_share_ios') })), h('h4', { text: t('sc_ios_title') }), h('p', { class: 'pf-muted', text: t('sc_ios_flow') }), h('p', { class: 'pf-note', text: t('sc_ios_ocr') }));
-    var stackBox = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('copy', 18), ' ', t('sc_stack')), h('p', { class: 'pf-muted', text: t('sc_stack_text') }), h('div', { class: 'pf-sc-stack' }, h('span', { class: 'pf-muted', text: '…' })));
+    var stackBox = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('copy', 18), ' ', t('sc_stack')), h('p', { class: 'pf-muted', text: t('sc_stack_text') }), h('p', { class: 'pf-note pf-sc-undo' }, PF.icon('undo', 16), h('span', null, t('sp_undo_where') + ' ', h('a', { class: 'pf-link', href: '#inbox', text: t('sp_done_open') }))), h('div', { class: 'pf-sc-stack' }, h('span', { class: 'pf-muted', text: '…' })));
     PF.modules.scanning(wrap, c); wrap.appendChild(stackBox); wrap.appendChild(phone); wrap.appendChild(share); wrap.appendChild(viewerCheck());
     PF.api('GET', '/api/stacks').then(function (s) {
       var body = stackBox.querySelector('.pf-sc-stack');

@@ -467,7 +467,7 @@ class Processor {
 			}
 			if ($stack !== null) {
 				$fields['stack'] = ['pages' => $stack['pages'], 'documents' => array_map(fn ($d) => ['from' => (int)$d['from'], 'to' => (int)$d['to'], 'confidence' => $d['confidence'] ?? null], $stack['documents']),
-					'separators' => $stack['separators'], 'uncertain' => $stack['uncertain'], 'boundaries' => $stack['boundaries'], 'duplex' => $stack['duplex']];
+					'separators' => $stack['separators'], 'codePages' => array_values(array_map('intval', $stack['codePages'] ?? [])), 'uncertain' => $stack['uncertain'], 'boundaries' => $stack['boundaries'], 'duplex' => $stack['duplex']];
 				$upd['fields'] = $fields;
 			}
 			$autofile = ($dup !== null || $stack !== null || !empty($ex['reviewRequired'])) ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
@@ -720,6 +720,7 @@ class Processor {
 		$pdoc = $doc + ['title' => $f['title'] ?? null, 'subject' => $f['subject'] ?? null, 'subcategory' => $doc['subcategory'] ?? ($f['subcategory'] ?? ''), 'fallbackYear' => $this->filingYear($doc)];
 		$customTypes = $this->settings->customTypes($uid);
 		$pdoc['typeLabel'] = CustomTypes::label($doc['type'], $customTypes, $lang, false); // the name of one of the user's own types
+		$pdoc['typeFolder'] = CustomTypes::folderName($doc['type'], $customTypes); // its optional folder name (folder patterns only; '' = use the label)
 		$folderRel = Pattern::folder($folderPattern, $pdoc, $lang);
 		$ext = pathinfo($node->getName(), PATHINFO_EXTENSION);
 		$name = Pattern::fileName($namePattern, $pdoc, $lang, $ext);

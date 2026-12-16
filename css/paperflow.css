@@ -531,6 +531,8 @@
 .pf-toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 4000; display: flex; flex-direction: column; gap: 8px; align-items: center; width: min(560px, calc(100vw - 32px)); pointer-events: none; }
 .pf-toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 16px; border-radius: 16px; color: #fff; background: rgba(20, 20, 40, .94); box-shadow: 0 16px 40px -12px rgba(0,0,0,.5); font-size: 14px; max-width: 100%; overflow-wrap: anywhere; }
 .pf-toast-err { background: #8e1d22; }
+.pf-toast-sticky { flex-wrap: wrap; justify-content: flex-end; }
+.pf-toast-sticky > span { flex: 1 1 260px; line-height: 1.45; }
 :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin, .pf-bb-pop) .pf-toast-btn { border: 0; background: rgba(255,255,255,.16); color: #fff; font-weight: 700; padding: 6px 12px; border-radius: 10px; cursor: pointer; min-height: 0; margin: 0; flex: none; }
 .pf-dropover { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: color-mix(in srgb, var(--pf-accent) 22%, rgba(10,10,30,.4)); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .pf-dropover.on { opacity: 1; }

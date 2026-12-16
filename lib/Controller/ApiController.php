@@ -461,7 +461,7 @@ class ApiController extends Controller {
 	// ---- the user's own document types -----------------------------------------------------------------------------
 
 	private function typesPayload(string $uid): array {
-		return ['types' => $this->settings->customTypes($uid), 'max' => CustomTypes::MAX_TYPES, 'palette' => CustomTypes::PALETTE, 'maxLabel' => CustomTypes::MAX_LABEL, 'maxKeywords' => CustomTypes::MAX_KEYWORDS];
+		return ['types' => $this->settings->customTypes($uid), 'max' => CustomTypes::MAX_TYPES, 'palette' => CustomTypes::PALETTE, 'maxLabel' => CustomTypes::MAX_LABEL, 'maxFolder' => CustomTypes::MAX_FOLDER, 'maxKeywords' => CustomTypes::MAX_KEYWORDS];
 	}
 
 	#[NoAdminRequired]
@@ -469,7 +469,7 @@ class ApiController extends Controller {
 		return $this->guard(fn (string $uid) => $this->typesPayload($uid));
 	}
 
-	/** add a type (no key) or edit one (key = c1, c2 ...): {key?, label, color, keywords, spending, baseType?} */
+	/** add a type (no key) or edit one (key = c1, c2 ...): {key?, label, color, keywords, spending, baseType?, folder?} */
 	#[NoAdminRequired]
 	public function saveType(): Response {
 		return $this->guard(function (string $uid) {

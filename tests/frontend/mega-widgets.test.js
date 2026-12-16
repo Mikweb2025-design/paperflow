@@ -121,6 +121,46 @@ function run(ok) {
   ok(shifted.cuts.join() === '1' && SP.parts(shifted).map((p) => p.from + '-' + p.to).join() === '5-5,6-7', 'page indexes are kept in the output');
   const noPages = SP.build({ documents: [{ from: 1, to: 2, confidence: 100 }, { from: 3, to: 3, confidence: 80 }], separators: [] }); ok(noPages.n === 3 && noPages.meta[2].confidence === 0.8, 'pages derived from documents, percent confidence normalised');
   ok(SP.nearestGap([{ pos: 1, x: 0, y: 0 }, { pos: 2, x: 100, y: 0 }, { pos: 3, x: 0, y: 160 }], 90, 20) === 2 && SP.nearestGap([{ pos: 1, x: 0, y: 0 }, { pos: 3, x: 0, y: 160 }], 10, 120) === 3 && SP.nearestGap([], 0, 0) === null, 'nearest gap in two dimensions');
+  /* ---------- split review: why a page is left out, keep / drop toggle, lazy previews, enlarged view ---------- */
+  {
+    const pg = (n) => Array.from({ length: n }, (_, i) => ({ index: i + 1 }));
+    // pages 1-3 doc A, page 4 blank, pages 5-6 doc B, page 7 separator sheet with code, page 8 doc C
+    const d = { pages: pg(8), separators: [4, 7], codes: [7], documents: [{ from: 1, to: 3, confidence: 1, reasons: [] }, { from: 5, to: 6, confidence: 0.9, reasons: ['blank_page'] }, { from: 8, to: 8, confidence: 1, reasons: ['separator_code'] }] };
+    const m = SP.build(d);
+    ok(SP.dropReason(m, 3) === 'blank' && SP.dropReason(m, 6) === 'code' && SP.dropReason(m, 0) === null, 'drop reason: blank page vs separator sheet vs normal page');
+    ok(SP.dropReason(SP.build({ pages: pg(3), separators: [2], documents: [] }), 1) === 'blank', 'no codes list means blank');
+    const n3 = SP.pageNote(m, 3), n6 = SP.pageNote(m, 6);
+    ok(n3.state === 'left' && n3.why === 'sp_why_blank' && n3.short === 'sp_short_blank' && n6.why === 'sp_why_code' && n6.short === 'sp_short_code' && SP.pageNote(m, 1) === null, 'page notes name the reason keys');
+    for (const k of ['sp_why_blank', 'sp_why_code', 'sp_why_kept', 'sp_short_blank', 'sp_short_code', 'sp_kept', 'sp_keep_page', 'sp_drop_page', 'sp_notes_title', 'sp_undo_where', 'sp_done_banner', 'sp_log_split', 'sp_undo_title']) { for (const l of ['en', 'de', 'it']) { ok(SP.STRINGS[l][k] && SP.STRINGS[l][k].length > 2, 'string ' + l + '.' + k); } }
+    ok(SP.STRINGS.en.sp_undo_where.includes('Activity') && SP.STRINGS.en.sp_undo_where.includes('Paperflow/Originals') && /Aktivit/.test(SP.STRINGS.de.sp_undo_where) && /Attivit/.test(SP.STRINGS.it.sp_undo_where), 'the undo hint says where to undo, in all languages');
+    ok(SP.noted(m).join() === '3,6' && SP.canKeep(m, 3) && !SP.canKeep(m, 2) && SP.isKept(m, 3) === false, 'noted pages');
+    ok(SP.parts(m).map((x) => x.from + '-' + x.to).join() === '1-3,5-6,8-8' && Object.keys(SP.dropped(m)).join() === '3,6', 'default: both pages left out');
+    const k = SP.toggleKeep(m, 3);
+    ok(SP.isKept(k, 3) && !SP.dropped(k)[3] && SP.dropped(k)[6] && SP.pageNote(k, 3).state === 'kept' && SP.pageNote(k, 3).why === 'sp_why_kept', 'toggle keeps the page');
+    ok(SP.parts(k).map((x) => x.from + '-' + x.to).join() === '1-3,4-4,5-6,8-8' && SP.summary(k).documents === 4 && SP.summary(k).dropped === 1, 'a kept page is its own document in the parts sent to the server: ' + JSON.stringify(SP.parts(k)));
+    ok(m.blank[3] === true && SP.isKept(m, 3) === false && SP.parts(m).length === 3, 'toggle never mutates the model');
+    const back = SP.toggleKeep(k, 3);
+    ok(SP.parts(back).map((x) => x.from + '-' + x.to).join() === '1-3,5-6,8-8' && SP.dropped(back)[3], 'drop it again restores the detected result');
+    ok(SP.toggleKeep(m, 0) === null && SP.toggleKeep(m, 99) === null, 'a normal page cannot be toggled');
+    const kc = SP.toggleKeep(m, 6);
+    ok(SP.parts(kc).map((x) => x.from + '-' + x.to).join() === '1-3,5-6,7-7,8-8', 'a kept separator sheet is kept too: ' + JSON.stringify(SP.parts(kc)));
+    const k2 = SP.addCut(k, 2); ok(k2 && SP.isKept(k2, 3) && SP.parts(k2).length === 5, 'cut edits keep the kept state');
+    ok(SP.lbStep(8, 0, -1) === null && SP.lbStep(8, 0, 1) === 1 && SP.lbStep(8, 7, 1) === null && SP.lbStep(8, 7, -1) === 6, 'enlarged view steps stay inside the stack');
+    // lazy loader decisions
+    const q = SP.queue(2);
+    ok(q.want(1) && q.want(2) && q.want(3) && !q.want(2), 'queue ignores a page that is already waiting');
+    ok(q.next() === 1 && q.next() === 2 && q.next() === null, 'at most two renders run at the same time');
+    ok(q.drop(3) && q.next() === null && q.state().waiting.length === 0, 'a page that left the view before its turn is forgotten');
+    q.finish(1, true); ok(q.want(4) && q.next() === 4 && !q.want(1), 'a finished slot starts the next page, a rendered page is never queued again');
+    q.finish(2, false); ok(!q.want(2) && q.state().failed.join() === '2', 'a failed page is not retried in a loop');
+    ok(!q.want(4), 'a running page is not queued twice');
+    const q1 = SP.queue(0); q1.want(5); ok(q1.next() === 5 && q1.next() === null, 'limit 0 becomes 1');
+    ok(SP.pdfSource(null) === null && SP.pdfSource({ url: '/x.pdf' }) === null, 'no source without the pdf.js asset folder');
+    const appSrc = fs.readFileSync(path.join(root, 'js/pf-app.js'), 'utf8'), megaSrc = fs.readFileSync(path.join(root, 'js/pf-mega.js'), 'utf8');
+    ok(/codes: st\.codePages/.test(appSrc) && /pdf: pdf/.test(appSrc) && /PFSplit\.pdfSource/.test(appSrc), 'the review passes the separator pages and the page source to the splitter');
+    ok(/sp_undo_where/.test(megaSrc), 'the Scanning settings say where to undo a split');
+    ok(/function splitDone/.test(appSrc) && /setTimeout\(close, 60000\)/.test(appSrc), 'the post-split message stays long enough to read');
+  }
   for (const l of ['de', 'it']) { ok(Object.keys(SP.STRINGS.en).every((k) => k in SP.STRINGS[l]) && Object.keys(SP.STRINGS[l]).every((k) => k in SP.STRINGS.en), 'split strings parity ' + l); }
   for (const l of ['de', 'it']) { for (const [name, mod] of [['sv', SV], ['st', ST], ['sp', SP]]) { for (const k of Object.keys(mod.STRINGS.en)) { const x = (mod.STRINGS.en[k].match(/\{\w+\}/g) || []).sort().join(), y = (mod.STRINGS[l][k].match(/\{\w+\}/g) || []).sort().join(); ok(x === y, 'placeholders ' + name + ' ' + k + ' ' + l); } } }
   for (const f of ['pf-savings.js', 'pf-story.js', 'pf-split.js']) {

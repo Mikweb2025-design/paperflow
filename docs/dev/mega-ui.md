@@ -74,6 +74,8 @@ Interaction: click between two pages adds a cut; click a cut removes (merge); dr
 Keyboard: the strip has roving focus. On a gap: Left/Right move to the next gap, Home/End first/last, Enter or Space adds a cut. On a cut (`role="slider"`): Left/Right move it, Delete/Backspace removes it, Enter shows details. Changes are announced in an `aria-live` region.
 Pure model: `build, groups, docs, parts, dropped, summary, addCut, removeCut, moveCut, canAdd, canMove, moveRange, clampMove, nearestGap` (immutable, invalid edits return `null`).
 
+Real page images: `mount(el, {pdf: PFSplit.pdfSource({url, assets, fonts})})` renders the pages of the PDF in the browser with the bundled pdf.js (`assets/browser-ocr/pdfjs`), small and lazily (IntersectionObserver + `SP.queue(2)`); without a source the grey placeholders stay. Clicking a page (or Enter) opens an enlarged view (dialog, arrows, Esc). `data.codes` lists the separator-sheet pages so a left-out page can say why (`SP.pageNote`: blank page or separator sheet); the user can keep such a page (`SP.toggleKeep`, it becomes a document of its own) or drop it again. `undoHint:false` hides the line that says where to undo a split.
+
 ## CSS classes (all in `css/pf-mega.css`)
 
 Roots: `.pf-mega.pf-mega-sav`, `.pf-mega-story` (fixed overlay, `.is-inline` for in-flow), `.pf-mega.pf-mega-split`.

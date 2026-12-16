@@ -255,6 +255,65 @@ class CustomTypesTest extends TestCase {
 		}
 	}
 
+	public function testFolderNameOptionalAndValidated(): void {
+		// not set / empty / blank: no key stored, old behaviour
+		$a = CustomTypes::build(['label' => 'Anleitung'], [])[0];
+		$this->assertFalse(array_key_exists('folder', $a));
+		foreach (['', '   ', null, '<i></i>'] as $empty) {
+			[$e, $bad] = CustomTypes::build(['label' => 'Anleitung', 'folder' => $empty], []);
+			$this->assertSame([], $bad, json_encode($empty));
+			$this->assertFalse(array_key_exists('folder', $e));
+		}
+		// set: cleaned like the label
+		[$e, $bad] = CustomTypes::build(['label' => 'Anleitung', 'folder' => "  <b>Anleitungen</b>\n  neu "], []);
+		$this->assertSame([], $bad);
+		$this->assertSame('Anleitungen neu', $e['folder']);
+		$this->assertSame(40, mb_strlen(CustomTypes::build(['label' => 'A', 'folder' => str_repeat('é', 40)], [])[0]['folder']));
+		// invalid: too long, slashes, traversal, only dots, wrong type
+		foreach ([str_repeat('x', 41), 'a/b', 'a\\b', '..', '.', '...', '../..', '../../etc', ['x'], 5] as $badFolder) {
+			$this->assertSame(['folder'], CustomTypes::build(['label' => 'Anleitung', 'folder' => $badFolder], [])[1], json_encode($badFolder));
+		}
+		// edit: keeps the folder when the field is absent, changes and clears it
+		$list = CustomTypes::replace([], $e);
+		$this->assertSame('Anleitungen neu', CustomTypes::build(['label' => 'Anleitung'], $list, 'c1')[0]['folder']);
+		$this->assertSame('Manuals', CustomTypes::build(['label' => 'Anleitung', 'folder' => 'Manuals'], $list, 'c1')[0]['folder']);
+		$this->assertFalse(array_key_exists('folder', CustomTypes::build(['label' => 'Anleitung', 'folder' => ''], $list, 'c1')[0]));
+		// stored data: types saved before the field exists keep working, bad stored folders are dropped
+		$n = CustomTypes::normalize([['key' => 'c1', 'label' => 'Alt', 'color' => '#2563eb', 'keywords' => []], ['key' => 'c2', 'label' => 'Neu', 'folder' => 'Neue', 'color' => '#2563eb'], ['key' => 'c3', 'label' => 'Evil', 'folder' => '../../x'], ['key' => 'c4', 'label' => 'Num', 'folder' => 7]]);
+		$this->assertFalse(array_key_exists('folder', $n[0]));
+		$this->assertSame('Neue', $n[1]['folder']);
+		$this->assertFalse(array_key_exists('folder', $n[2]));
+		$this->assertFalse(array_key_exists('folder', $n[3]));
+		$this->assertSame('Alt', CustomTypes::folderName('c1', $n), 'no folder name: the label');
+		$this->assertSame('Neue', CustomTypes::folderName('c2', $n));
+		$this->assertSame('', CustomTypes::folderName('invoice', $n), 'built-in type: Pattern uses its plural');
+		$this->assertSame('', CustomTypes::folderName('c9', $n));
+	}
+
+	/** the same expected values are asserted by tests/frontend/types.test.js for PF.pattern */
+	public function testFolderNameInPatterns(): void {
+		$base = ['type' => 'c1', 'typeLabel' => 'Anleitung', 'date' => '2026-03-04', 'correspondent' => 'Youtube'];
+		$with = $base + ['typeFolder' => 'Anleitungen'];
+		$this->assertSame('Archiv/2026/Anleitung', Pattern::folder('Archiv/{year}/{type}', $base, 'de'), 'without a folder name: the label (as before)');
+		$this->assertSame('Archiv/2026/Anleitungen', Pattern::folder('Archiv/{year}/{type}', $with, 'de'));
+		$this->assertSame('2026-03-04 Youtube Anleitung.pdf', Pattern::fileName('{date} {correspondent} {type}', $with, 'de', 'pdf'), 'file names keep the singular name, like the built-in types');
+		$this->assertSame('Paperflow/Archive/2026/Anleitungen', Pattern::folder(Pattern::DEFAULT_FOLDER, $with, 'en'));
+		$evil = ['typeFolder' => '../../etc', 'typeLabel' => 'X'] + $base;
+		$this->assertSame('Archiv/2026/etc', Pattern::folder('Archiv/{year}/{type}', $evil, 'de'), 'a folder name can never climb out');
+		// the built-in types are not touched
+		$this->assertSame('Archiv/2026/Rechnungen', Pattern::folder('Archiv/{year}/{type}', ['type' => 'invoice', 'date' => '2026-03-04'], 'de'));
+	}
+
+	public function testChangingTheFolderNameBreaksNothing(): void {
+		$list = $this->add([], ['label' => 'Anleitung', 'folder' => 'Anleitungen']);
+		$changed = CustomTypes::build(['label' => 'Anleitung', 'folder' => 'Manuals'], $list, 'c1')[0];
+		$this->assertSame('c1', $changed['key'], 'same key: documents keep their type');
+		$list = CustomTypes::replace($list, $changed);
+		$this->assertCount(1, $list);
+		$this->assertSame('Manuals', CustomTypes::folderName('c1', $list));
+		$this->assertSame('Anleitung', CustomTypes::label('c1', $list, 'de'), 'the label stays for display');
+	}
+
 	public function testFilingNameAndFolderUseTheOwnTypeName(): void {
 		$doc = ['type' => 'c1', 'typeLabel' => 'Abitazione', 'date' => '2026-03-04', 'correspondent' => 'Hausverwaltung', 'subcategory' => 'Appartamento 2026', 'original' => 'scan.pdf'];
 		$this->assertSame('Paperflow/Archive/2026/Abitazione', Pattern::folder(Pattern::DEFAULT_FOLDER, $doc, 'it'));

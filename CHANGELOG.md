@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 - 2026-12-16
+
+Reported by MegaV0lt (#8, #16, #17, #18).
+
+- **Real page previews when checking a stack for splitting (#17).** The pages of a scanned stack are drawn from the original PDF (with the pdf.js that is already bundled, no new library, no network). They load lazily, two at a time. A click or Enter on a page opens a larger view with previous/next, arrow keys and Esc.
+- **Why a page is left out (#18).** Every page Paperflow leaves out shows the reason (blank page or Paperflow separator sheet) on its card, in its tooltip and in a list under the strip. "Keep this page" and "Drop this page again" let you decide; a kept page becomes its own document. Stacks analysed before this version always show the "blank page" wording.
+- **Where to undo a split (#16).** The Scanning settings and the split review now say where: Activity on the Inbox, Undo next to the split entry. A split that can still be undone always stays visible in Activity. After splitting, a banner with Undo and "Show Activity" stays for 60 seconds instead of 8.
+- **Keys inside the splitter** (arrows, Enter, a, s, x, e) no longer reach the review shortcuts underneath.
+- **Folder name for your own document types (#8).** New optional field "Folder name": with the type "Anleitung" and the folder name "Anleitungen" the folder pattern gives `.../Anleitungen/...`. It is used for `{type}` in folder patterns only; file names keep the singular, like the built-in types. Existing documents keep their path until they are filed again.
+
 ## 0.13.1 - 2026-12-16
 
 Two fixes for issues reported by MegaV0lt (#13 and #14).
