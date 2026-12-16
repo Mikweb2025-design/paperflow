@@ -16,6 +16,7 @@ use OCA\Paperflow\Domain\Deadlines;
 use OCA\Paperflow\Domain\Duplicates;
 use OCA\Paperflow\Domain\EInvoice;
 use OCA\Paperflow\Domain\PaymentMatcher;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Domain\DocTypes;
 use OCA\Paperflow\Domain\Highlights;
 use OCA\Paperflow\Domain\Identifiers;
@@ -377,7 +378,8 @@ class Processor {
 				$this->saveThumb($id, $ex['thumb']);
 			}
 			$mem = $this->memory($uid);
-			$a = Analyzer::analyze($ex['text'], $ocrImport !== null ? $originalName : $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem)]);
+			$customTypes = $this->settings->customTypes($uid);
+			$a = Analyzer::analyze($ex['text'], $ocrImport !== null ? $originalName : $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem), 'customTypes' => $customTypes]);
 			if ($inv !== null) {
 				$a = EInvoice::overlay($a, $inv, $this->today()); // exact values: no AI, no guessing
 			} elseif ($ex['text'] !== '' && $this->ai->externalEnabled()) {
@@ -390,7 +392,7 @@ class Processor {
 				'conf' => ['type' => $a['typeConfidence'], 'correspondent' => $a['correspondentConfidence'], 'date' => $a['dateConfidence'], 'amount' => $a['amountConfidence']],
 				'sources' => ['type' => $a['typeSource'], 'correspondent' => $a['correspondentSource']],
 				'deadlines' => $a['deadlines'], 'highlights' => $a['highlights'], 'boxes' => Highlights::locate($ex['words'], $a['highlights']),
-				'title' => $a['title'], 'vat' => $a['vat'], 'typeScores' => $a['typeScores'], 'thumb' => $ex['thumb'] !== null, 'ocr' => $ex['ocr'],
+				'title' => $a['title'], 'subject' => $a['subject'] ?? null, 'vat' => $a['vat'], 'typeScores' => $a['typeScores'], 'thumb' => $ex['thumb'] !== null, 'ocr' => $ex['ocr'],
 				'ocrAssessment' => $ex['ocrDetails'] ?? null,
 				'ocrImport' => $ocrImport,
 				'suggestion' => ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'tags' => $a['tags']], 'ai' => $a['ai'] ?? false,
@@ -399,14 +401,19 @@ class Processor {
 				$fields['einvoice'] = EInvoice::summary($inv, $invFile);
 			}
 			$view = ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'], 'currency' => $a['currency'],
-				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $originalName, 'text' => $ex['text']];
+				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $originalName, 'text' => $ex['text'], 'subcategory' => $existing['subcategory'] ?? ''];
 			$rules = Rules::apply($this->store->rules($uid), $view);
+			// the subcategory is the user's data: a rule may set it, a reprocess keeps what is there
+			$sub = $rules['subcategory'] ?? ($existing['subcategory'] ?? null);
+			if ($sub !== null && $sub !== '') {
+				$fields['subcategory'] = $sub;
+			}
 			$fields['rules'] = $rules['matched'];
 			$fields['ruleFolder'] = $rules['folder'];
 			$fields['ruleName'] = $rules['name'];
 			$tags = array_values(array_unique(array_merge($a['tags'], $rules['tags'])));
 			$upd = [
-				'type' => $rules['type'] ?? $a['type'], 'correspondent' => $rules['correspondent'] ?? $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'],
+				'type' => CustomTypes::resolve((string)($rules['type'] ?? $a['type']), $customTypes), 'correspondent' => $rules['correspondent'] ?? $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'],
 				'currency' => $a['currency'], 'invoiceNo' => $a['invoiceNo'] === null ? null : mb_substr($a['invoiceNo'], 0, 64), 'iban' => $a['iban'], 'due' => $a['due'], 'dueKind' => $a['dueKind'],
 				'tags' => $tags, 'fields' => $fields, 'confidence' => (float)$a['confidence'], 'engine' => $ex['engine'], 'pages' => $ex['pages'], 'updated' => $this->now(),
 				'name' => $file->getName(), 'original' => $originalName, 'path' => $this->rel($uid, $file), 'size' => $file->getSize(),
@@ -699,7 +706,10 @@ class Processor {
 		$f = $doc['fields'];
 		$folderPattern = !empty($f['ruleFolder']) ? $f['ruleFolder'] : $this->settings->folderPattern($uid);
 		$namePattern = !empty($f['ruleName']) ? $f['ruleName'] : $this->settings->namePattern($uid);
-		$pdoc = $doc + ['title' => $f['title'] ?? null, 'fallbackYear' => $this->filingYear($doc)];
+		// subject: shortened subject line found at analysis; paid: marked paid/done right now (the name is computed once, at filing); subcategory: set by the user or the type settings
+		$pdoc = $doc + ['title' => $f['title'] ?? null, 'subject' => $f['subject'] ?? null, 'subcategory' => $doc['subcategory'] ?? ($f['subcategory'] ?? ''), 'fallbackYear' => $this->filingYear($doc)];
+		$customTypes = $this->settings->customTypes($uid);
+		$pdoc['typeLabel'] = CustomTypes::label($doc['type'], $customTypes, $lang, false); // the name of one of the user's own types
 		$folderRel = Pattern::folder($folderPattern, $pdoc, $lang);
 		$ext = pathinfo($node->getName(), PATHINFO_EXTENSION);
 		$name = Pattern::fileName($namePattern, $pdoc, $lang, $ext);
@@ -717,7 +727,7 @@ class Processor {
 		}
 		$tagNames = $doc['tags'];
 		if ($this->settings->get($uid, 'type_tag') === '1' && $doc['type'] !== 'other') {
-			$tagNames[] = DocTypes::label($doc['type'], $lang);
+			$tagNames[] = CustomTypes::label($doc['type'], $customTypes, $lang);
 		}
 		foreach (array_unique($tagNames) as $t) {
 			$tid = $this->tags->assign($doc['fileId'], $t);
@@ -755,10 +765,14 @@ class Processor {
 		return ['type' => $doc['type'], 'correspondent' => $doc['correspondent'], 'tags' => $doc['tags']];
 	}
 
-	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid', 'taxCat', 'product', 'warrantyEnd', 'asn'];
+	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid', 'taxCat', 'product', 'warrantyEnd', 'asn', 'subcategory'];
 
-	/** validates user input for the editable fields @return array{0:array,1:list<string>} [values, invalid keys] */
-	public static function cleanFields(array $in): array {
+	/**
+	 * validates user input for the editable fields
+	 * @param list<string> $customKeys keys of the user's own types (accepted next to the built-in ones)
+	 * @return array{0:array,1:list<string>} [values, invalid keys]
+	 */
+	public static function cleanFields(array $in, array $customKeys = []): array {
 		$out = [];
 		$bad = [];
 		foreach (self::EDITABLE as $k) {
@@ -768,7 +782,11 @@ class Processor {
 			$v = $in[$k];
 			switch ($k) {
 				case 'type':
-					DocTypes::valid((string)$v) ? $out[$k] = (string)$v : $bad[] = $k;
+					is_string($v) && (DocTypes::valid($v) || in_array($v, $customKeys, true)) ? $out[$k] = $v : $bad[] = $k;
+					break;
+				case 'subcategory':
+					[$sv, $sok] = CustomTypes::cleanSubcategory($v);
+					$sok ? $out[$k] = $sv : $bad[] = $k;
 					break;
 				case 'taxCat':
 					$v === null || $v === '' ? $out[$k] = null : (preg_match('/^[a-z0-9_]{2,32}$/', (string)$v) === 1 ? $out[$k] = (string)$v : $bad[] = $k);
@@ -836,7 +854,7 @@ class Processor {
 		if ($doc === null) {
 			throw new NotFoundException('doc');
 		}
-		[$vals, $bad] = self::cleanFields($in);
+		[$vals, $bad] = self::cleanFields($in, CustomTypes::keys($this->settings->customTypes($uid)));
 		if ($bad !== []) {
 			throw new \InvalidArgumentException(implode(',', $bad));
 		}
@@ -882,7 +900,7 @@ class Processor {
 		}
 		$learnKeys = array_intersect(array_keys($changed), ['type', 'correspondent', 'tags']);
 		if ($doc['status'] === 'filed') {
-			$parts = array_intersect(array_keys($changed), ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'tags']);
+			$parts = array_intersect(array_keys($changed), ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'tags', 'subcategory']);
 			if ($parts !== []) {
 				// one batch: the edit and the new name/folder are undone together
 				return $this->file($uid, $id, 'edit', $entries);

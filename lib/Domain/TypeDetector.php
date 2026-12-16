@@ -12,14 +12,17 @@ namespace OCA\Paperflow\Domain;
  * each keyword counts at most three times so long statements do not drown everything else.
  */
 final class TypeDetector {
-	/** @return array<string,float> type => raw score (all types, "other" = 0) */
-	public static function scores(string $text, string $filename = ''): array {
+	/**
+	 * @param array<string,array<string,int>> $custom keywords of the user's own types (CustomTypes::keywordMap): key => [keyword => weight]
+	 * @return array<string,float> type => raw score (all types, "other" = 0)
+	 */
+	public static function scores(string $text, string $filename = '', array $custom = []): array {
 		$lower = Text::lower(Text::clean($text));
 		$lines = Text::lines($lower);
 		$head = implode("\n", array_slice($lines, 0, 8));
 		$fname = Text::lower((string)preg_replace('/[_\-.]+/', ' ', $filename));
 		$scores = [];
-		foreach (DocTypes::KEYWORDS as $type => $words) {
+		foreach (DocTypes::KEYWORDS + $custom as $type => $words) {
 			$s = 0.0;
 			foreach ($words as $kw => $w) {
 				$re = '/(?<![\p{L}\p{N}])' . preg_quote($kw, '/') . '/u';
@@ -52,7 +55,7 @@ final class TypeDetector {
 		$scores['other'] = max($scores['other'] ?? 0.0, 1.5);
 		$sum = array_sum($scores);
 		$out = [];
-		foreach (DocTypes::ALL as $t) {
+		foreach (array_unique(array_merge(DocTypes::ALL, array_keys($scores))) as $t) {
 			$out[$t] = ($scores[$t] ?? 0.0) / $sum;
 		}
 		return $out;

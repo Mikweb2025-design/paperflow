@@ -8,13 +8,16 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Domain;
 
 /**
- * File name and folder patterns: {date} {year} {month} {day} {correspondent} {type} {amount} {currency} {invoice} {title} {original} {tag}.
+ * File name and folder patterns: {date} {year} {month} {day} {correspondent} {type} {amount} {currency} {invoice} {title} {original} {tag} {subject} {status} {subcategory}.
  * Empty placeholders vanish together with the separator next to them; the file keeps its own extension.
  */
 final class Pattern {
 	public const DEFAULT_NAME = '{date} {correspondent} {type} {amount}';
 	public const DEFAULT_FOLDER = 'Paperflow/Archive/{year}/{type}';
-	public const PLACEHOLDERS = ['date', 'year', 'month', 'day', 'correspondent', 'type', 'amount', 'currency', 'invoice', 'title', 'original', 'tag'];
+	public const PLACEHOLDERS = ['date', 'year', 'month', 'day', 'correspondent', 'type', 'amount', 'currency', 'invoice', 'title', 'original', 'tag', 'subject', 'status', 'subcategory'];
+
+	/** {status}: only for documents marked as paid/done when they are filed; the name is not renamed later */
+	public const STATUS_DONE = ['de' => 'erledigt', 'it' => 'fatto', 'en' => 'done'];
 
 	public static function values(array $doc, string $lang, bool $folder): array {
 		$date = (string)($doc['date'] ?? '');
@@ -28,13 +31,16 @@ final class Pattern {
 			'month' => $valid ? substr($date, 5, 2) : '',
 			'day' => $valid ? substr($date, 8, 2) : '',
 			'correspondent' => (string)($doc['correspondent'] ?? ''),
-			'type' => DocTypes::label($type, $lang, $folder),
+			'type' => (string)($doc['typeLabel'] ?? '') !== '' ? (string)$doc['typeLabel'] : DocTypes::label($type, $lang, $folder), // typeLabel: the name of one of the user's own types
 			'amount' => $amount === null ? '' : Amounts::format((int)$amount, $lang, false) . ($cur !== '' ? ' ' . $cur : ''),
 			'currency' => $cur,
 			'invoice' => (string)($doc['invoiceNo'] ?? ''),
 			'title' => (string)($doc['title'] ?? ''),
 			'original' => (string)preg_replace('/\.[A-Za-z0-9]{1,5}$/', '', (string)($doc['original'] ?? '')),
 			'tag' => (string)(($doc['tags'] ?? [])[0] ?? ''),
+			'subject' => mb_substr(trim((string)($doc['subject'] ?? '')) !== '' ? trim((string)$doc['subject']) : trim((string)($doc['title'] ?? '')), 0, 60),
+			'status' => !empty($doc['paid']) ? (self::STATUS_DONE[$lang] ?? self::STATUS_DONE['en']) : '',
+			'subcategory' => trim((string)($doc['subcategory'] ?? '')),
 		];
 	}
 

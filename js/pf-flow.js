@@ -8,6 +8,7 @@
   /* document types that cost money; payslips, bank statements, warranties and letters are not spending */
   FL.SPEND = ['invoice', 'receipt', 'contract', 'insurance', 'tax', 'medical', 'other'];
   var PALETTE = { invoice: '#3b82f6', receipt: '#14b8a6', contract: '#8b5cf6', insurance: '#0ea5e9', tax: '#ef4444', medical: '#ec4899', other: '#94a3b8' };
+  var palOf = function (k) { var P = root.PF; return PALETTE[k] || (P && P.custom && P.custom[k] ? P.custom[k].color : PALETTE.other); };
 
   /* a document tagged as income (see js/pf-income.js) is money that came in, whatever its type */
   FL.INCOME_TAGS = ['income', 'einnahme', 'einnahmen', 'entrata', 'entrate', 'revenue'];
@@ -68,7 +69,7 @@
     });
     var list = Object.keys(senders).map(function (k) { return senders[k]; }).sort(function (a, b) { return b.value - a.value || (a.key < b.key ? -1 : 1); });
     var keep = list.length > top + 1 ? list.slice(0, top) : list, rest = list.slice(keep.length);
-    var colorOf = function (byType) { var best = null; Object.keys(byType).forEach(function (ty) { if (best == null || byType[ty] > byType[best]) { best = ty; } }); return PALETTE[best] || PALETTE.other; };
+    var colorOf = function (byType) { var best = null; Object.keys(byType).forEach(function (ty) { if (best == null || byType[ty] > byType[best]) { best = ty; } }); return palOf(best); };
     keep.forEach(function (s) { out.sources.push({ key: s.key, label: s.label, value: s.value, count: s.count, other: false, color: colorOf(s.byType), n: 0 }); });
     if (rest.length) {
       var agg = { key: null, label: '', value: 0, count: 0, other: true, color: '#94a3b8', n: rest.length, byType: {} };
@@ -204,7 +205,7 @@
     lay.links.forEach(function (l, i) {
       var from = m.sources[l.s], to = m.targets[l.t], id = 'pf-fl-g' + i;
       var g = PF.svg('linearGradient', { id: id, gradientUnits: 'userSpaceOnUse', x1: l.x0, x2: l.x1, y1: 0, y2: 0 });
-      g.appendChild(PF.svg('stop', { offset: '0%', 'stop-color': from.color })); g.appendChild(PF.svg('stop', { offset: '100%', 'stop-color': PALETTE[to.key] || PALETTE.other }));
+      g.appendChild(PF.svg('stop', { offset: '0%', 'stop-color': from.color })); g.appendChild(PF.svg('stop', { offset: '100%', 'stop-color': palOf(to.key) }));
       defs.appendChild(g);
       var ribbon = PF.svg('g', { class: 'pf-flow-link', style: 'animation-delay:' + (60 + i * 38) + 'ms' });
       ribbon.appendChild(PF.svg('path', { d: l.d, class: 'pf-flow-band', stroke: 'url(#' + id + ')', 'stroke-width': l.w, fill: 'none' }));
@@ -236,7 +237,7 @@
     });
     lay.right.forEach(function (n2, i) {
       var tg = m.targets[i];
-      node('r', n2, i, PF.typeLabel(tg.key, true), PF.money(tg.value, cur) + ' · ' + share(tg.value), PALETTE[tg.key] || PALETTE.other, function () { c.S.filters = { type: tg.key }; c.go('archive'); });
+      node('r', n2, i, PF.typeLabel(tg.key, true), PF.money(tg.value, cur) + ' · ' + share(tg.value), palOf(tg.key), function () { c.S.filters = { type: tg.key }; c.go('archive'); });
     });
   }
 

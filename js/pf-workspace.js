@@ -65,6 +65,7 @@
     var o = {};
     if (f.q) { o.q = f.q; }
     if (f.type) { o.types = [f.type]; }
+    if (f.subcategory) { o.subcategories = [f.subcategory]; }
     if (f.correspondent) { o.correspondents = [f.correspondent]; }
     if (f.tag) { o.tags = [f.tag]; }
     if (f.year) { o.year = +f.year; }
@@ -82,6 +83,7 @@
     flt = flt || {};
     if (flt.q) { f.q = flt.q; }
     if (flt.types && flt.types.length) { f.type = flt.types[0]; }
+    if (flt.subcategories && flt.subcategories.length) { f.subcategory = flt.subcategories[0]; }
     if (flt.correspondents && flt.correspondents.length) { f.correspondent = flt.correspondents[0]; }
     if (flt.tags && flt.tags.length) { f.tag = flt.tags[0]; }
     if (flt.year) { f.year = String(flt.year); }
@@ -99,6 +101,7 @@
   /** does the document pass the filters; `hits` = ids found by the full text search (or null) */
   WS.match = function (d, f, hits) {
     if (f.type && d.type !== f.type) { return false; }
+    if (f.subcategory && String(d.subcategory || '').toLowerCase() !== String(f.subcategory).toLowerCase()) { return false; }
     if (f.correspondent && d.correspondent !== f.correspondent) { return false; }
     if (f.tag && (d.tags || []).indexOf(f.tag) < 0) { return false; }
     if (f.year && (!d.date || d.date.slice(0, 4) !== String(f.year))) { return false; }
@@ -176,6 +179,7 @@
     var out = [], f = WS.toState(flt || {});
     if (f.q) { out.push('“' + f.q + '”'); }
     if (f.type) { out.push(PF.typeLabel(f.type)); }
+    if (f.subcategory) { out.push(f.subcategory); }
     if (f.correspondent) { out.push(f.correspondent); }
     if (f.tag) { out.push('#' + f.tag); }
     if (f.year) { out.push(String(f.year)); }
@@ -284,9 +288,18 @@
     });
     var typeBtn = act('file', t('ws_bb_type'), function () {
       pop(typeBtn, function (p, closeP) {
-        var sel = h('select', { class: 'pf-input', 'aria-label': t('f_type') }, PF.TYPES.map(function (ty) { return h('option', { value: ty, text: PF.typeLabel(ty) }); }));
+        var sel = h('select', { class: 'pf-input', 'aria-label': t('f_type') }, PF.allTypes().map(function (ty) { return h('option', { value: ty, text: PF.typeLabel(ty) }); }));
         p.appendChild(sel);
         p.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-btn-primary', text: t('ws_apply'), onclick: function () { closeP(); run('type', sel.value, t('ws_bb_type')); } }));
+      });
+    });
+    var subBtn = act('tag', t('sc_bb'), function () {
+      pop(subBtn, function (p, closeP) {
+        var T = PF.typeTools;
+        var inp = h('input', { type: 'text', class: 'pf-input', list: 'pf-bb-subs', maxlength: 60, placeholder: t('sc_bb_ph'), 'aria-label': t('sc_bb_ph'), autocomplete: 'off' });
+        inp.addEventListener('input', function () { if (T) { var c = T.cleanSub(inp.value); if (c.trimmed) { inp.value = c.value; } } });
+        p.appendChild(inp); p.appendChild(h('datalist', { id: 'pf-bb-subs' }, ((st.opts.subs && st.opts.subs()) || []).map(function (x) { return h('option', { value: x }); })));
+        p.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-btn-primary', text: t('ws_apply'), onclick: function () { closeP(); run('subcategory', T ? T.subValue(inp.value) : inp.value.trim(), t('sc_bb')); } }));
       });
     });
     var corrBtn = act('user', t('ws_bb_sender'), function () {
@@ -306,7 +319,7 @@
     bar.appendChild(h('div', { class: 'pf-bb-count' }, h('b', { text: String(n) }), h('span', { text: t('ws_selected') })));
     if (total > n) { bar.appendChild(h('button', { type: 'button', class: 'pf-bb pf-bb-all', onclick: function () { st.set(st.opts.all()); }, text: t('ws_select_all', { n: total }) })); }
     bar.appendChild(h('span', { class: 'pf-bb-sep' }));
-    [tagBtn, typeBtn, corrBtn, act('paid', t('ws_bb_paid'), function () { run('paid', null, t('ws_bb_paid')); }), folderBtn,
+    [tagBtn, typeBtn, subBtn, corrBtn, act('paid', t('ws_bb_paid'), function () { run('paid', null, t('ws_bb_paid')); }), folderBtn,
       (function () { var b = act('refresh', t('ws_bb_reprocess'), function () { run('reprocess', null, t('ws_bb_reprocess')); }); b.title = t('ws_bb_reprocess') + ': ' + t('ws_reprocess_note'); return b; })(),
       act('send', t('ws_bb_share'), function () { WS.shareDialog({ docIds: st.ids.slice(), ctx: st.opts.ctx }); }),
       act('trash', t('ws_bb_delete'), function () {

@@ -94,7 +94,7 @@ final class CorrespondentProfile {
 		return [
 			'name' => $name, 'identity' => $id, 'aliases' => array_keys($aliases), 'docCount' => count($mine),
 			'first' => $dates[0] ?? null, 'last' => $dates === [] ? null : $dates[count($dates) - 1], 'byType' => $byType,
-			'spend' => self::spend($mine, $today, $months),
+			'spend' => self::spend($mine, $today, $months, CustomTypes::spendingTypes(CustomTypes::normalize($options['customTypes'] ?? []))),
 			'payment' => self::payment($mine),
 			'ibans' => self::ibans($mine),
 			'deadlines' => self::deadlines($mine, $today),
@@ -103,10 +103,10 @@ final class CorrespondentProfile {
 	}
 
 	/** @return array{currency:?string,total:int,byYear:array<string,int>,byMonth:array<string,int>,trend:list<array>,direction:string,yearOverYear:?array,otherCurrencies:int} */
-	private static function spend(array $docs, string $today, int $months): array {
+	private static function spend(array $docs, string $today, int $months, array $spendingTypes = DocTypes::SPENDING): array {
 		$rows = [];
 		foreach ($docs as $d) {
-			if (in_array($d['type'] ?? '', DocTypes::SPENDING, true) && is_int($d['amount'] ?? null) && $d['amount'] > 0 && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($d['date'] ?? '')) === 1) {
+			if (in_array($d['type'] ?? '', $spendingTypes, true) && is_int($d['amount'] ?? null) && $d['amount'] > 0 && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($d['date'] ?? '')) === 1) {
 				$rows[] = [(string)($d['currency'] ?? 'EUR'), $d['date'], (int)$d['amount']];
 			}
 		}

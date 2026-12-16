@@ -144,7 +144,7 @@ final class SavedView {
 		if (isset($f['q'])) {
 			$q['q'] = $f['q'];
 		}
-		foreach (['types' => ['type', 'types'], 'correspondents' => ['correspondent', 'correspondents'], 'tags' => ['tag', 'tags']] as $k => [$one, $many]) {
+		foreach (['types' => ['type', 'types'], 'subcategories' => ['subcategory', 'subcategories'], 'correspondents' => ['correspondent', 'correspondents'], 'tags' => ['tag', 'tags']] as $k => [$one, $many]) {
 			if (count($f[$k] ?? []) === 1) {
 				$q[$one] = $f[$k][0];
 			} elseif (count($f[$k] ?? []) > 1) {
@@ -182,7 +182,7 @@ final class SavedView {
 	public static function unsupportedByApi(array $view): array {
 		$q = self::toQuery($view);
 		$out = [];
-		foreach (['types', 'correspondents', 'tags', 'from', 'to', 'paid', 'deadline'] as $k) {
+		foreach (['types', 'subcategories', 'correspondents', 'tags', 'from', 'to', 'paid', 'deadline'] as $k) {
 			if (isset($q[$k])) {
 				$out[] = $k;
 			}
@@ -239,9 +239,13 @@ final class SavedView {
 				$warn[] = ['path' => 'filters.q', 'code' => 'dropped'];
 			}
 		}
-		$types = self::list($f['types'] ?? null, 'filters.types', $warn, static fn ($x) => is_string($x) && DocTypes::valid($x) ? $x : null, false);
+		$types = self::list($f['types'] ?? null, 'filters.types', $warn, static fn ($x) => is_string($x) && (DocTypes::valid($x) || CustomTypes::keyShape($x)) ? $x : null, false); // c1, c2 ... = the user's own types
 		if ($types !== []) {
 			$out['types'] = $types;
+		}
+		$subs = self::list($f['subcategories'] ?? null, 'filters.subcategories', $warn, static fn ($x) => CustomTypes::cleanSubcategory($x)[1] ? CustomTypes::cleanSubcategory($x)[0] : null, true);
+		if ($subs !== []) {
+			$out['subcategories'] = $subs;
 		}
 		$corr = self::list($f['correspondents'] ?? null, 'filters.correspondents', $warn, static fn ($x) => is_string($x) && ($t = trim((string)preg_replace('/[\x00-\x1f\x7f]+|\s+/u', ' ', $x))) !== '' ? mb_substr($t, 0, 190) : null, true);
 		if ($corr !== []) {
@@ -300,7 +304,7 @@ final class SavedView {
 				}
 			}
 		}
-		foreach (array_diff(array_keys($f), ['q', 'types', 'correspondents', 'tags', 'status', 'year', 'from', 'to', 'min', 'max', 'paid', 'hasDeadline']) as $k) {
+		foreach (array_diff(array_keys($f), ['q', 'types', 'subcategories', 'correspondents', 'tags', 'status', 'year', 'from', 'to', 'min', 'max', 'paid', 'hasDeadline']) as $k) {
 			$warn[] = ['path' => 'filters.' . $k, 'code' => 'unknown_key_dropped'];
 		}
 		return $out;
@@ -340,7 +344,7 @@ final class SavedView {
 	private static function ordered(array $v): array {
 		$f = $v['filters'];
 		$o = [];
-		foreach (['q', 'types', 'correspondents', 'tags', 'year', 'from', 'to', 'min', 'max', 'status', 'paid', 'hasDeadline'] as $k) {
+		foreach (['q', 'types', 'subcategories', 'correspondents', 'tags', 'year', 'from', 'to', 'min', 'max', 'status', 'paid', 'hasDeadline'] as $k) {
 			if (array_key_exists($k, $f)) {
 				$o[$k] = $f[$k];
 			}

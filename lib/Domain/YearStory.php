@@ -39,6 +39,8 @@ final class YearStory {
 	 * @return array{year:int,lang:string,slides:list<array>,totals:array}
 	 */
 	public static function build(array $docs, array $subscriptions, array $extra, int $year, string $lang = 'en'): array {
+		$customTypes = CustomTypes::normalize($extra['customTypes'] ?? []);
+		$spendingTypes = CustomTypes::spendingTypes($customTypes);
 		$lang = isset(self::MONTHS[$lang]) ? $lang : 'en';
 		$o = (array)($extra['opts'] ?? []) + self::DEFAULTS;
 		$ys = (string)$year;
@@ -68,11 +70,11 @@ final class YearStory {
 				$bySender[$k] ??= ['name' => $name, 'count' => 0, 'cents' => 0];
 				$bySender[$k]['count']++;
 			}
-			if ($amt > 0 && in_array($type, DocTypes::SPENDING, true)) {
+			if ($amt > 0 && in_array($type, $spendingTypes, true)) {
 				$spent += $amt;
 				$cat = trim((string)($d['category'] ?? ''));
 				$ck = $cat !== '' ? $cat : $type;
-				$byCat[$ck] ??= ['key' => $ck, 'label' => $cat !== '' ? $cat : DocTypes::label($type, $lang, true), 'cents' => 0];
+				$byCat[$ck] ??= ['key' => $ck, 'label' => $cat !== '' ? $cat : CustomTypes::label($type, $customTypes, $lang, true), 'cents' => 0];
 				$byCat[$ck]['cents'] += $amt;
 				if ($name !== '') {
 					$bySender[Text::nameKey($name) ?: Text::lower($name)]['cents'] += $amt;
@@ -156,7 +158,7 @@ final class YearStory {
 		if ($biggest !== null && $n >= 2) {
 			$bd = $biggest['doc'];
 			$slides[] = ['kind' => 'biggest', 'key' => 'year.biggest', 'params' => ['amountCents' => $biggest['amt'], 'amountLabel' => $fmt($biggest['amt']), 'currency' => $cur, 'name' => (string)($bd['correspondent'] ?? ''),
-				'date' => (string)$bd['date'], 'docId' => $bd['id'] ?? null, 'typeLabel' => DocTypes::label((string)($bd['type'] ?? 'other'), $lang)]];
+				'date' => (string)$bd['date'], 'docId' => $bd['id'] ?? null, 'typeLabel' => CustomTypes::label((string)($bd['type'] ?? 'other'), $customTypes, $lang)]];
 		}
 		if ($bySender !== []) {
 			uasort($bySender, fn ($a, $b) => $b['count'] <=> $a['count'] ?: $b['cents'] <=> $a['cents'] ?: strcmp($a['name'], $b['name']));

@@ -9,6 +9,7 @@
   IE.OUT = ['invoice', 'receipt', 'insurance', 'medical', 'tax'];
   IE.TAGS = ['income', 'einnahme', 'einnahmen', 'entrata', 'entrate', 'revenue'];
   var PALETTE = { invoice: '#3b82f6', receipt: '#14b8a6', insurance: '#0ea5e9', tax: '#ef4444', medical: '#ec4899', payslip: '#10b981', other: '#94a3b8' };
+  var palOf = function (k) { var P = root.PF; return PALETTE[k] || (P && P.custom && P.custom[k] ? P.custom[k].color : PALETTE.other); };
 
   IE.STRINGS = {
     en: {
@@ -318,7 +319,7 @@
       };
       detail.appendChild(h('div', { class: 'pf-ie-lists' },
         list(t('ie_src'), bd.inSources, function () { return PALETTE.payslip; }, function (x) { if (x.key) { c.go('c/' + encodeURIComponent(x.key)); } }),
-        list(t('ie_cat'), bd.outTypes.map(function (x) { return Object.assign({}, x, { label: PF.typeLabel(x.key, true) }); }), function (x) { return PALETTE[x.key] || PALETTE.other; },
+        list(t('ie_cat'), bd.outTypes.map(function (x) { return Object.assign({}, x, { label: PF.typeLabel(x.key, true) }); }), function (x) { return palOf(x.key); },
           function (x) { c.S.filters = { type: x.key }; c.go('archive'); }),
         list(t('ie_send'), bd.outSenders, function () { return '#f43f5e'; }, function (x) { if (x.key) { c.go('c/' + encodeURIComponent(x.key)); } })));
       if (mm) {

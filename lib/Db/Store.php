@@ -37,6 +37,8 @@ class Store {
 			'warrantyEnd' => $r['warranty_end'] ?? null, 'product' => $r['product'] ?? null, 'taxCat' => $r['tax_cat'] ?? null, 'period' => $r['period'] ?? null,
 			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null, 'wReminded' => isset($r['w_reminded']) ? (int)$r['w_reminded'] : null,
 			'paidTx' => json_decode((string)($r['paid_tx'] ?? ''), true) ?: null, 'minhash' => $r['minhash'] ?? null, 'fileHash' => $r['file_hash'] ?? null, 'asn' => isset($r['asn']) ? (int)$r['asn'] : null,
+			// free text below the type; lives in fields.subcategory (no column), updateDoc() keeps both in step
+			'subcategory' => isset($fields['subcategory']) && is_string($fields['subcategory']) && $fields['subcategory'] !== '' ? $fields['subcategory'] : null,
 		];
 	}
 
@@ -101,6 +103,26 @@ class Store {
 	}
 
 	public function updateDoc(string $uid, int $id, array $d): void {
+		// the subcategory is stored inside the JSON `fields`: merged here so callers (edit, undo, bulk, rules) use it like a column
+		if (array_key_exists('subcategory', $d)) {
+			$sub = $d['subcategory'];
+			if (isset($d['fields']) && is_array($d['fields'])) {
+				$fields = $d['fields'];
+			} else {
+				$q0 = $this->db->getQueryBuilder();
+				$q0->select('fields')->from('pf_docs')->where($q0->expr()->eq('id', $q0->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+					->andWhere($q0->expr()->eq('uid', $q0->createNamedParameter($uid)));
+				$cur = $q0->executeQuery()->fetchOne();
+				$fields = $cur === false ? [] : (json_decode((string)$cur, true) ?: []);
+			}
+			if (is_string($sub) && $sub !== '') {
+				$fields['subcategory'] = $sub;
+			} else {
+				unset($fields['subcategory']);
+			}
+			$d['fields'] = $fields;
+			unset($d['subcategory']);
+		}
 		$row = self::row($d);
 		if ($row === []) {
 			return;
@@ -163,6 +185,10 @@ class Store {
 		if (!empty($f['correspondent'])) {
 			$q->andWhere($q->expr()->eq('d.correspondent', $q->createNamedParameter($f['correspondent'])));
 		}
+		if (!empty($f['subcategory'])) {
+			// coarse match in SQL (the JSON text), exact (case-insensitive) check below
+			$q->andWhere($q->expr()->iLike('d.fields', $q->createNamedParameter('%"subcategory":%' . $this->db->escapeLikeParameter(trim((string)json_encode(mb_strtolower((string)$f['subcategory']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), '"')) . '%')));
+		}
 		if (!empty($f['year'])) {
 			$q->andWhere($q->expr()->like('d.doc_date', $q->createNamedParameter($this->db->escapeLikeParameter((string)$f['year']) . '%')));
 		}
@@ -196,7 +222,28 @@ class Store {
 			));
 		}
 		$q->orderBy('d.doc_date', 'DESC')->addOrderBy('d.id', 'DESC')->setMaxResults($limit);
-		return array_map([self::class, 'doc'], $q->executeQuery()->fetchAll());
+		$docs = array_map([self::class, 'doc'], $q->executeQuery()->fetchAll());
+		if (!empty($f['subcategory'])) {
+			$want = mb_strtolower((string)$f['subcategory']);
+			$docs = array_values(array_filter($docs, static fn ($d) => mb_strtolower((string)($d['subcategory'] ?? '')) === $want));
+		}
+		return $docs;
+	}
+
+	/** how many documents of the user have this type */
+	public function countType(string $uid, string $type): int {
+		$q = $this->db->getQueryBuilder();
+		$q->select($q->func()->count('*'))->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+			->andWhere($q->expr()->eq('type', $q->createNamedParameter($type)));
+		return (int)$q->executeQuery()->fetchOne();
+	}
+
+	/** every document of the user with type $from gets type $to (a deleted custom type goes back to "other"); returns the number of documents */
+	public function reassignType(string $uid, string $from, string $to): int {
+		$q = $this->db->getQueryBuilder();
+		$q->update('pf_docs')->set('type', $q->createNamedParameter($to))->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+			->andWhere($q->expr()->eq('type', $q->createNamedParameter($from)));
+		return $q->executeStatement();
 	}
 
 	public function setText(string $uid, int $docId, string $text): void {

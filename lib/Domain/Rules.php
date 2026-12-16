@@ -12,12 +12,15 @@ namespace OCA\Paperflow\Domain;
  * Rules run in order; later scalar actions override earlier ones, tags add up.
  */
 final class Rules {
-	public const FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title'];
+	public const FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'];
 	public const OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'];
-	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review'];
+	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory'];
 
-	/** cleans user input; returns null when nothing usable is left */
-	public static function sanitize(array $r): ?array {
+	/**
+	 * cleans user input; returns null when nothing usable is left
+	 * @param list<array> $customTypes the user's own types (CustomTypes), accepted next to the built-in ones in conditions and in "set type"
+	 */
+	public static function sanitize(array $r, array $customTypes = []): ?array {
 		$conds = [];
 		foreach (($r['conditions'] ?? []) as $c) {
 			$f = (string)($c['field'] ?? '');
@@ -34,8 +37,14 @@ final class Rules {
 			if (!in_array($k, self::ACTIONS, true)) {
 				continue;
 			}
-			if ($k === 'type' && !DocTypes::valid($v)) {
+			if ($k === 'type' && !CustomTypes::valid($v, $customTypes)) {
 				continue;
+			}
+			if ($k === 'subcategory') {
+				[$v, $okSub] = CustomTypes::cleanSubcategory($v);
+				if (!$okSub || $v === null) {
+					continue;
+				}
 			}
 			if (in_array($k, ['tag', 'correspondent', 'folder', 'name'], true) && $v === '') {
 				continue;
@@ -105,10 +114,10 @@ final class Rules {
 	}
 
 	/**
-	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,autofile:?bool,matched:list<int|string>}
+	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,subcategory:?string,autofile:?bool,matched:list<int|string>}
 	 */
 	public static function apply(array $rules, array $doc): array {
-		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'autofile' => null, 'matched' => []];
+		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'subcategory' => null, 'autofile' => null, 'matched' => []];
 		foreach ($rules as $i => $r) {
 			// a rule that sets the correspondent can make a later rule on that correspondent match
 			$view = $doc;
@@ -117,6 +126,9 @@ final class Rules {
 			}
 			if ($out['type'] !== null) {
 				$view['type'] = $out['type'];
+			}
+			if ($out['subcategory'] !== null) {
+				$view['subcategory'] = $out['subcategory'];
 			}
 			if (!self::matches($r, $view)) {
 				continue;

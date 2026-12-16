@@ -216,7 +216,7 @@ class WorkspaceController extends Controller {
 			}
 			$today = date('Y-m-d');
 			$docs = $this->realDocs($uid);
-			$p = CorrespondentProfile::build($name, $docs, ['today' => $today, 'months' => 12]);
+			$p = CorrespondentProfile::build($name, $docs, ['today' => $today, 'months' => 12, 'customTypes' => $this->settings->customTypes($uid)]);
 			$key = $p['identity']['key'];
 			$mine = array_values(array_filter($docs, fn ($d) => $d['correspondent'] !== null && CorrespondentProfile::identity($d['correspondent'])['key'] === $key));
 			usort($mine, fn ($a, $b) => strcmp((string)$b['date'], (string)$a['date']) ?: $b['id'] <=> $a['id']);

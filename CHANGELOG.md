@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.12.0 - 2026-12-16
+
+Everything in this release answers requests from users (issues #5, #7, #8 and #9) and a pull request from meltzow (#6).
+
+* **Your own document types (issue #8).** Settings → *Document types*: add up to 20 types of your own with a name, a colour and optional keywords. Documents that contain
+  those keywords are recognised automatically, the type appears everywhere the built-in types do (review, filters, rules, bulk edit, charts, `{type}` in file names and
+  folders). A type can be flagged "counts as spending". Deleting one asks first, shows how many documents and rules use it, and moves the documents to *Other*.
+* **Subcategories (issue #8).** A free field next to the type ("Flat 2026", "Car insurance") with suggestions from what you used before for the same type. It is shown as a
+  small chip, can be filtered on, set by a rule or in bulk edit, and used in file names and folders with `{subcategory}`.
+* **Subject and status in file names (issue #9).** New placeholders `{subject}` (the subject line of a letter: Betreff, Oggetto, Subject; falls back to the title) and
+  `{status}` ("done" / "erledigt" / "fatto" when the document was marked as paid or done at the time it is filed). Example: `{date}_{correspondent}_{subject}_{status}`
+  gives `2026-03-14_Stadtwerke_Jahresabrechnung_erledigt.pdf`. The name is worked out once, when the file is archived.
+* **Placeholders you can see (issue #5).** Under the file name and folder patterns every placeholder is a button with a short explanation (`{original}` is the name of the
+  uploaded file, `{title}` is a title found in the text and may be empty). A gentle note appears for unknown placeholders or ones that are empty in the example.
+* **Page count (issue #7).** "Page 1 of 3" in the review card and the document view, a small "3 p." badge on the thumbnails in *Recently sorted* and the archive, and
+  "3 pages" as a tooltip.
+* **The original file name survives OCR (issue #5, pull request #6 by meltzow).** After browser or server OCR the file name pattern, the folder pattern, exact file name
+  rules and the `{original}` placeholder use the name you uploaded, not the name of the processed file; instant filing over WebDAV runs after the upload has been
+  answered; the continuous test job (PHP 8.1 and 8.5, JavaScript, package gate) runs on every push.
+* New API: `GET/POST /api/types`, `GET /api/types/{key}/usage`, `DELETE /api/types/{key}`; documents accept `subcategory`, lists filter with `?subcategory=`.
+* Needs no database migration. Documents that were analysed before this version have no `{subject}` and use their title; "Re-read" fills it in.
+
 ## 0.11.0 - 2026-12-13
 
 * **New: OCR for scans and photos, in the browser or on the server.** Contributed by meltzow (pull request #4). Bundled German and English models (Tesseract.js, no CDN, no outside traffic) read scanned and mixed PDFs and photos on the user's device; sideways and upside-down pages are turned upright first, and the result is rebuilt as a searchable PDF. The administrator chooses the upload method (browser, server tools or off); upload and inbox limits are set separately, 40 MiB and 20 pages by default.

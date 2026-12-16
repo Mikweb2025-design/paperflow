@@ -210,7 +210,7 @@ class Mega {
 				$saved += (int)($x['cents'] ?? 0);
 			}
 		}
-		$story = YearStory::build($records, $subs, ['today' => $today, 'savings' => ['foundCents' => $found, 'savedCents' => $saved]], $year, $this->settings->lang($uid));
+		$story = YearStory::build($records, $subs, ['today' => $today, 'customTypes' => $this->settings->customTypes($uid), 'savings' => ['foundCents' => $found, 'savedCents' => $saved]], $year, $this->settings->lang($uid));
 		return $story + ['years' => $this->years($uid)];
 	}
 

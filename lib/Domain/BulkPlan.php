@@ -11,13 +11,13 @@ namespace OCA\Paperflow\Domain;
  * Validates and plans bulk operations on archive documents. Pure: nothing is written, the caller executes the
  * returned changes and stores `undo` as ONE log entry (kind "bulk", same entry vocabulary as UndoPlanner).
  *
- * Op shape: {op, ids?:[int], tag?, type?, correspondent?, folder?, confirm?}. `ids` missing = every doc in $docs.
+ * Op shape: {op, ids?:[int], tag?, type?, subcategory?, correspondent?, folder?, confirm?} (`subcategory` empty = clear it; limits.customTypes = keys of the user's own types). `ids` missing = every doc in $docs.
  * A document is atomic: if any op for it fails, none of its changes are planned and `error` says why.
  */
 final class BulkPlan {
-	public const OPS = ['tag_add', 'tag_remove', 'set_type', 'set_correspondent', 'mark_paid', 'mark_unpaid', 'move', 'reprocess', 'delete'];
+	public const OPS = ['tag_add', 'tag_remove', 'set_type', 'set_subcategory', 'set_correspondent', 'mark_paid', 'mark_unpaid', 'move', 'reprocess', 'delete'];
 	public const DEFAULTS = ['maxBatch' => 500, 'maxOps' => 20, 'maxTagLen' => 64, 'maxTagsPerDoc' => 30, 'maxCorrespondentLen' => 190,
-		'archiveRoot' => '/Archive', 'maxPathLen' => 240, 'maxSegmentBytes' => 200, 'maxDepth' => 8, 'today' => null, 'exists' => null];
+		'archiveRoot' => '/Archive', 'maxPathLen' => 240, 'maxSegmentBytes' => 200, 'maxDepth' => 8, 'today' => null, 'exists' => null, 'customTypes' => []];
 	/** types that can be paid even without an amount or due date */
 	private const PAYABLE = ['invoice', 'receipt', 'insurance', 'tax', 'medical'];
 
@@ -278,7 +278,10 @@ final class BulkPlan {
 				return $c + ['tag' => $t];
 			case 'set_type':
 				$t = (string)($op['type'] ?? '');
-				return DocTypes::valid($t) ? $c + ['type' => $t] : $bad('invalid_type', 'unknown document type');
+				return DocTypes::valid($t) || in_array($t, (array)$L['customTypes'], true) ? $c + ['type' => $t] : $bad('invalid_type', 'unknown document type');
+			case 'set_subcategory':
+				[$sv, $sok] = CustomTypes::cleanSubcategory($op['subcategory'] ?? '');
+				return $sok ? $c + ['subcategory' => $sv ?? ''] : $bad('invalid_subcategory', 'subcategory must be plain text of at most ' . CustomTypes::MAX_SUBCATEGORY . ' characters without / \\ < >');
 			case 'set_correspondent':
 				$t = self::cleanLabel((string)($op['correspondent'] ?? ''));
 				if ($t === '' || mb_strlen($t) > $L['maxCorrespondentLen']) {
@@ -366,8 +369,8 @@ final class BulkPlan {
 			$o = $c['op'];
 			$n++;
 			$hasDelete = $hasDelete || $o === 'delete';
-			$val = $c['type'] ?? $c['correspondent'] ?? $c['folder'] ?? null;
-			if (in_array($o, ['set_type', 'set_correspondent', 'move'], true)) {
+			$val = $c['type'] ?? $c['correspondent'] ?? $c['folder'] ?? $c['subcategory'] ?? null;
+			if (in_array($o, ['set_type', 'set_subcategory', 'set_correspondent', 'move'], true)) {
 				if (isset($seen[$o]) && $seen[$o] !== $val) {
 					return ['code' => 'conflict', 'op' => $o, 'message' => 'two different values for ' . $o];
 				}
@@ -423,6 +426,14 @@ final class BulkPlan {
 				}
 				$ch = ['op' => 'set_type', 'before' => $doc['type'] ?? null, 'after' => $c['type']];
 				$doc['type'] = $c['type'];
+				return $ok([$ch], $doc);
+			case 'set_subcategory':
+				$old = (string)($doc['subcategory'] ?? '');
+				if ($old === $c['subcategory']) {
+					return $ok([], $doc);
+				}
+				$ch = ['op' => 'set_subcategory', 'before' => $old === '' ? null : $old, 'after' => $c['subcategory'] === '' ? null : $c['subcategory']];
+				$doc['subcategory'] = $ch['after'];
 				return $ok([$ch], $doc);
 			case 'set_correspondent':
 				if (($doc['correspondent'] ?? null) === $c['correspondent']) {
@@ -492,6 +503,8 @@ final class BulkPlan {
 				return [['op' => 'fields', 'docId' => $id, 'before' => ['type' => $ch['before']], 'after' => ['type' => $ch['after']]]];
 			case 'set_correspondent':
 				return [['op' => 'fields', 'docId' => $id, 'before' => ['correspondent' => $ch['before']], 'after' => ['correspondent' => $ch['after']]]];
+			case 'set_subcategory':
+				return [['op' => 'fields', 'docId' => $id, 'before' => ['subcategory' => $ch['before']], 'after' => ['subcategory' => $ch['after']]]];
 			case 'mark_paid':
 			case 'mark_unpaid':
 				return [['op' => 'fields', 'docId' => $id, 'before' => $ch['before'], 'after' => $ch['after']]];
@@ -514,6 +527,9 @@ final class BulkPlan {
 				break;
 			case 'set_correspondent':
 				$d['correspondent'] = $ch['after'];
+				break;
+			case 'set_subcategory':
+				$d['subcategory'] = $ch['after'];
 				break;
 			case 'mark_paid':
 			case 'mark_unpaid':

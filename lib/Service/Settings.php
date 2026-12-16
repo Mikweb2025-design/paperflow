@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\PdfText;
 use OCP\IAppConfig;
@@ -51,7 +52,7 @@ class Settings {
 		'modules' => '{}',
 		'inbox' => '', 'watch' => '[]', 'instant' => '1', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
-		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}',
+		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}', 'custom_types' => '[]', 'custom_types_seq' => '0',
 	];
 
 	public function __construct(
@@ -130,6 +131,44 @@ class Settings {
 
 	public function setJson(string $uid, string $key, array $value): void {
 		$this->set($uid, $key, (string)json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+	}
+
+	/** the document types this user added (never anybody else's) @return list<array{key:string,label:string,color:string,keywords:list<string>,spending:bool}> */
+	public function customTypes(string $uid): array {
+		return CustomTypes::normalize($this->json($uid, 'custom_types', []));
+	}
+
+	/** every type key this user can use: the built-in ones and their own */
+	public function typeKeys(string $uid): array {
+		return CustomTypes::all($this->customTypes($uid));
+	}
+
+	/**
+	 * adds ($key null) or edits a custom type of the user
+	 * @return array{0:?array,1:list<string>} [the saved type, invalid fields]
+	 */
+	public function saveCustomType(string $uid, array $in, ?string $key = null): array {
+		$list = $this->customTypes($uid);
+		$seq = (int)$this->get($uid, 'custom_types_seq');
+		[$entry, $bad] = CustomTypes::build($in, $list, $key, $seq);
+		if ($entry === null) {
+			return [null, $bad];
+		}
+		if ($key === null) {
+			$this->set($uid, 'custom_types_seq', (string)CustomTypes::seqOf($entry['key'])); // keys of deleted types are never handed out again
+		}
+		$this->setJson($uid, 'custom_types', CustomTypes::replace($list, $entry));
+		return [$entry, []];
+	}
+
+	public function removeCustomType(string $uid, string $key): void {
+		$list = $this->customTypes($uid);
+		$cur = CustomTypes::find($list, $key);
+		if ($cur !== null) {
+			// the counter keeps the highest number ever used
+			$this->set($uid, 'custom_types_seq', (string)max((int)$this->get($uid, 'custom_types_seq'), CustomTypes::seqOf($key)));
+			$this->setJson($uid, 'custom_types', CustomTypes::remove($list, $key));
+		}
 	}
 
 	public function activate(string $uid): void {
@@ -266,6 +305,7 @@ class Settings {
 			'notifyYear' => $this->get($uid, 'notify_year') === '1',
 			'onboarded' => $this->get($uid, 'onboarded') === '1',
 			'ui' => $this->json($uid, 'ui', []) + ['theme' => 'auto', 'density' => 'comfortable'],
+			'customTypes' => $this->customTypes($uid),
 			'lang' => $this->lang($uid),
 			'country' => $this->country($uid),
 			'ocrImportMode' => $this->ocrImportMode(),

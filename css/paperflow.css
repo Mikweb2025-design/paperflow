@@ -1344,3 +1344,14 @@ html[data-pf-density="compact"] .pf-doc { padding: 6px; gap: 5px; }
 .pf-root .pf-attn-main { background: transparent !important; box-shadow: none; }
 .pf-root .pf-attn-main:hover { background: color-mix(in srgb, var(--color-main-text, #1d2030) 6%, transparent) !important; }
 .pf-sec-head.light > div:first-child { display: block; }
+/* issues #5/#7: placeholder buttons under the name/folder pattern, page count on the thumbnail and above the preview */
+.pf-ph { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin, .pf-bb-pop) .pf-ph-chip { height: 28px; padding: 0 10px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; max-width: 100%; }
+:is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin, .pf-bb-pop) .pf-ph-chip:hover { background: color-mix(in srgb, var(--pf-accent) 12%, transparent); border-color: var(--pf-accent); }
+.pf-ph-desc { min-height: 1.3em; overflow-wrap: anywhere; }
+.pf-ph-note { overflow-wrap: anywhere; }
+.pf-ph-note:empty { display: none; }
+.pf-ph-note.warn { color: var(--pf-warn-text, #b4570b); font-weight: 600; }
+.pf-doc-pages { position: absolute; right: 6px; top: 10px; z-index: 3; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; line-height: 1.5; color: #fff; background: rgba(20, 22, 35, .82); border: 1px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); white-space: nowrap; }
+.pf-page-of { margin: 6px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--pf-muted, #6b7085); }
+

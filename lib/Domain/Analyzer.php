@@ -14,7 +14,7 @@ namespace OCA\Paperflow\Domain;
  */
 final class Analyzer {
 	/**
-	 * @param array{directory?:list<array>,typeModel?:?array,corrModel?:?array,ownIbans?:list<string>,today?:string,corrStats?:array<string,array>} $ctx
+	 * @param array{directory?:list<array>,typeModel?:?array,corrModel?:?array,ownIbans?:list<string>,today?:string,corrStats?:array<string,array>,customTypes?:list<array>} $ctx
 	 */
 	public static function analyze(string $text, string $filename = '', array $ctx = []): array {
 		$text = Text::clean($text);
@@ -23,7 +23,9 @@ final class Analyzer {
 		$hasText = mb_strlen(trim($text)) >= 20;
 
 		// type: keywords, blended with what the user taught
-		$scores = TypeDetector::scores($text, $filename);
+		$custom = CustomTypes::normalize($ctx['customTypes'] ?? []);
+		$validTypes = CustomTypes::all($custom);
+		$scores = TypeDetector::scores($text, $filename, CustomTypes::keywordMap($custom));
 		$dist = TypeDetector::distribution($scores);
 		$typeSource = 'keywords';
 		$typeModel = Classifier::fromArray($ctx['typeModel'] ?? null);
@@ -37,7 +39,7 @@ final class Analyzer {
 			$w += (1 - $w) * 0.5 * (1 - min(1.0, $kwMax / 6));
 			// the model only knows the labels it was taught: it may only redistribute the probability of those
 			// (and of "other", which is a fallback, not evidence); unseen types keep their keyword probability
-			$known = array_unique(array_merge($typeModel->labels(), ['other']));
+			$known = array_values(array_intersect(array_unique(array_merge($typeModel->labels(), ['other'])), $validTypes)); // a deleted custom type is forgotten
 			$mass = 0.0;
 			foreach ($known as $t) {
 				$mass += $dist[$t] ?? 0.0;
@@ -63,7 +65,7 @@ final class Analyzer {
 			$types = $stats['types'] ?? [];
 			$total = max(1, array_sum($types));
 			$cw = min(0.5, 0.15 * $stats['docs']);
-			foreach (DocTypes::ALL as $t) {
+			foreach ($validTypes as $t) {
 				$dist[$t] = (1 - $cw) * $dist[$t] + $cw * (($types[$t] ?? 0) / $total);
 			}
 			$typeSource = $typeSource === 'learned' ? 'learned' : 'correspondent';
@@ -150,6 +152,7 @@ final class Analyzer {
 			'due' => $primary['date'] ?? null,
 			'dueKind' => $primary['kind'] ?? null,
 			'title' => self::title($text),
+			'subject' => self::subject($text),
 			'tags' => $tags,
 			'confidence' => $confidence,
 			'highlights' => array_filter([
@@ -170,5 +173,54 @@ final class Analyzer {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Short subject ("Thema") for file names, max 60 characters: the "Betreff/Oggetto/Subject/Objet" line (also when the label stands alone
+	 * and the subject follows on the next line), reply prefixes (Re:, AW:, WG:, Fwd:) removed; else a typical heading line
+	 * ("Jahresabrechnung 2025", "Mahnung", "Kündigung …"); else the document title; else null. Never guesses from letterhead or address lines.
+	 */
+	public static function subject(string $text): ?string {
+		$text = Text::clean($text);
+		$lines = array_slice(Text::lines($text), 0, 40);
+		foreach ($lines as $i => $l) {
+			if (preg_match('/^(?:betreff|betr\.?|betrifft|oggetto|ogg\.|subject|objet|re)\s*(?:[:\-]\s*(.*))?$/iu', $l, $m) !== 1) {
+				continue;
+			}
+			$val = trim($m[1] ?? '');
+			if ($val === '' && !preg_match('/^re$/iu', $l) && ($lines[$i + 1] ?? '') !== '') {
+				$val = $lines[$i + 1];
+			}
+			$clean = self::cleanSubject($val);
+			if ($clean !== null) {
+				return $clean;
+			}
+		}
+		$heading = '(?:jahresabrechnung|nebenkostenabrechnung|betriebskostenabrechnung|abrechnung|mahnung|zahlungserinnerung|k[uü]ndigung|k[uü]ndigungsbest[aä]tigung|auftragsbest[aä]tigung|angebot|lieferschein|bescheinigung|best[aä]tigung|anmeldung|mietvertrag|beitragsrechnung|beitragsanpassung|vertrags[aä]nderung|rimborso|sollecito|disdetta|conferma|preventivo|conguaglio|riepilogo|reminder|payment reminder|statement|quotation|order confirmation|cancellation|annual statement)';
+		foreach (array_slice($lines, 0, 25) as $l) {
+			if (preg_match('/^' . $heading . '\b.{0,60}$/iu', $l) === 1) {
+				$clean = self::cleanSubject($l);
+				if ($clean !== null) {
+					return $clean;
+				}
+			}
+		}
+		return self::cleanSubject((string)self::title($text));
+	}
+
+	private static function cleanSubject(string $s): ?string {
+		$s = trim($s);
+		// reply/forward prefixes, possibly stacked: "AW: WG: Re: …"
+		$s = (string)preg_replace('/^(?:(?:re|aw|wg|fwd?|r|i|tr)\s*:\s*)+/iu', '', $s);
+		$s = trim((string)preg_replace('/\s+/u', ' ', $s), " \t.:;,-_*#");
+		if (mb_strlen($s) < 3 || preg_match('/\p{L}{2}/u', $s) !== 1 || preg_match('/@|https?:|www\./i', $s) === 1) {
+			return null;
+		}
+		if (mb_strlen($s) > 60) {
+			$cut = mb_substr($s, 0, 60);
+			$sp = mb_strrpos($cut, ' ');
+			$s = trim($sp !== false && $sp >= 30 ? mb_substr($cut, 0, $sp) : $cut, " \t.:;,-_");
+		}
+		return $s;
 	}
 }

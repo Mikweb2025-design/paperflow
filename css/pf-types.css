@@ -1,0 +1,30 @@
+/* Paperflow - your own document types (settings card) and the subcategory of a document (field and small chip). */
+.pf-ty-card { display: grid; gap: 14px; align-content: start; align-self: start; }
+.pf-ty-card h3, .pf-ty-card h4, .pf-ty-card p { margin: 0; }
+.pf-ty-sub { font-size: 13px; line-height: 1.5; }
+.pf-ty-built, .pf-ty-own { list-style: none; margin: 4px 0 0; padding: 0; }
+.pf-ty-built { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-ty-built li { margin: 0; }
+.pf-ty-own { display: grid; gap: 6px; }
+.pf-ty-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 8px 6px 10px; border: 1px solid var(--pf-border); border-radius: 12px; margin: 0; }
+.pf-ty-row .pf-type-chip { max-width: 100%; height: auto; min-height: 24px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.pf-ty-meta { font-size: 12.5px; flex: 1 1 140px; min-width: 0; }
+.pf-ty-btns { display: inline-flex; gap: 2px; margin-left: auto; }
+.pf-ty-form { display: grid; gap: 12px; padding: 14px; border: 1px dashed color-mix(in srgb, var(--pf-accent) 45%, transparent); border-radius: 14px; }
+.pf-ty-form .pf-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.pf-ty-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.pf-ty-sw { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c); color: #fff; display: inline-grid; place-items: center; cursor: pointer; margin: 0; }
+.pf-ty-sw.on { border-color: var(--pf-text); box-shadow: 0 0 0 2px var(--pf-bg); }
+.pf-ty-sw:focus-visible { outline: 3px solid var(--pf-accent); outline-offset: 2px; }
+.pf-ty-prev { margin-top: 6px; }
+.pf-ty-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pf-ty-card .pf-set small { display: block; }
+/* subcategory */
+.pf-field-sub .pf-sub-in { width: 100%; min-width: 0; box-sizing: border-box; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--pf-border); background: var(--pf-card-solid, var(--pf-bg)); color: var(--pf-text); font: inherit; }
+.pf-field-sub small { display: block; margin-top: 4px; font-size: 12px; }
+.pf-doc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.pf-sub-chip { display: inline-flex; align-items: center; max-width: 100%; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 11px; font-weight: 600; color: var(--pf-text); background: color-mix(in srgb, var(--pf-text) 7%, transparent); border: 1px solid var(--pf-border); }
+.pf-sub-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-sheet-head .pf-sub-chip { margin-left: 4px; }
+.pf-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 480px) { .pf-ty-row { gap: 6px; } .pf-ty-btns { margin-left: 0; } .pf-sub-chip { max-width: 160px; } }

@@ -9,7 +9,7 @@ namespace OCA\Paperflow\Controller;
 
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
-use OCA\Paperflow\Domain\DocTypes;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Domain\Epc;
 use OCA\Paperflow\Domain\MiniPdf;
 use OCA\Paperflow\Domain\Pattern;
@@ -78,6 +78,15 @@ class ApiController extends Controller {
 		return $p;
 	}
 
+	/** 400 {"error":"subcategory"} when the request carries a subcategory that is not plain text up to 60 characters */
+	private function badSubcategory(): ?Response {
+		$b = $this->body();
+		if (array_key_exists('subcategory', $b) && !CustomTypes::cleanSubcategory($b['subcategory'])[1]) {
+			return new JSONResponse(['error' => 'subcategory'], Http::STATUS_BAD_REQUEST);
+		}
+		return null;
+	}
+
 	private function today(): string {
 		return date('Y-m-d', $this->time->getTime());
 	}
@@ -88,14 +97,14 @@ class ApiController extends Controller {
 			$this->settings->activate($uid);
 			$this->processor->ensureInbox($uid);
 			$all = $this->store->docs($uid, ['status' => ['filed', 'review', 'error', 'processing']], 3000);
-			$drawers = array_fill_keys(DocTypes::ALL, 0);
+			$drawers = array_fill_keys($this->settings->typeKeys($uid), 0);
 			$review = [];
 			$recent = [];
 			$errors = [];
 			$since = $this->time->getTime() - 7 * 86400;
 			foreach ($all as $d) {
 				if ($d['status'] === 'filed') {
-					$drawers[$d['type']]++;
+					$drawers[$d['type']] = ($drawers[$d['type']] ?? 0) + 1;
 					if (($d['filedAt'] ?? 0) >= $since) {
 						$recent[] = $d;
 					}
@@ -113,6 +122,7 @@ class ApiController extends Controller {
 				'errors' => $errors,
 				'recent' => array_map([$this->processor, 'present'], array_slice($recent, 0, 24)),
 				'drawers' => $drawers,
+				'subcategories' => CustomTypes::suggestions($all),
 				'total' => count($all),
 				'settings' => $this->settings->forUser($uid),
 				'level' => $this->tools->level(),
@@ -135,10 +145,10 @@ class ApiController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function docs(string $q = '', string $type = '', string $correspondent = '', string $tag = '', string $year = '', string $min = '', string $max = '', string $status = ''): Response {
-		return $this->guard(function (string $uid) use ($q, $type, $correspondent, $tag, $year, $min, $max, $status) {
+	public function docs(string $q = '', string $type = '', string $correspondent = '', string $tag = '', string $year = '', string $min = '', string $max = '', string $status = '', string $subcategory = ''): Response {
+		return $this->guard(function (string $uid) use ($q, $type, $correspondent, $tag, $year, $min, $max, $status, $subcategory) {
 			$f = ['status' => $status !== '' ? explode(',', $status) : ['filed', 'review']];
-			foreach (['q' => $q, 'type' => $type, 'correspondent' => $correspondent, 'tag' => $tag, 'year' => $year] as $k => $v) {
+			foreach (['q' => $q, 'type' => $type, 'correspondent' => $correspondent, 'tag' => $tag, 'year' => $year, 'subcategory' => $subcategory] as $k => $v) {
 				if ($v !== '') {
 					$f[$k] = $v;
 				}
@@ -188,12 +198,12 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function update(int $id): Response {
-		return $this->guard(fn (string $uid) => $this->processor->update($uid, $id, $this->body()));
+		return $this->badSubcategory() ?? $this->guard(fn (string $uid) => $this->processor->update($uid, $id, $this->body()));
 	}
 
 	#[NoAdminRequired]
 	public function accept(int $id): Response {
-		return $this->guard(fn (string $uid) => $this->processor->accept($uid, $id, $this->body()));
+		return $this->badSubcategory() ?? $this->guard(fn (string $uid) => $this->processor->accept($uid, $id, $this->body()));
 	}
 
 	#[NoAdminRequired]
@@ -339,7 +349,8 @@ class ApiController extends Controller {
 	public function overview(): Response {
 		return $this->guard(function (string $uid) {
 			$docs = array_values(array_filter($this->store->docs($uid, ['status' => ['filed', 'review']], 5000), fn ($d) => empty($d['dupOf'])));
-			$s = Stats::overview($docs, $this->today());
+			$s = Stats::overview($docs, $this->today(), 12, CustomTypes::spendingTypes($this->settings->customTypes($uid)));
+			$s['subcategories'] = CustomTypes::suggestions($docs);
 			$tags = [];
 			$corrs = [];
 			foreach ($docs as $d) {
@@ -360,13 +371,13 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function rules(): Response {
-		return $this->guard(fn (string $uid) => ['rules' => $this->store->rules($uid), 'fields' => Rules::FIELDS, 'ops' => Rules::OPS, 'actions' => Rules::ACTIONS, 'types' => DocTypes::ALL]);
+		return $this->guard(fn (string $uid) => ['rules' => $this->store->rules($uid), 'fields' => Rules::FIELDS, 'ops' => Rules::OPS, 'actions' => Rules::ACTIONS, 'types' => $this->settings->typeKeys($uid)]);
 	}
 
 	#[NoAdminRequired]
 	public function saveRule(): Response {
 		return $this->guard(function (string $uid) {
-			$r = Rules::sanitize($this->body());
+			$r = Rules::sanitize($this->body(), $this->settings->customTypes($uid));
 			if ($r === null) {
 				throw new \InvalidArgumentException('rule');
 			}
@@ -388,7 +399,7 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function testRule(): Response {
 		return $this->guard(function (string $uid) {
-			$r = Rules::sanitize($this->body() + ['actions' => [['action' => 'review']]]);
+			$r = Rules::sanitize($this->body() + ['actions' => [['action' => 'review']]], $this->settings->customTypes($uid));
 			if ($r === null) {
 				return ['count' => 0, 'sample' => []];
 			}
@@ -400,6 +411,69 @@ class ApiController extends Controller {
 				}
 			}
 			return ['count' => count($hits), 'sample' => array_slice($hits, 0, 5)];
+		});
+	}
+
+	// ---- the user's own document types -----------------------------------------------------------------------------
+
+	private function typesPayload(string $uid): array {
+		return ['types' => $this->settings->customTypes($uid), 'max' => CustomTypes::MAX_TYPES, 'palette' => CustomTypes::PALETTE, 'maxLabel' => CustomTypes::MAX_LABEL, 'maxKeywords' => CustomTypes::MAX_KEYWORDS];
+	}
+
+	#[NoAdminRequired]
+	public function types(): Response {
+		return $this->guard(fn (string $uid) => $this->typesPayload($uid));
+	}
+
+	/** add a type (no key) or edit one (key = c1, c2 ...): {key?, label, color, keywords, spending} */
+	#[NoAdminRequired]
+	public function saveType(): Response {
+		return $this->guard(function (string $uid) {
+			$in = $this->body();
+			$key = isset($in['key']) && is_string($in['key']) && $in['key'] !== '' ? $in['key'] : null;
+			if (array_key_exists('key', $in) && $key === null && $in['key'] !== null && $in['key'] !== '') {
+				throw new \InvalidArgumentException('key');
+			}
+			[$entry, $bad] = $this->settings->saveCustomType($uid, $in, $key);
+			if ($entry === null) {
+				if ($bad === ['limit']) {
+					return new JSONResponse(['error' => 'limit', 'max' => CustomTypes::MAX_TYPES], Http::STATUS_BAD_REQUEST);
+				}
+				throw new \InvalidArgumentException(implode(',', $bad));
+			}
+			return ['type' => $entry] + $this->typesPayload($uid);
+		});
+	}
+
+	/** how many documents and rules use one of the user's types (the confirmation before deleting it) */
+	#[NoAdminRequired]
+	public function typeUsage(string $key): Response {
+		return $this->guard(function (string $uid) use ($key) {
+			if (CustomTypes::find($this->settings->customTypes($uid), $key) === null) {
+				throw new NotFoundException();
+			}
+			$p = CustomTypes::purgeRules($this->store->rules($uid), $key);
+			return ['key' => $key, 'docs' => $this->store->countType($uid, $key), 'rules' => count($p['delete']) + count($p['update'])];
+		});
+	}
+
+	/** deletes one of the user's types: its documents go back to "other", the rules that need it are removed (or lose that action) */
+	#[NoAdminRequired]
+	public function deleteType(string $key): Response {
+		return $this->guard(function (string $uid) use ($key) {
+			if (CustomTypes::find($this->settings->customTypes($uid), $key) === null) {
+				throw new NotFoundException();
+			}
+			$docs = $this->store->reassignType($uid, $key, 'other');
+			$p = CustomTypes::purgeRules($this->store->rules($uid), $key);
+			foreach ($p['delete'] as $rid) {
+				$this->store->deleteRule($uid, $rid);
+			}
+			foreach ($p['update'] as $r) {
+				$this->store->saveRule($uid, $r);
+			}
+			$this->settings->removeCustomType($uid, $key);
+			return ['deleted' => $key, 'docs' => $docs, 'rulesRemoved' => count($p['delete']), 'rulesChanged' => count($p['update'])] + $this->typesPayload($uid);
 		});
 	}
 

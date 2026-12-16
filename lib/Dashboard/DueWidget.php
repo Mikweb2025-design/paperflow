@@ -10,7 +10,7 @@ namespace OCA\Paperflow\Dashboard;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Amounts;
 use OCA\Paperflow\Domain\Dates;
-use OCA\Paperflow\Domain\DocTypes;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Notification\Notifier;
 use OCA\Paperflow\Service\Settings;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -82,7 +82,7 @@ class DueWidget implements IAPIWidgetV2, IButtonWidget, IIconWidget {
 		foreach ($docs as $d) {
 			$days = Dates::diffDays($today, (string)$d['due']);
 			$when = $days === 0 ? $t['today'] : ($days > 0 ? sprintf($t['in'], $days) : sprintf($t['ago'], -$days));
-			$title = ($d['correspondent'] ?: DocTypes::label($d['type'], $lang)) . ($d['amount'] !== null ? ' · ' . Amounts::format($d['amount'], $lang) . ' ' . $d['currency'] : '');
+			$title = ($d['correspondent'] ?: CustomTypes::label($d['type'], $this->settings->customTypes($userId), $lang)) . ($d['amount'] !== null ? ' · ' . Amounts::format($d['amount'], $lang) . ' ' . $d['currency'] : '');
 			$level = $days < 0 ? 'overdue' : ($days <= 3 ? 'urgent' : ($days <= 14 ? 'soon' : 'later'));
 			$items[] = new WidgetItem($title, Notifier::date((string)$d['due'], $lang) . ' · ' . $when, $base . '#doc/' . $d['id'],
 				$this->urls->getAbsoluteURL($this->urls->imagePath('paperflow', 'due-' . $level . '.svg')), (string)$d['id']);

@@ -43,6 +43,10 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   86,35 EUR.pdf`) and moved to `/Paperflow/Archive/{year}/{type}/`, collaborative tags applied. Rules ("if sender is
   X → tag Y, folder Z, file directly"). Below a confidence threshold a document waits in the **review queue**
   (swipe right to file, left to skip, keyboard shortcuts, confidence bars). **Every action can be undone.**
+* **Your own types and subcategories** (0.12): up to 20 document types of your own (name, colour, keywords for automatic recognition) next to the built-in ones, and a free
+  subcategory per document with suggestions ("Flat 2026", "Car insurance"). Both work in review, filters, rules, bulk edit and the `{type}` / `{subcategory}` placeholders.
+  File names can also use `{subject}` (the subject line of a letter) and `{status}` (done when paid); every placeholder is a button with an explanation in the settings.
+* **Page count** (0.12): "Page 1 of N" in the review card and a "N p." badge on the thumbnails.
 * **Deadlines**: notifications before payment and cancellation dates, optional private calendar "Paperflow",
   dashboard widget "Due soon".
 * **Search**: full text (also of scans) in the app and in the Nextcloud unified search; filters by type, sender,

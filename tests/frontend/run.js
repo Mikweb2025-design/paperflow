@@ -12,6 +12,7 @@ require(path.join(root, 'js/pf-flow.js')); // merges the money flow strings into
 require(path.join(root, 'js/pf-income.js')); // merges the income strings into S
 require(path.join(root, 'js/pf-radar.js')); // merges the deadline radar strings into S
 require(path.join(root, 'js/pf-asn.js')); // merges the archive number strings into S
+require(path.join(root, 'js/pf-types.js')); // merges the document type and subcategory strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {
   ok(keys.every((k) => k in S[l]), l + ' misses keys: ' + keys.filter((k) => !(k in S[l])).join(','));
@@ -30,10 +31,10 @@ for (const k of used) { if (!k.endsWith('_')) { ok(k in S.en, 'missing string ' 
 const PF = require(path.join(root, 'js/pf-core.js'));
 for (const ty of PF.TYPES) { ok(('type_' + ty) in S.en && ('types_' + ty) in S.en, 'type label ' + ty); }
 for (const k of ['payment', 'cancellation', 'end', 'warranty']) { ok(('kind_' + k) in S.en, 'kind ' + k); }
-for (const k of ['type', 'correspondent', 'date', 'amount', 'iban', 'due', 'invoiceNo', 'tags']) { ok(('f_' + k) in S.en, 'field ' + k); }
+for (const k of ['type', 'correspondent', 'date', 'amount', 'iban', 'due', 'invoiceNo', 'tags', 'subcategory']) { ok(('f_' + k) in S.en, 'field ' + k); }
 for (const k of ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt']) { ok(('op_' + k) in S.en, 'op ' + k); }
-for (const k of ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review']) { ok(('ra_' + k) in S.en, 'action ' + k); }
-for (const k of ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title']) { ok(('rf_' + k) in S.en, 'rule field ' + k); }
+for (const k of ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory']) { ok(('ra_' + k) in S.en, 'action ' + k); }
+for (const k of ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory']) { ok(('rf_' + k) in S.en, 'rule field ' + k); }
 for (const k of ['bill', 'overdue', 'expected', 'income', 'cancel_by']) { ok(('cf_k_' + k) in S.en, 'cash flow kind ' + k); }
 for (const k of ['sent', 'confirmed', 'ended', 'no_reply', 'billed_after']) { ok(('cx_st_' + k) in S.en, 'cancellation status ' + k); }
 for (const k of ['customer', 'contract', 'policy', 'phone', 'meter']) { ok(('cx_ref_' + k) in S.en, 'cancellation reference ' + k); }

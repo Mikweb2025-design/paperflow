@@ -9,7 +9,7 @@ namespace OCA\Paperflow\Search;
 
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Amounts;
-use OCA\Paperflow\Domain\DocTypes;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Service\Settings;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -44,10 +44,11 @@ class DocumentProvider implements IProvider {
 		$offset = (int)($query->getCursor() ?? 0);
 		$limit = max(1, $query->getLimit());
 		$lang = $this->settings->lang($uid);
+		$custom = $this->settings->customTypes($uid);
 		$entries = [];
 		foreach ($this->store->search($uid, $term, $limit, $offset) as $d) {
 			$text = $this->store->getText($uid, $d['id']);
-			$sub = array_filter([DocTypes::label($d['type'], $lang), $d['correspondent'], $d['date'],
+			$sub = array_filter([CustomTypes::label($d['type'], $custom, $lang), $d['correspondent'], $d['date'],
 				$d['amount'] === null ? null : Amounts::format($d['amount'], $lang) . ' ' . $d['currency'], self::snippet($text, $term)]);
 			$thumb = !empty($d['fields']['thumb']) ? $this->urls->linkToRouteAbsolute('paperflow.api.thumb', ['id' => $d['id']]) : $this->urls->getAbsoluteURL($this->urls->imagePath('paperflow', 'app-dark.svg'));
 			$entries[] = new SearchResultEntry($thumb, $d['name'], implode(' · ', $sub), $this->urls->linkToRouteAbsolute('paperflow.page.index') . '#doc/' . $d['id'], 'icon-file', false);

@@ -18,16 +18,35 @@
     if (s == null) { return key; }
     return String(s).replace(/\{(\w+)\}/g, function (m, k) { return params && params[k] != null ? params[k] : m; });
   };
-  PF.typeLabel = function (type, plural) { return PF.t((plural ? 'types_' : 'type_') + (PF.TYPES.indexOf(type) >= 0 ? type : 'other')); };
-  PF.typeColor = function (type) { return PF.COLORS[type] || PF.COLORS.other; };
+  /* the user's own document types (settings.customTypes of the server): key c1, c2 ... -> {key, label, color, keywords, spending}. A key that is not known
+   * (type deleted, or a stale value) is shown like "other". Labels are plain text: always put them in with textContent, never as HTML. */
+  PF.custom = {};
+  PF.customList = [];
+  PF.setCustomTypes = function (list) {
+    PF.custom = {}; PF.customList = [];
+    (Array.isArray(list) ? list : []).forEach(function (e) {
+      if (e && typeof e.key === 'string' && /^c[1-9]\d{0,5}$/.test(e.key) && typeof e.label === 'string' && !PF.custom[e.key]) {
+        var c = { key: e.key, label: e.label, color: /^#[0-9a-fA-F]{6}$/.test(e.color || '') ? e.color : '#2563eb', keywords: Array.isArray(e.keywords) ? e.keywords.slice() : [], spending: e.spending === true };
+        PF.custom[e.key] = c; PF.customList.push(c);
+      }
+    });
+  };
+  /* every type the user can pick: the built-in ones, then their own */
+  PF.allTypes = function () { return PF.TYPES.concat(PF.customList.map(function (c) { return c.key; })); };
+  PF.isType = function (type) { return PF.TYPES.indexOf(type) >= 0 || Object.prototype.hasOwnProperty.call(PF.custom, type); };
+  PF.typeLabel = function (type, plural) {
+    if (Object.prototype.hasOwnProperty.call(PF.custom, type)) { return PF.custom[type].label; }
+    return PF.t((plural ? 'types_' : 'type_') + (PF.TYPES.indexOf(type) >= 0 ? type : 'other'));
+  };
+  PF.typeColor = function (type) { return Object.prototype.hasOwnProperty.call(PF.custom, type) ? PF.custom[type].color : (PF.COLORS[type] || PF.COLORS.other); };
   PF.typeIcon = function (type) {
     return ({ invoice: 'file', receipt: 'tag', contract: 'edit', insurance: 'shield', tax: 'calendar', bank: 'chart', payslip: 'paid', medical: 'medical', warranty: 'shield', letter: 'mail', other: 'file' })[type] || 'file';
   };
 
   /* automatic document art: a small generated picture per document type, used when there is no thumbnail */
   PF.docArt = function (type) {
-    type = PF.TYPES.indexOf(type) >= 0 ? type : 'other';
     var c = PF.typeColor(type);
+    type = PF.TYPES.indexOf(type) >= 0 ? type : 'other';
     var svg = PF.svg('svg', { viewBox: '0 0 120 160', class: 'pf-art pf-art-' + type, 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' });
     var add = function (tag, attrs) { svg.appendChild(PF.svg(tag, attrs)); };
     var line = function (x, y, w, op) { add('rect', { x: x, y: y, width: w, height: 4, rx: 2, fill: '#c9c8d8', opacity: op == null ? 0.85 : op }); };
@@ -160,12 +179,44 @@
   PF.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   PF.initials = function (name) { var w = String(name || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); };
   PF.hue = function (s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 360; } return h; };
+  /* page count of a document (issue #7): only documents with more than one page get a badge or a "Page 1 of N" line; old rows without a count show nothing */
+  PF.pageCount = function (doc) { var n = parseInt(doc && doc.pages, 10); return n > 1 ? n : 0; };
+  PF.pagesLabel = function (doc) { var n = PF.pageCount(doc); return n ? PF.t('pg_n', { n: n }) : ''; };
+  PF.pageBadge = function (doc) {
+    var n = PF.pageCount(doc);
+    if (!n) { return null; }
+    return PF.h('span', { class: 'pf-doc-pages', title: PF.pagesLabel(doc), 'aria-hidden': 'true', text: PF.t('pg_badge', { n: n }) });
+  };
+  PF.pageOf = function (doc) {
+    var n = PF.pageCount(doc);
+    return n ? PF.h('p', { class: 'pf-page-of', text: PF.t('pg_of', { p: 1, n: n }) }) : null;
+  };
+  /* the placeholders of the name/folder patterns, in the order the settings page shows them (same list as Pattern::PLACEHOLDERS in PHP) */
+  PF.PLACEHOLDERS = ['date', 'year', 'month', 'day', 'correspondent', 'type', 'amount', 'currency', 'invoice', 'title', 'original', 'tag', 'subject', 'status', 'subcategory'];
+  PF.STATUS_DONE = { de: 'erledigt', it: 'fatto', en: 'done' };
+  /* placeholders a pattern uses that do not exist (mirrors Pattern::unknown) */
+  PF.patternUnknown = function (pattern) {
+    var out = [], re = /\{(\w+)\}/g, m;
+    while ((m = re.exec(String(pattern || '')))) { if (PF.PLACEHOLDERS.indexOf(m[1]) < 0 && out.indexOf(m[1]) < 0) { out.push(m[1]); } }
+    return out;
+  };
+  /* placeholders that come out empty for this sample document (the quiet hint under the field) */
+  PF.patternEmpty = function (pattern, doc) {
+    var out = [], re = /\{(\w+)\}/g, m, seen = {};
+    while ((m = re.exec(String(pattern || '')))) {
+      if (PF.PLACEHOLDERS.indexOf(m[1]) < 0 || seen[m[1]]) { continue; }
+      seen[m[1]] = 1;
+      if (PF.pattern('{' + m[1] + '}', doc, true) === '') { out.push(m[1]); }
+    }
+    return out;
+  };
   /* pattern preview, mirrors lib/Domain/Pattern.php for the settings page */
   PF.pattern = function (pattern, doc, folder) {
     var v = {
       date: doc.date || '', year: doc.date ? doc.date.slice(0, 4) : (folder ? doc.fallbackYear || '' : ''), month: doc.date ? doc.date.slice(5, 7) : '', day: doc.date ? doc.date.slice(8, 10) : '',
       correspondent: doc.correspondent || '', type: PF.typeLabel(doc.type || 'other', folder), amount: doc.amount == null ? '' : PF.amountInput(doc.amount) + (doc.currency ? ' ' + doc.currency : ''),
-      currency: doc.currency || '', invoice: doc.invoiceNo || '', title: doc.title || '', original: String(doc.original || '').replace(/\.[A-Za-z0-9]{1,5}$/, ''), tag: (doc.tags || [])[0] || ''
+      currency: doc.currency || '', invoice: doc.invoiceNo || '', title: doc.title || '', original: String(doc.original || '').replace(/\.[A-Za-z0-9]{1,5}$/, ''), tag: (doc.tags || [])[0] || '',
+      subject: String(String(doc.subject || '').trim() || String(doc.title || '').trim()).slice(0, 60), status: doc.paid ? (PF.STATUS_DONE[PF.lang] || PF.STATUS_DONE.en) : '', subcategory: String(doc.subcategory || '').trim()
     };
     var seg = function (s) { return String(s).replace(/[\x00-\x1F\x7F/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ .\t\-_]+|[ .\t\-_]+$/g, '').slice(0, 120); };
     var original = seg(v.original);

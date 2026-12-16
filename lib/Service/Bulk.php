@@ -18,9 +18,9 @@ use OCP\Files\NotFoundException;
  */
 class Bulk {
 	/** the API's short names -> the operation names of the planner */
-	public const OPS = ['tag_add' => 'tag_add', 'tag_remove' => 'tag_remove', 'type' => 'set_type', 'correspondent' => 'set_correspondent', 'paid' => 'mark_paid', 'unpaid' => 'mark_unpaid',
+	public const OPS = ['tag_add' => 'tag_add', 'tag_remove' => 'tag_remove', 'type' => 'set_type', 'subcategory' => 'set_subcategory', 'correspondent' => 'set_correspondent', 'paid' => 'mark_paid', 'unpaid' => 'mark_unpaid',
 		'folder' => 'move', 'reprocess' => 'reprocess', 'delete' => 'delete'];
-	private const VALUE_KEY = ['tag_add' => 'tag', 'tag_remove' => 'tag', 'type' => 'type', 'correspondent' => 'correspondent', 'folder' => 'folder'];
+	private const VALUE_KEY = ['tag_add' => 'tag', 'tag_remove' => 'tag', 'type' => 'type', 'subcategory' => 'subcategory', 'correspondent' => 'correspondent', 'folder' => 'folder'];
 	public const MAX = 500;
 
 	public function __construct(private Store $store, private Processor $processor, private Settings $settings, private ITimeFactory $time) {
@@ -64,7 +64,7 @@ class Bulk {
 		$short = $o['op'];
 		$docs = $this->store->docs($uid, ['ids' => $o['ids'], 'status' => ['filed', 'review', 'error', 'ignored']], self::MAX + 1);
 		$root = $this->archiveRoot($uid);
-		$plan = BulkPlan::plan([$o['plan']], $docs, ['archiveRoot' => '/' . $root, 'today' => date('Y-m-d', $this->time->getTime())]);
+		$plan = BulkPlan::plan([$o['plan']], $docs, ['archiveRoot' => '/' . $root, 'today' => date('Y-m-d', $this->time->getTime()), 'customTypes' => $this->settings->typeKeys($uid)]);
 		if (!$plan['ok'] || $plan['opErrors'] !== []) {
 			throw new \InvalidArgumentException((string)($plan['opErrors'][0]['code'] ?? $plan['error']['code'] ?? 'op'));
 		}
@@ -128,6 +128,12 @@ class Bulk {
 					return false;
 				}
 				$this->processor->update($uid, $id, ['tags' => array_values(array_diff($doc['tags'], [$v]))]);
+				return true;
+			case 'subcategory':
+				if ((string)($doc['subcategory'] ?? '') === (string)$v) {
+					return false;
+				}
+				$this->processor->update($uid, $id, ['subcategory' => $v === '' ? null : $v]);
 				return true;
 			case 'type':
 			case 'correspondent':

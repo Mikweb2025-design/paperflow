@@ -94,7 +94,7 @@
       h('div', { class: 'pf-scan-side' }, this.status, readout));
     this.drawers = {};
     var cab = h('div', { class: 'pf-cabinet', role: 'list', 'aria-label': PF.t('drawers') });
-    PF.TYPES.forEach(function (t) {
+    PF.allTypes().forEach(function (t) {
       var n = h('b', { class: 'pf-dr-n', text: '0' });
       var d = h('button', { type: 'button', class: 'pf-drawer', role: 'listitem', dataset: { type: t }, style: { '--c': PF.typeColor(t) }, onclick: function () { if (self.opts.onDrawer) { self.opts.onDrawer(t); } } },
         h('span', { class: 'pf-dr-inside', 'aria-hidden': 'true' }),
@@ -131,7 +131,7 @@
     var self = this;
     this.counts = Object.assign({}, counts);
     this.review = review;
-    PF.TYPES.forEach(function (t) { self.drawers[t].n.textContent = String(counts[t] || 0); self.drawers[t].el.classList.toggle('has', (counts[t] || 0) > 0); });
+    PF.allTypes().forEach(function (t) { if (!self.drawers[t]) { return; } self.drawers[t].n.textContent = String(counts[t] || 0); self.drawers[t].el.classList.toggle('has', (counts[t] || 0) > 0); });
     this.drawers.review.n.textContent = String(review);
     this.drawers.review.el.classList.toggle('has', review > 0);
   };
@@ -209,7 +209,7 @@
 
   /* the page flies on an arc into its drawer, which opens, swallows it and counts up */
   Machine.prototype.fly = function (doc, fromEl, delay) {
-    var target = doc.status === 'filed' ? this.drawers[doc.type] : this.drawers.review;
+    var target = doc.status === 'filed' ? (this.drawers[doc.type] || this.drawers.other) : this.drawers.review;
     if (!target) { target = this.drawers.other; }
     var self = this;
     var bump = function () {

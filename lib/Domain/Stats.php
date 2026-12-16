@@ -32,7 +32,8 @@ final class Stats {
 		return (string)(array_key_first($c) ?? 'EUR');
 	}
 
-	public static function overview(array $docs, string $today, int $months = 12): array {
+	/** @param list<string> $spending the types that count as money paid (DocTypes::SPENDING plus the user's own types marked as spending) */
+	public static function overview(array $docs, string $today, int $months = 12, array $spending = DocTypes::SPENDING): array {
 		$ms = self::months($today, $months);
 		$idx = array_flip($ms);
 		$cur = self::mainCurrency($docs);
@@ -68,7 +69,7 @@ final class Stats {
 			if ($date > $top[$corr]['last']) {
 				$top[$corr]['last'] = $date;
 			}
-			if ($amt !== null && $amt > 0 && in_array($type, DocTypes::SPENDING, true)) {
+			if ($amt !== null && $amt > 0 && in_array($type, $spending, true)) {
 				$top[$corr]['amount'] += $amt;
 				if ($date !== '' && isset($idx[substr($date, 0, 7)])) {
 					$byCorr[$corr] ??= array_fill(0, count($ms), 0);
