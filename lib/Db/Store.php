@@ -461,6 +461,17 @@ class Store {
 		$q->delete('pf_reports')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 	}
 
+	/** the ids of every document of a user, without the usual limit (for the clean-up when the account is deleted) @return list<int> */
+	public function docIds(string $uid): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('id')->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$ids = [];
+		foreach ($q->executeQuery()->fetchAll() as $r) {
+			$ids[] = (int)$r['id'];
+		}
+		return $ids;
+	}
+
 	/** removes everything of a user (account deleted) */
 	public function purgeUser(string $uid): void {
 		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports'] as $t) {

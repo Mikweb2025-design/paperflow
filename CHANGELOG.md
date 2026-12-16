@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0 - 2026-12-16
+
+Both changes come from pull requests by meltzow (#11 and #12). They are related to the issues #8 and #10.
+
+- **Base type for your own document types** (#12). A custom type such as *Service invoice* can choose a built-in type as its base. It keeps its own name, colour and key for filters and file names, and the checks that depend on the type use the base: Pay run, the SEPA payment QR, subscription detection, bank matching, warranty, expense reports and tax packages.
+- **"Counts as spending" is respected everywhere** (#12). Cashflow, Money Flow and Income & Expenses used fixed lists of built-in types, so an amount could appear in the overview and be missing in the other views.
+- **Colour swatches** (#12) of the custom types are visible again in the add and edit form (the Nextcloud button theme drew over them).
+- **Scan quality** (#11). The scanner starts in manual mode and warns when a photo may be too blurry or too poor for OCR; you can retake it or use it anyway.
+- **Page by page review** (#11). Compare the captured photo and the recognized text page by page, with a zoomable photo and a retake for every page.
+- **Text locations in a PDF** (#11). Review shows where the recognized lines are in the PDF and highlights the selected line. A PDF can be analysed again in the browser, also an inbox import. The locations belong to the exact file revision: if the PDF changes they are no longer used, and they are removed with the document.
+- **Account deletion** now also removes the thumbnails and the stored text locations of the user from the app data folder (before, only the database rows were removed).
+
 ## 0.12.0 - 2026-12-16
 
 Everything in this release answers requests from users (issues #5, #7, #8 and #9) and a pull request from meltzow (#6).

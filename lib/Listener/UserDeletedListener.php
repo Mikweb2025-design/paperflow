@@ -7,19 +7,40 @@ declare(strict_types=1);
 
 namespace OCA\Paperflow\Listener;
 
+use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\Files\AppData\IAppDataFactory;
 use OCP\User\Events\UserDeletedEvent;
 
 /** @template-implements IEventListener<Event> */
 class UserDeletedListener implements IEventListener {
-	public function __construct(private Store $store) {
+	public function __construct(private Store $store, private IAppDataFactory $appDataFactory) {
 	}
 
 	public function handle(Event $event): void {
 		if ($event instanceof UserDeletedEvent) {
-			$this->store->purgeUser($event->getUser()->getUID());
+			$uid = $event->getUser()->getUID();
+			$this->removeStoredFiles($this->store->docIds($uid));
+			$this->store->purgeUser($uid);
+		}
+	}
+
+	/** the thumbnails and the stored text locations (they contain recognized text) live in the app data folder, not in the user's files */
+	private function removeStoredFiles(array $ids): void {
+		try {
+			$folder = $this->appDataFactory->get(Application::APP_ID)->getFolder('thumbs');
+		} catch (\Throwable) {
+			return;
+		}
+		foreach ($ids as $id) {
+			foreach ([$id . '.jpg', $id . '-pdf-evidence.json'] as $name) {
+				try {
+					$folder->getFile($name)->delete();
+				} catch (\Throwable) {
+				}
+			}
 		}
 	}
 }
