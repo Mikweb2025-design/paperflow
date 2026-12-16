@@ -10,6 +10,7 @@ namespace OCA\Paperflow\Service;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\AskParser;
 use OCA\Paperflow\Domain\Cashflow;
+use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Domain\Recurrence;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
@@ -32,7 +33,9 @@ class Insights {
 		$docs = $this->store->docs($uid, ['status' => $status], 5000);
 		$texts = $withText ? $this->store->texts($uid, array_column($docs, 'id')) : [];
 		$out = [];
+		$types = $this->settings->customTypes($uid);
 		foreach ($docs as $d) {
+			$d = CustomTypes::annotate($d, $types);
 			if (!empty($d['dupOf'])) {
 				continue; // a copy must not count twice
 			}
@@ -41,7 +44,7 @@ class Insights {
 				$tags[] = 'tax:' . $d['taxCat'];
 			}
 			$out[] = [
-				'id' => $d['id'], 'type' => $d['type'], 'correspondent' => $d['correspondent'], 'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'],
+				'id' => $d['id'], 'type' => $d['type'], 'baseType' => $d['baseType'], 'countsAsSpending' => $d['countsAsSpending'] ?? null, 'correspondent' => $d['correspondent'], 'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'],
 				'tags' => $tags, 'text' => $texts[$d['id']] ?? '', 'due' => $d['due'], 'dueKind' => $d['dueKind'], 'paid' => $d['paid'], 'product' => $d['product'],
 				'title' => $d['fields']['title'] ?? null, 'name' => $d['name'], 'filename' => $d['name'], 'path' => $d['path'], 'fileId' => $d['fileId'], 'status' => $d['status'], 'invoiceNo' => $d['invoiceNo'],
 				'warrantyEnd' => $d['warrantyEnd'], 'period' => $d['period'], 'pages' => max(1, (int)$d['pages']), 'size' => $d['size'], 'paidAt' => $d['paidAt'], 'category' => $d['taxCat'] ?? null,

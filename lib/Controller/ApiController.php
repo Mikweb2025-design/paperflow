@@ -10,6 +10,7 @@ namespace OCA\Paperflow\Controller;
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\CustomTypes;
+use OCA\Paperflow\Domain\DocTypes;
 use OCA\Paperflow\Domain\Epc;
 use OCA\Paperflow\Domain\MiniPdf;
 use OCA\Paperflow\Domain\Pattern;
@@ -168,12 +169,13 @@ class ApiController extends Controller {
 	public function doc(int $id): Response {
 		return $this->guard(function (string $uid) use ($id) {
 			$d = $this->store->getDoc($uid, $id) ?? throw new NotFoundException();
+			$d = CustomTypes::annotate($d, $this->settings->customTypes($uid));
 			$out = $this->processor->present($d);
 			$text = $this->store->getText($uid, $id);
 			$out['text'] = mb_substr($text, 0, 20000);
 			// "pay with one scan": SEPA QR (EPC069-12 / GiroCode) for open bills with IBAN and amount in EUR
 			$out['epc'] = null;
-			if (!$d['paid'] && !empty($d['iban']) && ($d['amount'] ?? 0) > 0 && in_array($d['type'], ['invoice', 'tax', 'medical', 'insurance', 'other'], true)) {
+			if (!$d['paid'] && !empty($d['iban']) && ($d['amount'] ?? 0) > 0 && in_array(DocTypes::baseType($d), ['invoice', 'tax', 'medical', 'insurance', 'other'], true)) {
 				try {
 					$label = ['de' => 'Rechnung', 'it' => 'Fattura', 'en' => 'Invoice'][$this->settings->lang($uid)] ?? 'Invoice';
 					$b = Epc::fromDocument($d, $text, $label);
@@ -425,7 +427,7 @@ class ApiController extends Controller {
 		return $this->guard(fn (string $uid) => $this->typesPayload($uid));
 	}
 
-	/** add a type (no key) or edit one (key = c1, c2 ...): {key?, label, color, keywords, spending} */
+	/** add a type (no key) or edit one (key = c1, c2 ...): {key?, label, color, keywords, spending, baseType?} */
 	#[NoAdminRequired]
 	public function saveType(): Response {
 		return $this->guard(function (string $uid) {

@@ -60,6 +60,14 @@ NODE_PATH="$playwright_dir/node_modules" bash tests/e2e/run-archive-naming.sh
 
 The runner starts and stops its own container using a loopback port and synthetic documents. The PHP and JavaScript naming tests are also part of `bin/pack.sh`.
 
+Run the custom document type browser test with the same setup. It checks colours when creating and
+editing a type, invoice processing, and the independent effect of the spending switch. The runner
+creates an empty test account.
+
+```sh
+NODE_PATH="$playwright_dir/node_modules" bash tests/e2e/run-archive-naming.sh custom-types
+```
+
 ```sh
 docker run -d --name nc-paperflow -p 8740:80 -e SQLITE_DATABASE=nc -e NEXTCLOUD_ADMIN_USER=admin \
   -e NEXTCLOUD_ADMIN_PASSWORD=<pw> -e NEXTCLOUD_TRUSTED_DOMAINS="localhost 127.0.0.1" nextcloud:32

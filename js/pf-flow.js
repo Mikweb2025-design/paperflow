@@ -42,8 +42,10 @@
    * -> {year, years, currency, total, count, prevTotal, sources:[{key,label,value,count,other,color,n}], targets:[{key,value,count}], links:[{s,t,value}]} */
   FL.build = function (docs, o) {
     o = o || {};
-    var top = Math.max(1, o.top || 8), spend = {};
-    FL.SPEND.forEach(function (ty) { spend[ty] = 1; });
+    var top = Math.max(1, o.top || 8), spend = Object.create(null);
+    var custom = (root.PF && root.PF.customList || []).filter(function (type) { return type.spending; });
+    var spendingTypes = FL.SPEND.concat(custom.map(function (type) { return type.key; }));
+    spendingTypes.forEach(function (ty) { spend[ty] = 1; });
     var rows = (docs || []).filter(function (d) { return d && spend[d.type] && d.amount > 0 && /^\d{4}-/.test(d.date || '') && !FL.isIncome(d); });
     var years = [], seen = {};
     rows.forEach(function (d) { var y = +d.date.slice(0, 4); if (!seen[y]) { seen[y] = 1; years.push(y); } });
@@ -76,7 +78,7 @@
       rest.forEach(function (s) { agg.value += s.value; agg.count += s.count; Object.keys(s.byType).forEach(function (ty) { agg.byType[ty] = (agg.byType[ty] || 0) + s.byType[ty]; }); });
       out.sources.push({ key: null, label: '', value: agg.value, count: agg.count, other: true, color: '#94a3b8', n: rest.length, byType: agg.byType });
     }
-    var order = FL.SPEND.filter(function (ty) { return types[ty]; }).sort(function (a, b) { return types[b].value - types[a].value; });
+    var order = spendingTypes.filter(function (ty) { return types[ty]; }).sort(function (a, b) { return types[b].value - types[a].value; });
     order.forEach(function (ty) { out.targets.push({ key: ty, value: types[ty].value, count: types[ty].count }); });
     out.sources.forEach(function (src, si) {
       order.forEach(function (ty, ti) {

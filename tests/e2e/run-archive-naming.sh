@@ -3,6 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+suite="${1:-archive-naming}"
+case "$suite" in
+  archive-naming|custom-types) ;;
+  *) echo "Usage: $0 [archive-naming|custom-types]" >&2; exit 2 ;;
+esac
+
 image="${PF_ARCHIVE_TEST_IMAGE:-paperflow-local-server-ocr:34}"
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build -t "$image" dev/ocr-lab
@@ -38,4 +44,9 @@ fi
 
 docker exec -u www-data "$PF_ARCHIVE_TEST_CONTAINER" php occ app:disable firstrunwizard
 docker exec -u www-data "$PF_ARCHIVE_TEST_CONTAINER" php occ app:enable paperflow
-node --test tests/e2e/archive-naming.cjs
+if [ "$suite" = custom-types ]; then
+  export PF_TYPES_TEST_URL="$PF_ARCHIVE_TEST_URL" PF_TYPES_TEST_USER=typesproof PF_TYPES_TEST_PASSWORD
+  PF_TYPES_TEST_PASSWORD=$(openssl rand -hex 24)
+  docker exec -u www-data -e OC_PASS="$PF_TYPES_TEST_PASSWORD" "$PF_ARCHIVE_TEST_CONTAINER" php occ user:add --password-from-env "$PF_TYPES_TEST_USER"
+fi
+node --test "tests/e2e/$suite.cjs"

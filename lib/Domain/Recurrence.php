@@ -240,7 +240,7 @@ final class Recurrence {
 
 	private static function groupKey(array $d): string {
 		$k = Text::nameKey((string)$d['correspondent']) ?: Text::lower((string)$d['correspondent']);
-		return $k . '|' . (($d['type'] ?? '') === 'insurance' ? 'insurance' : 'bill');
+		return $k . '|' . (DocTypes::baseType($d) === 'insurance' ? 'insurance' : 'bill');
 	}
 
 	/**
@@ -257,11 +257,11 @@ final class Recurrence {
 			if (trim((string)($d['correspondent'] ?? '')) === '' || empty($d['date'])) {
 				continue;
 			}
-			if (($d['type'] ?? '') === 'contract') {
+			if (DocTypes::baseType($d) === 'contract') {
 				$contracts[Text::nameKey((string)$d['correspondent']) ?: Text::lower((string)$d['correspondent'])][] = $d;
 				continue;
 			}
-			if (!in_array($d['type'] ?? 'other', self::BILL_TYPES, true) || ($d['amount'] ?? null) === null || (int)$d['amount'] <= 0) {
+			if (!in_array(DocTypes::baseType($d), self::BILL_TYPES, true) || ($d['amount'] ?? null) === null || (int)$d['amount'] <= 0) {
 				continue;
 			}
 			$groups[self::groupKey($d)][] = $d;
@@ -336,7 +336,7 @@ final class Recurrence {
 			}
 			$conf = round(min(1.0, 0.35 + 0.13 * count($bills)) * $regularity, 2);
 			$items[] = [
-				'id' => substr(sha1($key), 0, 12), 'correspondent' => (string)$last['correspondent'], 'type' => (string)$last['type'], 'period' => $period,
+				'id' => substr(sha1($key), 0, 12), 'correspondent' => (string)$last['correspondent'], 'type' => (string)$last['type'], 'baseType' => DocTypes::baseType($last), 'period' => $period,
 				'periodDays' => $days, 'perYear' => $perYear, 'amount' => $amount, 'lastAmount' => (int)$last['amount'], 'currency' => $cur,
 				'yearly' => $amount * $perYear, 'monthly' => (int)round($amount * $perYear / 12), 'count' => count($bills), 'first' => (string)$bills[0]['date'],
 				'last' => (string)$last['date'], 'next' => $next, 'status' => $status, 'daysLate' => $status === 'missing' || $status === 'ended' ? $late : 0,

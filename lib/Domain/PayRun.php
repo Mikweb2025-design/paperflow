@@ -85,7 +85,7 @@ final class PayRun {
 		$items = [];
 		$skipped = ['noIban' => 0, 'badIban' => 0, 'foreign' => 0];
 		foreach ($docs as $d) {
-			if (!empty($d['paid']) || !empty($d['dupOf']) || !in_array($d['type'] ?? '', self::TYPES, true) || (int)($d['amount'] ?? 0) <= 0) {
+			if (!empty($d['paid']) || !empty($d['dupOf']) || !in_array(DocTypes::baseType($d), self::TYPES, true) || (int)($d['amount'] ?? 0) <= 0) {
 				continue;
 			}
 			if (!in_array($d['status'] ?? 'filed', ['filed', 'review'], true) || (!empty($d['due']) && ($d['dueKind'] ?? 'payment') !== 'payment')) {
