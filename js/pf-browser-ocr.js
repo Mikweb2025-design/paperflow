@@ -84,7 +84,10 @@
       try {
         var stack = root.PFStackEngine.create({ assets: cfg.assets, fontAssets: cfg.fontAssets });
         var settings = { signal: job.controller.signal, onProgress: function (progress) { send('progress', { progress: progress }); } };
-        var output = data.operation === 'probe' ? await E.probe(engine, { language: data.language, signal: job.controller.signal, onProgress: settings.onProgress }) : data.operation === 'stack-analyze' ? await stack.analyze(data.file, settings) : data.operation === 'stack-cut' ? await stack.cut(data.file, data.choices, settings) : await engine.process(data.file, { language: data.language, limits: data.limits, force: data.force === true, inspect: data.inspect === true, signal: job.controller.signal, onProgress: function (progress) { send('progress', { progress: progress }); } });
+        var output = data.operation === 'probe' ? await E.probe(engine, { language: data.language, signal: job.controller.signal, onProgress: settings.onProgress }) : data.operation === 'stack-analyze' ? await stack.analyze(data.file, settings) : data.operation === 'stack-cut' ? await stack.cut(data.file, data.choices, settings) : await engine.process(data.file, {
+          language: data.language, limits: data.limits, force: data.force === true, inspect: data.inspect === true,
+          analyze: data.operation === 'pdf-evidence', signal: settings.signal, onProgress: settings.onProgress,
+        });
         send('result', { result: output });
       } catch (e) { send('error', { code: e.name === 'AbortError' ? 'cancelled' : (e.code || 'invalid') }); }
       finally { if (pending === job) { pending = null; } }

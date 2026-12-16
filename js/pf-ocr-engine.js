@@ -35,6 +35,82 @@
     canvas.width = canvas.height = 0;
     return rotated;
   }
+
+  function boundedRect(x0, y0, x1, y1) {
+    var rect = [Math.max(0, x0), Math.max(0, y0), Math.min(1, x1), Math.min(1, y1)];
+    return rect[2] > rect[0] && rect[3] > rect[1] ? rect : null;
+  }
+
+  function appendLine(lines, text, rect) {
+    if (rect && text.trim() && lines.length < 500) {
+      lines.push({ text: Array.from(text.trim()).slice(0, 1000).join(''), rect: rect });
+    }
+  }
+
+  // Tesseract saw the rotated raster. Convert its line positions back to the displayed PDF.
+  E.tsvLines = function (tsv, width, height, rotation) {
+    var lines = [], words = [], box = null, lineKey = '';
+    function finish() {
+      if (!box) { return; }
+      var [x0, y0, x1, y1] = box;
+      if (rotation === 90) { box = [y0, 1 - x1, y1, 1 - x0]; }
+      if (rotation === 180) { box = [1 - x1, 1 - y1, 1 - x0, 1 - y0]; }
+      if (rotation === 270) { box = [1 - y1, x0, 1 - y0, x1]; }
+      appendLine(lines, words.join(' '), boundedRect(...box));
+      words = [];
+      box = null;
+    }
+    tsv.split('\n').forEach(function (row) {
+      var cells = row.split('\t');
+      if (cells[0] !== '5' || !cells[11] || !cells[11].trim()) { return; }
+      var key = cells.slice(1, 5).join(':'), x = Number(cells[6]), y = Number(cells[7]);
+      var rect = [x / width, y / height, (x + Number(cells[8])) / width, (y + Number(cells[9])) / height];
+      if (box && key !== lineKey) { finish(); }
+      box = box ? [Math.min(box[0], rect[0]), Math.min(box[1], rect[1]), Math.max(box[2], rect[2]), Math.max(box[3], rect[3])] : rect;
+      lineKey = key;
+      words.push(cells[11]);
+    });
+    finish();
+    return lines;
+  };
+
+  function layerLines(pdfjs, content, viewport) {
+    var lines = [], text = '', rect = null, previous = null;
+    function finish() {
+      if (rect) { appendLine(lines, text, boundedRect(...rect)); }
+      text = ''; rect = null; previous = null;
+    }
+    content.items.forEach(function (item) {
+      if (item.str && item.str.trim()) {
+        var m = pdfjs.Util.transform(viewport.transform, item.transform);
+        var height = Math.hypot(m[2], m[3]);
+        var width = item.width * Math.hypot(viewport.transform[0], viewport.transform[1]);
+        var along = Math.hypot(m[0], m[1]);
+        if (height > 0 && width > 0 && along > 0) {
+          var dx = m[0] / along, dy = m[1] / along;
+          var font = content.styles[item.fontName] || {};
+          var ascent = font.ascent ?? (font.descent == null ? 0.8 : 1 + font.descent);
+          var x = m[4] + m[2] * ascent, y = m[5] + m[3] * ascent;
+          var vx = dx * width, vy = dy * width;
+          var xs = [x, x + vx, x - m[2], x + vx - m[2]];
+          var ys = [y, y + vy, y - m[3], y + vy - m[3]];
+          var itemRect = [Math.min(...xs) / viewport.width, Math.min(...ys) / viewport.height,
+            Math.max(...xs) / viewport.width, Math.max(...ys) / viewport.height];
+          if (previous && (Math.abs(dx * previous.dy - dy * previous.dx) > 0.1
+            || Math.abs((m[4] - previous.x) * dy - (m[5] - previous.y) * dx) > height * 0.45
+            || Math.hypot(m[4] - previous.x, m[5] - previous.y) > height * 3)) {
+            finish();
+          }
+          text += (text ? ' ' : '') + item.str.trim();
+          rect = rect ? [Math.min(rect[0], itemRect[0]), Math.min(rect[1], itemRect[1]), Math.max(rect[2], itemRect[2]), Math.max(rect[3], itemRect[3])] : itemRect;
+          previous = { x: m[4] + vx, y: m[5] + vy, dx: dx, dy: dy };
+        }
+      }
+      if (item.hasEOL) { finish(); }
+    });
+    finish();
+    return lines;
+  }
   E.create = function (cfg) {
     var pdfjs = null, active = null;
     return {
@@ -51,7 +127,9 @@
         if (!['deu+eng', 'deu', 'eng'].includes(language)) { throw failure('language'); }
         var run = { worker: null, orientation: null, loading: null, render: null, canvas: null, cancelled: false };
         active = run;
-        var signal = options.signal, doc = null, total = 1, pageNo = 0, pageInfo = [], targets = [];
+        var signal = options.signal, doc = null, total = 1, pageNo = 0, pageInfo = [], targets = [], evidence = [];
+        var analyze = options.analyze === true;
+        if (analyze && !/\.pdf$/i.test(file.name)) { active = null; throw failure('unsupported'); }
         var rejectAbort;
         var aborted = new Promise(function (_, reject) { rejectAbort = reject; });
         aborted.catch(function () {});
@@ -107,9 +185,11 @@
               }
               var info = { page: p, text: pt, hasImage: images, hasHiddenText: hidden, uncertainCoverage: images && hidden, blank: blank };
               info.needsOcr = Policy.needsOcr(info, options.force === true); pageInfo.push(info); originalPage.cleanup();
+              if (analyze) { evidence.push(layerLines(pdfjs, content, originalPage.getViewport({ scale: 1 }))); }
             }
             if (pageInfo.reduce(function (n, p) { return n + p.text.length; }, 0) > 400000) { throw failure('text_limit'); }
             targets = pageInfo.filter(function (page) { return page.needsOcr; }).map(function (page) { return page.page; });
+            if (analyze && !targets.length) { return { pages: evidence, partial: false }; }
             if (options.inspect || !targets.length) {
               return { file: file, text: pageInfo.map(function (p) { return p.text; }).join('\n\n').slice(0, 400000), pageCount: total, pages: pageInfo, targets: targets, ocrApplied: false, warnings: targets.length ? [] : ['has_text'], status: 'succeeded', source: 'browser', engine: 'existing-text', searchablePdf: true };
             }
@@ -133,7 +213,8 @@
             logger: function (event) { if (event.status === 'recognizing text') { progress('recognizing', 0.1 + 0.8 * ((pageNo - 1 + event.progress) / total)); } },
           }));
           await race(worker.setParameters({ user_defined_dpi: '180', preserve_interword_spaces: '1' }));
-          var parts = [], texts = [], resultPages = [], originalPdf = doc ? await race(root.PDFLib.PDFDocument.load(await race(file.arrayBuffer()))) : null;
+          var parts = [], texts = [], resultPages = [], partial = false;
+          var originalPdf = doc && !analyze ? await race(root.PDFLib.PDFDocument.load(await race(file.arrayBuffer()))) : null;
           for (pageNo = 1; pageNo <= total; pageNo++) {
             check();
             if (doc && !targets.includes(pageNo)) {
@@ -143,9 +224,10 @@
             var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'); run.canvas = canvas;
             if (doc) {
               var page = await race(doc.getPage(pageNo));
-              var original = page.getViewport({ scale: 180 / 72, rotation: 0 }), bounds = E.size(original.width, original.height);
+              var viewRotation = analyze ? page.rotate : 0;
+              var original = page.getViewport({ scale: 180 / 72, rotation: viewRotation }), bounds = E.size(original.width, original.height);
               canvas.width = bounds.width; canvas.height = bounds.height;
-              run.render = page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: (180 / 72) * bounds.width / original.width, rotation: 0 }) });
+              run.render = page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: (180 / 72) * bounds.width / original.width, rotation: viewRotation }) });
               await race(run.render.promise); run.render = null; page.cleanup();
             } else {
               var bitmap = await race(createImageBitmap(file).then(function (image) { if (run.cancelled) { image.close(); throw abortError(); } return image; }));
@@ -167,12 +249,20 @@
             }
             progress('recognizing', 0.1 + 0.8 * (pageNo - 1) / total);
             if (options.onPreview) { options.onPreview(canvas); }
+            if (analyze) {
+              var analyzed = await race(worker.recognize(canvas, {}, { text: false, tsv: true }));
+              var lines = E.tsvLines(analyzed.data.tsv || '', canvas.width, canvas.height, rotation);
+              if (lines.length) { evidence[pageNo - 1] = lines; } else { partial = true; }
+              canvas.width = canvas.height = 0; run.canvas = null;
+              continue;
+            }
             var recognized = await race(worker.recognize(canvas, { pdfTitle: file.name, pdfTextOnly: false }, { text: true, pdf: true }));
             canvas.width = canvas.height = 0; run.canvas = null;
             if (!recognized.data.pdf) { throw failure('invalid'); }
             texts.push((recognized.data.text || '').trim()); parts.push(new Uint8Array(recognized.data.pdf));
             resultPages.push({ page: pageNo, text: (recognized.data.text || '').trim(), rotationApplied: rotation, blank: false, status: (recognized.data.text || '').trim() ? 'recognized' : 'failed' });
           }
+          if (analyze) { return { pages: evidence, partial: partial }; }
           // Empty or partial OCR is a reviewable candidate, never a successful automatic acceptance.
           progress('building', 0.95);
           var merged = await race(root.PDFLib.PDFDocument.create());

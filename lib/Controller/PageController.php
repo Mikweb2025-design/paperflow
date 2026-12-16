@@ -15,10 +15,11 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\Util;
 
 class PageController extends Controller {
-	public function __construct(IRequest $request, private ModuleRegistry $modules) {
+	public function __construct(IRequest $request, private ModuleRegistry $modules, private IURLGenerator $urls) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -26,7 +27,7 @@ class PageController extends Controller {
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
 		$scripts = ['pf-i18n', 'pf-i18n-050', 'pf-upload', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-flow', 'pf-income', 'pf-radar', 'pf-asn', 'pf-types', 'pf-expenses', 'pf-workspace', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import'];
-		foreach (array_merge($scripts, $this->modules->clientScripts(), ['pf-app']) as $s) {
+		foreach (array_merge($scripts, $this->modules->clientScripts(), ['pf-pdf-evidence', 'pf-app']) as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
 		Util::addStyle(Application::APP_ID, 'paperflow');
@@ -40,11 +41,15 @@ class PageController extends Controller {
 		Util::addStyle(Application::APP_ID, 'pf-radar');
 		Util::addStyle(Application::APP_ID, 'pf-asn');
 		Util::addStyle(Application::APP_ID, 'pf-types');
-		$r = new TemplateResponse(Application::APP_ID, 'main');
+		$r = new TemplateResponse(Application::APP_ID, 'main', [
+			'pdfAssets' => $this->urls->linkTo(Application::APP_ID, 'assets/browser-ocr/pdfjs'),
+			'pdfFonts' => str_replace('placeholder.ttf', '', $this->urls->linkToRoute('paperflow.browserOcr.font', ['asset' => 'placeholder.ttf'])),
+		]);
 		// the document viewer embeds the original PDF/image of the app itself (no server side preview tools needed)
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedFrameDomain("'self'");
 		$csp->addAllowedObjectDomain("'self'");
+		$csp->addAllowedWorkerSrcDomain("'self'");
 		$r->setContentSecurityPolicy($csp);
 		return $r;
 	}

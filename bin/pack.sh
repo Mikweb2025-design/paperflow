@@ -17,8 +17,10 @@ php -r 'require "vendor/autoload.php"; if (!class_exists(Smalot\PdfParser\Parser
 node bin/check-browser-ocr-assets.mjs >/dev/null
 find lib appinfo -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
 for f in js/*.js; do node --check "$f"; done
-php tests/run.php >/dev/null
-node tests/frontend/run.js >/dev/null
+test_status=0
+php tests/run.php || test_status=1
+node tests/frontend/run.js || test_status=1
+[ "$test_status" -eq 0 ] || exit "$test_status"
 node tests/frontend/fuzzy.test.js >/dev/null
 node tests/frontend/workspace.test.js >/dev/null
 node tests/frontend/nav-palette.test.js >/dev/null

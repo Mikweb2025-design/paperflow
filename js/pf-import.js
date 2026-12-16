@@ -77,6 +77,10 @@
           if (data.type === 'result') {
             var result = data.result;
             if (options.operation === 'probe') { if (!result || result.verified !== true) { done(new Error('probe_failed')); return; } done(null, result); return; }
+            if (options.operation === 'pdf-evidence') {
+              if (!result || !Array.isArray(result.pages) || !result.pages.length || result.pages.length > options.limits.maxPages) { done(new Error('invalid_result')); return; }
+              done(null, result); return;
+            }
             if (options.operation === 'stack-analyze') {
               if (!result || !Array.isArray(result.pages) || !result.pages.length || result.pages.length > 30) { done(new Error('invalid_result')); return; }
               done(null, result); return;
