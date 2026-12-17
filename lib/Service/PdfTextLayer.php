@@ -10,7 +10,6 @@ namespace OCA\Paperflow\Service;
 use OCA\Paperflow\Domain\PdfText;
 use OCA\Paperflow\Domain\Text;
 use Smalot\PdfParser\Config;
-use Smalot\PdfParser\Parser;
 
 /** Reads existing text, including Type0/CID fonts and their ToUnicode maps. No OCR. */
 final class PdfTextLayer {
@@ -50,7 +49,7 @@ final class PdfTextLayer {
 		$config->setRetainImageContent(false);
 		$config->setDecodeMemoryLimit(self::MAX_STREAM_BYTES);
 		$config->setMaxNestingDepth(256);
-		$parser = new Parser([
+		$parser = new PdfImageParser([
 			'ignore_filter_decoding_errors' => false,
 			'ignore_missing_filter_decoders' => false,
 		], $config);

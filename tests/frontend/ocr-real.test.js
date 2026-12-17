@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
 (async()=>{
  await import('pdfjs-dist/legacy/build/pdf.mjs');
  const T=require('tesseract.js');
- const {createCanvas,loadImage}=require('@napi-rs/canvas');
+ const {createCanvas,loadImage,GlobalFonts}=require('@napi-rs/canvas');
  globalThis.document={createElement:()=>createCanvas(1,1)};
  globalThis.createImageBitmap=async file=>{const img=await loadImage(Buffer.from(await file.arrayBuffer()));img.close=()=>{};return img;};
  globalThis.PDFLib=require('pdf-lib');
@@ -49,6 +49,41 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
   let content='';for(let n=1;n<=doc.numPages;n++){content+=(await(await doc.getPage(n)).getTextContent()).items.map(x=>x.str).join(' ');}
   await task.destroy();assert(content.includes('IMAGEPARTMARKER'));assert.equal((content.match(/IMAGEPARTMARKER/g)||[]).length,1,name+' duplicated OCR layer');
   console.log('OK: real OCR '+name+' targets='+result.targets+' status='+result.status);
+ }
+ // The JPEG retains the original local rendering. Also exercise the CI host's
+ // default sans-serif and a known, bundled font on the same small-print text.
+ const smallWriter=require('../../js/pf-pdfbuild.js');
+ function renderSmallPrint(font) {
+  const page=createCanvas(2481,3508), ctx=page.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,page.width,page.height); ctx.fillStyle='black';
+  ctx.font='44px '+font;
+  for(let line=0;line<15;line++) ctx.fillText('PAPERFLOW INVOICE DOCUMENT PAYMENT REFERENCE',120,180+line*100);
+  ctx.font='32px '+font; ctx.fillText('Invoice amount EUR 1234.56',120,1900);
+  ctx.font='20px '+font; ctx.fillText('Small print fee EUR 87.49',120,2100);
+  const reduced=createCanvas(1838,2600); reduced.getContext('2d').drawImage(page,0,0,1838,2600);
+  return reduced.toBuffer('image/jpeg',90);
+ }
+ const hostDefault=renderSmallPrint('sans-serif');
+ try { console.error('Host fontconfig sans-serif: '+require('node:child_process').execFileSync('fc-match',['sans-serif'],{encoding:'utf8'}).trim()); }
+ catch (_) { console.log('Host fontconfig unavailable; raster OCR tests continue'); }
+ assert(GlobalFonts.registerFromPath(path.resolve(__dirname,'../../assets/browser-ocr/pdfjs/standard_fonts/LiberationSans-Regular.ttf'),'PaperflowOCRFixture'));
+ const smallInputs=[
+  ['original local fixture',await fs.readFile(path.join(__dirname,'../fixtures/ocr/small-print-original.jpg'))],
+  ['host default sans-serif',hostDefault],
+  ['bundled Liberation Sans',renderSmallPrint('PaperflowOCRFixture')],
+ ];
+ for(const [label,jpeg] of smallInputs) {
+  const smallPdf=new File([smallWriter.build([{jpeg}])],'small-print.pdf',{type:'application/pdf'});
+  const smallResult=await engine.process(smallPdf,{language:'eng'});
+  const recognizedText=smallResult.text.replace(/\s+/g,' ');
+  assert(recognizedText.includes('Invoice amount EUR 1234.56'),label+': '+smallResult.text);
+  assert(recognizedText.includes('Small print fee EUR 87.49'),label+': '+smallResult.text);
+  const smallTask=(await import('../../assets/browser-ocr/pdfjs/pdf.mjs')).getDocument({data:new Uint8Array(await smallResult.file.arrayBuffer())});
+  const smallDoc=await smallTask.promise;
+  const smallText=(await(await smallDoc.getPage(1)).getTextContent()).items.map(item=>item.str).join(' ').replace(/\s+/g,' ');
+  assert(smallText.includes('Small print fee EUR 87.49'),label+': '+smallText);
+  await smallTask.destroy();
+  console.log('OK: small-print invoice OCR and searchable PDF: '+label);
  }
  // Exercise the exact phone PDF writer, two ordered JPEG captures, scanner orchestration and a fresh reader.
  const writer=require('../../js/pf-pdfbuild.js'),scanner=require('../../js/pf-scan-ocr.js');

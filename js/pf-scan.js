@@ -554,6 +554,12 @@
     return V.quadAspect(q) > 1.05 ? { width: longSide, height: shortSide } : { width: shortSide, height: longSide };
   };
 
+  V.captureOutputSize = function (q) {
+    function length(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    var sourceLong = Math.max(length(q[0], q[1]), length(q[3], q[2]), length(q[0], q[3]), length(q[1], q[2]));
+    return V.outputSize(q, Math.max(1754, Math.min(2600, Math.round(sourceLong))));
+  };
+
   /* perspective warp with bilinear sampling. src: {data,width,height}, quad in src pixels (TL,TR,BR,BL) */
   V.warp = function (src, quad, outW, outH, inset) {
     // inset > 0 trims a thin band (fraction of the size) so the desk next to the sheet edge never shows up as a dark border
@@ -840,7 +846,7 @@
   function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function standalone() { return (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 
-  var DETECT_SIZE = 320, FOCUS_SIZE = 960, OUT_LONG = 1754, CAPTURE_MAX = 3264;
+  var DETECT_SIZE = 320, FOCUS_SIZE = 960, CAPTURE_MAX = 3264;
 
   /* ---------------- pages ---------------- */
   var seq = 0;
@@ -861,7 +867,7 @@
       if (bm.close) { bm.close(); }
       var src = g.getImageData(0, 0, c.width, c.height);
       c.width = c.height = 1; // free memory early (iOS canvas budget)
-      var size = V.outputSize(page.quad, OUT_LONG);
+      var size = V.captureOutputSize(page.quad);
       var out = V.warp(src, page.quad, size.width, size.height, 0.005);
       var oc = canvas(size.width, size.height);
       ctx2d(oc).putImageData(new ImageData(out.data, out.width, out.height), 0, 0);

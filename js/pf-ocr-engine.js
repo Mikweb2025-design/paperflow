@@ -16,6 +16,14 @@
     var scale = Math.min(1, E.MAX_SIDE / Math.max(w, h), Math.sqrt(E.MAX_PIXELS / (w * h)));
     return { width: Math.max(1, Math.floor(w * scale)), height: Math.max(1, Math.floor(h * scale)) };
   };
+  // PDF viewport dimensions at 72 dpi define the page size in points.
+  E.pdfRaster = function (width, height) {
+    var targetDpi = 300;
+    var targetWidth = width * targetDpi / 72, targetHeight = height * targetDpi / 72;
+    var scale = Math.min(1, 3600 / Math.max(targetWidth, targetHeight), Math.sqrt(9000000 / (targetWidth * targetHeight)));
+    var rasterWidth = Math.max(1, Math.floor(targetWidth * scale));
+    return { width: rasterWidth, height: Math.max(1, Math.floor(targetHeight * scale)), dpi: Math.round(rasterWidth * 72 / width) };
+  };
   E.outputName = function (name) { return String(name).replace(/[/\\\x00-\x1f]/g, '_').replace(/\.[^.]*$/, '').slice(0, 130) + '-ocr.pdf'; };
   function failure(code) { var e = new Error(code); e.code = code; return e; }
   function abortError() { return new DOMException('Cancelled', 'AbortError'); }
@@ -212,7 +220,7 @@
           var worker = await race(startWorker('worker', language.split('+'), 1, {
             logger: function (event) { if (event.status === 'recognizing text') { progress('recognizing', 0.1 + 0.8 * ((pageNo - 1 + event.progress) / total)); } },
           }));
-          await race(worker.setParameters({ user_defined_dpi: '180', preserve_interword_spaces: '1' }));
+          await race(worker.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '3' }));
           var parts = [], texts = [], resultPages = [], partial = false;
           var originalPdf = doc && !analyze ? await race(root.PDFLib.PDFDocument.load(await race(file.arrayBuffer()))) : null;
           for (pageNo = 1; pageNo <= total; pageNo++) {
@@ -222,12 +230,14 @@
             }
             progress('preparing', 0.1 + 0.8 * (pageNo - 1) / total);
             var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'); run.canvas = canvas;
+            var pageDpi = 180;
             if (doc) {
               var page = await race(doc.getPage(pageNo));
               var viewRotation = analyze ? page.rotate : 0;
-              var original = page.getViewport({ scale: 180 / 72, rotation: viewRotation }), bounds = E.size(original.width, original.height);
+              var original = page.getViewport({ scale: 1, rotation: viewRotation }), bounds = E.pdfRaster(original.width, original.height);
               canvas.width = bounds.width; canvas.height = bounds.height;
-              run.render = page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: (180 / 72) * bounds.width / original.width, rotation: viewRotation }) });
+              pageDpi = bounds.dpi;
+              run.render = page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: bounds.width / original.width, rotation: viewRotation }) });
               await race(run.render.promise); run.render = null; page.cleanup();
             } else {
               var bitmap = await race(createImageBitmap(file).then(function (image) { if (run.cancelled) { image.close(); throw abortError(); } return image; }));
@@ -247,6 +257,7 @@
               rotation = E.rotation(detected.data);
               if (rotation) { canvas = run.canvas = rotateCanvas(canvas, rotation); }
             }
+            await race(worker.setParameters({ user_defined_dpi: String(pageDpi) }));
             progress('recognizing', 0.1 + 0.8 * (pageNo - 1) / total);
             if (options.onPreview) { options.onPreview(canvas); }
             if (analyze) {
