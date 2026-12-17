@@ -1360,7 +1360,8 @@
     th.addEventListener('input', function () { st.threshold = +th.value; thv.textContent = th.value + '%'; });
     var days = h('input', { type: 'number', min: 0, max: 90, class: 'pf-input pf-num', value: st.remindDays });
     days.addEventListener('input', function () { st.remindDays = days.value; });
-    host.appendChild(h('div', { class: 'pf-settings' },
+    host.appendChild(h('div', { class: 'pf-settings pf-settings-general' },
+      h('div', { class: 'pf-set-col' },
       appearanceCard(),
       h('section', { class: 'pf-card' }, h('h3', { text: t('set_filing') }),
         text('inbox', t('set_inbox'), t('set_inbox_help')),
@@ -1368,7 +1369,8 @@
         toggle('instant', t('set_instant'), t('set_instant_help')),
         patternField('namePattern', t('set_name'), true),
         patternField('folderPattern', t('set_folder'), false),
-        h('div', { class: 'pf-set' }, h('b', { text: t('set_preview') }), prev)),
+        h('div', { class: 'pf-set pf-set-preview' }, h('b', { text: t('set_preview') }), prev))),
+      h('div', { class: 'pf-set-col' },
       PF.typesCard ? PF.typesCard({ onChange: function (list) { S.data.settings.customTypes = list; }, onDeleted: function () { S.docs = null; S.overview = null; S.index = null; load().then(function () { loadOverview().catch(function () {}); }); } }) : null,
       h('section', { class: 'pf-card' }, h('h3', { text: t('set_auto') }),
         toggle('autofile', t('set_autofile'), t('set_autofile_help')),
@@ -1379,7 +1381,7 @@
         toggle('notifyYear', t('set_notify_year'))),
       h('section', { class: 'pf-card' }, h('h3', { text: t('set_reminders') }),
         h('label', { class: 'pf-set pf-set-row' }, h('b', { text: t('set_days') }), days),
-        toggle('calendar', t('set_calendar'), t('set_calendar_help'))),
+        toggle('calendar', t('set_calendar'), t('set_calendar_help')))),
       h('div', { class: 'pf-settings-save' }, h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () {
         PF.api('POST', '/api/settings', { inbox: st.inbox, watchFolders: st.watchFolders || [], instant: st.instant !== false, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, autopilot: st.autopilot === true, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview, notifyYear: st.notifyYear })
           .then(function (s) { S.data.settings = s; PF.toast(t('saved')); }).catch(function (e) { PF.toast(t('invalid_fields', { f: ((e.data && e.data.fields) || []).join(', ') }), null, null, 'err'); });
@@ -1403,8 +1405,8 @@
       return wrap;
     };
     return h('section', { class: 'pf-card' }, h('h3', { text: t('set_appearance') }),
-      h('div', { class: 'pf-set' }, h('b', { text: t('nv_theme') }), seg('theme', [['auto', t('nv_theme_auto'), 'grid'], ['light', t('nv_theme_light'), 'sun'], ['dark', t('nv_theme_dark'), 'moon']])),
-      h('div', { class: 'pf-set' }, h('b', { text: t('nv_density') }), seg('density', [['comfortable', t('nv_density_comfortable')], ['compact', t('nv_density_compact')]])));
+      h('div', { class: 'pf-set pf-set-line' }, h('b', { text: t('nv_theme') === t('set_appearance') ? '' : t('nv_theme') }), seg('theme', [['auto', t('nv_theme_auto'), 'grid'], ['light', t('nv_theme_light'), 'sun'], ['dark', t('nv_theme_dark'), 'moon']])),
+      h('div', { class: 'pf-set pf-set-line' }, h('b', { text: t('nv_density') }), seg('density', [['comfortable', t('nv_density_comfortable')], ['compact', t('nv_density_compact')]])));
   }
 
   /* the small line at the bottom of every page and the "About" tab (issue #20) */

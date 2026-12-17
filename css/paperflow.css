@@ -1399,3 +1399,38 @@ html[data-pf-density="compact"] .pf-doc { padding: 6px; gap: 5px; }
   :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin, .pf-bb-pop) .pf-drawer:hover .pf-dr-front { transform: translateY(-3px); }
   :is(.pf-root, .pf-modal-wrap, .pf-toasts, .pf-admin, .pf-bb-pop) .pf-drawer.open .pf-dr-front { transform: translateY(14px); }
 }
+
+/* ---------- settings: General (two tidy columns, one rhythm) ---------- */
+.pf-settings-general { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.pf-set-col { display: grid; gap: 20px; min-width: 0; align-content: start; }
+.pf-settings-general .pf-card { margin: 0; padding: 20px 22px; }
+.pf-settings-general .pf-card > h3 { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--pf-border); font-size: 15px; }
+.pf-settings-general .pf-card > .pf-set { margin: 0; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--pf-border) 60%, transparent); gap: 8px; }
+.pf-settings-general .pf-card > .pf-set:last-child { border-bottom: 0; padding-bottom: 0; }
+.pf-settings-general .pf-card > .pf-set:first-of-type { padding-top: 0; }
+.pf-settings-general .pf-set > b { font-size: 13.5px; }
+.pf-settings-general .pf-set-row { padding: 11px 0; }
+.pf-settings-general .pf-set-line { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.pf-settings-general .pf-set-line > b:empty { display: none; }
+.pf-settings-general .pf-set-line:has(> b:empty) { justify-content: flex-start; }
+.pf-settings-general .pf-set-line > b { color: var(--pf-muted); font-weight: 600; font-size: 13px; }
+.pf-settings-general .pf-ph { gap: 4px; margin: 4px 0 0; }
+:is(.pf-root) .pf-settings-general .pf-ph-chip { height: 24px; padding: 0 8px; font-size: 11px; }
+.pf-settings-general .pf-num { width: 84px; text-align: center; }
+.pf-settings-general .pf-set-preview .pf-dest { display: block; padding: 10px 12px; border-radius: 10px; background: var(--pf-soft); overflow-wrap: anywhere; font-size: 12.5px; }
+.pf-settings-general .pf-settings-save { position: sticky; bottom: 14px; z-index: 5; justify-self: end; padding: 8px; border-radius: 18px; background: color-mix(in srgb, var(--color-main-background, #fff) 86%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--pf-border); box-shadow: var(--pf-elev-2, 0 10px 30px -12px rgba(30,20,90,.3)); }
+.pf-settings-general .pf-rs { max-width: none; }
+@media (max-width: 900px) { .pf-settings-general { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- settings: Scanning and Mail-in (same rhythm as General) ---------- */
+.pf-settings.pf-scanning { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; gap: 20px; }
+.pf-scanning .pf-card { padding: 20px 22px; }
+.pf-scanning .pf-set > span { display: flex; flex-direction: column; gap: 2px; }
+.pf-scanning .pf-set-row { padding: 6px 0; }
+.pf-settings.pf-mail-settings { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.pf-mail-settings .pf-mail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.pf-settings.pf-scanning { display: block; columns: 2 340px; column-gap: 20px; }
+.pf-scanning > .pf-card { break-inside: avoid; margin: 0 0 20px; display: inline-block; width: 100%; }
+.pf-scanning .pf-asn-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.pf-scanning .pf-asn-form label, .pf-scanning .pf-asn-form > * { min-width: 0; }
+.pf-scanning .pf-asn-make { margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
