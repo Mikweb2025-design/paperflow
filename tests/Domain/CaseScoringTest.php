@@ -64,8 +64,8 @@ class CaseScoringTest extends TestCase {
 	}
 
 	public function testSenderOfTheCaseHelps(): void {
-		$item = ['label' => 'Letter of the insurer', 'type' => 'letter', 'keywords' => 'regulierung'];
-		$d = $this->doc(10, 'letter', 'Allianz Versicherung', '2027-03-05', 'Schreiben');
+		$item = ['label' => 'Policy of the insurer', 'type' => 'insurance', 'keywords' => 'regulierung'];
+		$d = $this->doc(10, 'insurance', 'Allianz Versicherung', '2027-03-05', 'Schreiben');
 		$base = CaseScoring::score($item, $d, ['start' => '2027-03-01']);
 		$known = CaseScoring::score($item, $d, ['start' => '2027-03-01', 'senders' => ['Allianz Versicherung']]);
 		$titled = CaseScoring::score($item, $d, ['start' => '2027-03-01', 'caseText' => 'Schaden Allianz Hausrat']);
@@ -134,5 +134,32 @@ class CaseScoringTest extends TestCase {
 		$t = CaseScoring::terms(['label' => 'Strom-, Gas- oder Internetvertrag der neuen Adresse', 'keywords' => 'Strom,GAS']);
 		$this->assertTrue(in_array('strom', $t, true) && in_array('gas', $t, true) && in_array('internetvertrag', $t, true) && in_array('adresse', $t, true));
 		$this->assertFalse(in_array('der', $t, true) || in_array('neuen', $t, true));
+	}
+
+	public function testWordsThatOnlyNameTheTypeAreNoEvidence(): void {
+		// the label says "contract": a contract of another kind must not score as a keyword hit just because its file name says "Contract"
+		$item = ['label' => 'Lease or purchase contract of the new home', 'type' => 'contract', 'keywords' => 'mietvertrag,lease'];
+		$power = $this->doc(1, 'contract', 'Stadtwerke', '2027-03-02', 'Stadtwerke Contract');
+		$lease = $this->doc(2, 'contract', 'Hausverwaltung', '2027-03-02', 'Mietvertrag');
+		$this->assertTrue(CaseScoring::score($item, $lease, ['start' => '2027-03-01'])['score'] > CaseScoring::score($item, $power, ['start' => '2027-03-01'])['score'] + 20);
+		$this->assertFalse(in_array('keyword', CaseScoring::score($item, $power, ['start' => '2027-03-01'])['reasons'], true));
+		$this->assertFalse(in_array('contract', CaseScoring::terms($item), true));
+	}
+
+	public function testGenericTypesNeedAKeyword(): void {
+		$item = ['label' => 'Handover protocol', 'type' => 'letter', 'keywords' => 'uebergabeprotokoll,handover'];
+		$tuev = $this->doc(1, 'letter', 'TUEV Nord', '2027-03-02', 'Pruefbericht');
+		$this->assertSame(0, CaseScoring::score($item, $tuev, ['start' => '2027-03-01'])['score'], 'a letter is not a handover protocol just because it is a letter');
+		$proto = $this->doc(2, 'letter', 'Vermieter', '2027-03-02', 'Uebergabeprotokoll');
+		$this->assertTrue(CaseScoring::score($item, $proto, ['start' => '2027-03-01'])['score'] >= CaseScoring::HIGH);
+	}
+
+	public function testWordsOfTheCaseBreakTies(): void {
+		$item = ['label' => 'Lease', 'type' => 'contract', 'keywords' => 'vertrag'];
+		$a = $this->doc(1, 'contract', 'X', '2027-03-02', 'Vertrag', 'Wohnung Seestrasse 4');
+		$b = $this->doc(2, 'contract', 'Y', '2027-03-02', 'Vertrag', 'Fahrzeug Kompaktwagen');
+		$ctx = ['start' => '2027-03-01', 'caseText' => 'Umzug Seestraße 4'];
+		$sa = CaseScoring::score($item, $a, $ctx); $sb = CaseScoring::score($item, $b, $ctx);
+		$this->assertTrue($sa['score'] > $sb['score'] && in_array('case', $sa['reasons'], true) && !in_array('case', $sb['reasons'], true));
 	}
 }

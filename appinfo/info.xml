@@ -50,6 +50,9 @@ Optional AI refinement uses only the text-generation provider configured in your
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v5-export.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v5-pdf.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/v5-viewer.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/cases-autofill.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/cases-dossier.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/cases-phone.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>

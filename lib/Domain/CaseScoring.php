@@ -24,6 +24,12 @@ final class CaseScoring {
 
 	private const STOP = ['der', 'die', 'das', 'und', 'des', 'den', 'dem', 'von', 'vom', 'bei', 'für', 'fur', 'mit', 'oder', 'the', 'and', 'for', 'of', 'to', 'your', 'new', 'old', 'del', 'della', 'delle', 'dei', 'degli', 'per', 'con', 'del', 'dal', 'alla', 'nuovo', 'nuova', 'neue', 'neuer', 'neuen', 'alte', 'alten', 'falls', 'nötig', 'needed', 'wenn', 'last', 'letzte', 'letzten', 'ultime', 'ultimo'];
 
+	/** words that only repeat the document type: they say nothing about WHICH contract or letter it is */
+	private const GENERIC = ['contract', 'contratto', 'vertrag', 'invoice', 'rechnung', 'fattura', 'receipt', 'receipts', 'ricevuta', 'ricevute', 'quittung', 'beleg', 'belege', 'insurance', 'versicherung', 'assicurazione', 'letter', 'brief', 'lettera',
+		'document', 'documents', 'dokument', 'dokumente', 'documento', 'documenti', 'unterlagen', 'papers', 'papiere', 'schreiben', 'nachweis', 'nachweise', 'bescheid', 'warranty', 'garantie', 'garanzia'];
+	/** types that fit too many slots to be evidence on their own */
+	private const WEAK_TYPES = ['other', 'letter'];
+
 	/** @return list<string> the words that identify a slot: its keywords first, then the long words of its label */
 	public static function terms(array $item): array {
 		$out = [];
@@ -33,12 +39,21 @@ final class CaseScoring {
 				$out[$k] = true;
 			}
 		}
+		foreach (self::labelWords($item) as $w) {
+			$out[$w] = true;
+		}
+		return array_slice(array_keys($out), 0, 40);
+	}
+
+	/** the long, specific words of the label (not the ones that just name the document type) */
+	private static function labelWords(array $item): array {
+		$out = [];
 		foreach (preg_split('/[^\p{L}\p{N}-]+/u', Text::fold((string)($item['label'] ?? ''))) ?: [] as $w) {
-			if (mb_strlen($w) >= 5 && !in_array($w, self::STOP, true)) {
+			if (mb_strlen($w) >= 5 && !in_array($w, self::STOP, true) && !in_array($w, self::GENERIC, true)) {
 				$out[$w] = true;
 			}
 		}
-		return array_slice(array_keys($out), 0, 40);
+		return array_keys($out);
 	}
 
 	private static function hay(array $doc): array {
@@ -75,7 +90,14 @@ final class CaseScoring {
 		[$head, $body] = $doc['_hay'] ?? self::hay($doc);
 		$hitHead = 0;
 		$hitBody = 0;
-		foreach (self::terms($item) as $t) {
+		$explicit = [];
+		foreach (explode(',', (string)($item['keywords'] ?? '')) as $k) {
+			$k = trim(Text::fold($k));
+			if (mb_strlen($k) >= 2) {
+				$explicit[$k] = true;
+			}
+		}
+		foreach (array_keys($explicit) as $t) {
 			if (self::has($head, $t)) {
 				$hitHead++;
 			} elseif (self::has($body, $t)) {
@@ -89,10 +111,38 @@ final class CaseScoring {
 		if ($hitBody > 0) {
 			$kw += min(24, 14 + ($hitBody - 1) * 4);
 		}
+		// the words of the label count too, but less than the keywords the template chose on purpose
+		$labHead = 0;
+		$labBody = 0;
+		foreach (self::labelWords($item) as $t) {
+			if (isset($explicit[$t])) {
+				continue;
+			}
+			if (self::has($head, $t)) {
+				$labHead++;
+			} elseif (self::has($body, $t)) {
+				$labBody++;
+			}
+		}
+		$kw += min(14, 9 * $labHead) + min(8, 5 * $labBody);
 		$kw = min(40, $kw);
 		if ($kw > 0) {
 			$score += $kw;
 			$why[] = 'keyword';
+		}
+		// words of the case itself (title, note, e.g. the street of a move) found in the document
+		$caseWords = [];
+		foreach (preg_split('/[^\p{L}\p{N}-]+/u', Text::fold((string)($ctx['caseText'] ?? ''))) ?: [] as $w) {
+			if (mb_strlen($w) >= 5 && !in_array($w, self::STOP, true) && !in_array($w, self::GENERIC, true)) {
+				$caseWords[$w] = true;
+			}
+		}
+		foreach (array_slice(array_keys($caseWords), 0, 12) as $w) {
+			if (self::has($head, $w) || self::has($body, $w)) {
+				$score += 9;
+				$why[] = 'case';
+				break;
+			}
 		}
 		$corr = Text::fold((string)($doc['correspondent'] ?? ''));
 		if ($corr !== '') {
@@ -132,8 +182,9 @@ final class CaseScoring {
 				$score -= 14;
 			}
 		}
-		// without any real evidence (type, keyword, amount) a date or a sender alone never proposes a document
-		if (!$typeHit && $kw === 0 && !in_array('amount', $why, true)) {
+		// without any real evidence (type, keyword, amount) a date or a sender alone never proposes a document; a generic type (letter, other) is no evidence on its own
+		$weak = $typeHit && $kw === 0 && in_array($type, self::WEAK_TYPES, true);
+		if ((!$typeHit && $kw === 0 && !in_array('amount', $why, true)) || ($weak && !in_array('amount', $why, true))) {
 			return ['score' => 0, 'reasons' => []];
 		}
 		return ['score' => max(0, min(100, $score)), 'reasons' => $why];

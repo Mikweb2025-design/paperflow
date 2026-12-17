@@ -23,7 +23,7 @@
       cs_back: 'All cases', cs_status_done: 'Closed', cs_status_open: 'Open',
       cs_found: 'Found {n} of {total} in your archive', cs_found_none: 'Nothing found yet', cs_found_sub: 'Paperflow suggests documents for the open slots. Nothing is added until you confirm.', cs_search_again: 'Search again',
       cs_accept_all: 'Add all {n}', cs_accept: 'Add', cs_other: 'Others', cs_added: 'Added {n} to the case', cs_undone: 'Undone', cs_why: 'Because of',
-      cs_conf_high: 'Very likely', cs_conf_medium: 'Probably', cs_conf_low: 'Maybe', cs_reason_type: 'type', cs_reason_keyword: 'title', cs_reason_sender: 'sender', cs_reason_date: 'date', cs_reason_amount: 'amount',
+      cs_conf_high: 'Very likely', cs_conf_medium: 'Probably', cs_conf_low: 'Maybe', cs_reason_type: 'type', cs_reason_keyword: 'title', cs_reason_sender: 'sender', cs_reason_date: 'date', cs_reason_amount: 'amount', cs_reason_case: 'case details',
       cs_scan_upload: 'Scan / Upload', cs_scan: 'Scan', cs_upload: 'Upload', cs_choose: 'Choose from archive', cs_uploaded_wait: 'Uploaded. Paperflow offers it for this slot as soon as it is sorted.',
       cs_arrival: 'New document for "{label}"', cs_arrival_use: 'Use for this slot', cs_arrival_no: 'Not now',
       cs_slot_pick: 'Choose a document', cs_slot_pick_sub: 'For "{label}"', cs_slot_search: 'Search your archive', cs_slot_none: 'No documents found', cs_slot_clear: 'Take out of slot', cs_slot_skip: 'Not needed', cs_slot_unskip: 'Needed after all',
@@ -60,7 +60,7 @@
       cs_back: 'Alle Vorgänge', cs_status_done: 'Abgeschlossen', cs_status_open: 'Offen',
       cs_found: '{n} von {total} in deinem Archiv gefunden', cs_found_none: 'Noch nichts gefunden', cs_found_sub: 'Paperflow schlägt Dokumente für die offenen Felder vor. Nichts wird ohne deine Bestätigung hinzugefügt.', cs_search_again: 'Erneut suchen',
       cs_accept_all: 'Alle {n} hinzufügen', cs_accept: 'Hinzufügen', cs_other: 'Andere', cs_added: '{n} zum Vorgang hinzugefügt', cs_undone: 'Rückgängig gemacht', cs_why: 'Wegen',
-      cs_conf_high: 'Sehr wahrscheinlich', cs_conf_medium: 'Wahrscheinlich', cs_conf_low: 'Vielleicht', cs_reason_type: 'Art', cs_reason_keyword: 'Titel', cs_reason_sender: 'Absender', cs_reason_date: 'Datum', cs_reason_amount: 'Betrag',
+      cs_conf_high: 'Sehr wahrscheinlich', cs_conf_medium: 'Wahrscheinlich', cs_conf_low: 'Vielleicht', cs_reason_type: 'Art', cs_reason_keyword: 'Titel', cs_reason_sender: 'Absender', cs_reason_date: 'Datum', cs_reason_amount: 'Betrag', cs_reason_case: 'Vorgang',
       cs_scan_upload: 'Scannen / Hochladen', cs_scan: 'Scannen', cs_upload: 'Hochladen', cs_choose: 'Aus dem Archiv wählen', cs_uploaded_wait: 'Hochgeladen. Paperflow bietet es für dieses Feld an, sobald es einsortiert ist.',
       cs_arrival: 'Neues Dokument für „{label}“', cs_arrival_use: 'Für dieses Feld verwenden', cs_arrival_no: 'Nicht jetzt',
       cs_slot_pick: 'Dokument wählen', cs_slot_pick_sub: 'Für „{label}“', cs_slot_search: 'Im Archiv suchen', cs_slot_none: 'Keine Dokumente gefunden', cs_slot_clear: 'Aus dem Feld nehmen', cs_slot_skip: 'Nicht nötig', cs_slot_unskip: 'Doch nötig',
@@ -97,7 +97,7 @@
       cs_back: 'Tutte le pratiche', cs_status_done: 'Chiusa', cs_status_open: 'Aperta',
       cs_found: 'Trovati {n} su {total} nel tuo archivio', cs_found_none: 'Ancora nulla trovato', cs_found_sub: 'Paperflow propone documenti per le voci aperte. Nulla viene aggiunto senza la tua conferma.', cs_search_again: 'Cerca di nuovo',
       cs_accept_all: 'Aggiungi tutti ({n})', cs_accept: 'Aggiungi', cs_other: 'Altri', cs_added: '{n} aggiunti alla pratica', cs_undone: 'Annullato', cs_why: 'Per',
-      cs_conf_high: 'Molto probabile', cs_conf_medium: 'Probabile', cs_conf_low: 'Forse', cs_reason_type: 'tipo', cs_reason_keyword: 'titolo', cs_reason_sender: 'mittente', cs_reason_date: 'data', cs_reason_amount: 'importo',
+      cs_conf_high: 'Molto probabile', cs_conf_medium: 'Probabile', cs_conf_low: 'Forse', cs_reason_type: 'tipo', cs_reason_keyword: 'titolo', cs_reason_sender: 'mittente', cs_reason_date: 'data', cs_reason_amount: 'importo', cs_reason_case: 'pratica',
       cs_scan_upload: 'Scansiona / Carica', cs_scan: 'Scansiona', cs_upload: 'Carica', cs_choose: 'Scegli dall\'archivio', cs_uploaded_wait: 'Caricato. Paperflow lo propone per questa voce non appena è smistato.',
       cs_arrival: 'Nuovo documento per «{label}»', cs_arrival_use: 'Usa per questa voce', cs_arrival_no: 'Non ora',
       cs_slot_pick: 'Scegli un documento', cs_slot_pick_sub: 'Per «{label}»', cs_slot_search: 'Cerca nell\'archivio', cs_slot_none: 'Nessun documento trovato', cs_slot_clear: 'Togli dalla voce', cs_slot_skip: 'Non serve', cs_slot_unskip: 'Serve comunque',
@@ -343,7 +343,7 @@
         }).catch(function (e) { fail(c, e); });
       };
       open.forEach(function (cs) {
-        list.appendChild(h('button', { type: 'button', role: 'listitem', class: 'pf-cs-pickcase', style: { '--c': CS.hex(cs.color) }, onclick: function () { attach(cs); } },
+        list.appendChild(h('button', { type: 'button', role: 'listitem', class: 'pf-cs-pickcase', 'data-autofocus': '1', style: { '--c': CS.hex(cs.color) }, onclick: function () { attach(cs); } },
           h('span', { class: 'pf-cs-tpl-ico' }, ico(cs.icon, 18)), h('b', { text: cs.title }), h('small', { text: t('cs_progress', { done: cs.progress.done, total: cs.progress.total }) })));
       });
       if (!open.length) { list.appendChild(h('p', { class: 'pf-muted', text: t('cs_no_open_cases') })); }
@@ -409,7 +409,7 @@
       var o = CS.list, cnt = CS.counts(o.cases);
       filters.innerHTML = '';
       [['open', 'cs_filter_open', cnt.open], ['done', 'cs_filter_done', cnt.done]].forEach(function (f) {
-        filters.appendChild(h('button', { type: 'button', class: 'pf-chip' + (filter === f[0] ? ' on' : ''), 'aria-pressed': filter === f[0] ? 'true' : 'false', onclick: function () { filter = f[0]; paint(); } }, h('span', { text: t(f[1]) }), h('i', { text: String(f[2]) })));
+        filters.appendChild(h('button', { type: 'button', class: 'pf-chip' + (filter === f[0] ? ' on' : ''), 'aria-pressed': filter === f[0] ? 'true' : 'false', onclick: function () { filter = f[0]; paint(); } }, h('span', { text: t(f[1]) }), h('b', { text: String(f[2]) })));
       });
       grid.innerHTML = '';
       var list = CS.sort(o.cases).filter(function (x) { return (x.status === 'open') === (filter === 'open'); });

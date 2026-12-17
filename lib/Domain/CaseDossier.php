@@ -23,17 +23,17 @@ final class CaseDossier {
 
 	private const STR = [
 		'en' => ['dossier' => 'Case dossier', 'created' => 'Created', 'reference' => 'Reference date', 'closed' => 'Closed', 'status' => 'Status', 'open' => 'Open', 'done' => 'Closed', 'progress' => '%d of %d items complete',
-			'generated' => 'Generated on %s with Paperflow', 'note' => 'Note', 'toc' => 'Table of contents', 'no' => 'No.', 'date' => 'Date', 'sender' => 'Sender', 'type' => 'Type', 'amount' => 'Amount', 'file' => 'File',
+			'generated' => 'Generated on %s with Paperflow', 'note' => 'Note', 'toc' => 'Table of contents', 'docs' => 'Documents', 'no' => 'No.', 'date' => 'Date', 'sender' => 'Sender', 'type' => 'Type', 'amount' => 'Amount', 'file' => 'File',
 			'nodocs' => 'No documents in this case.', 'checklist' => 'Checklist', 'timeline' => 'Timeline', 'missing' => 'file missing', 'open_item' => 'open', 'task' => 'Task', 'doc' => 'Document', 'due' => 'due %s',
 			'page' => 'Page %d of %d', 'indicative' => 'Checklists are indicative and not legal advice.', 'k_doc' => 'Document', 'k_deadline' => 'Deadline', 'k_note' => 'Note', 'k_system' => 'Case', 'notimeline' => 'No entries yet.',
 			'merged_note' => 'Image files are listed here but are not part of the merged PDF.'],
 		'de' => ['dossier' => 'Vorgangsmappe', 'created' => 'Angelegt', 'reference' => 'Stichtag', 'closed' => 'Abgeschlossen', 'status' => 'Status', 'open' => 'Offen', 'done' => 'Abgeschlossen', 'progress' => '%d von %d Punkten erledigt',
-			'generated' => 'Erstellt am %s mit Paperflow', 'note' => 'Notiz', 'toc' => 'Inhaltsverzeichnis', 'no' => 'Nr.', 'date' => 'Datum', 'sender' => 'Absender', 'type' => 'Art', 'amount' => 'Betrag', 'file' => 'Datei',
+			'generated' => 'Erstellt am %s mit Paperflow', 'note' => 'Notiz', 'toc' => 'Inhaltsverzeichnis', 'docs' => 'Dokumente', 'no' => 'Nr.', 'date' => 'Datum', 'sender' => 'Absender', 'type' => 'Art', 'amount' => 'Betrag', 'file' => 'Datei',
 			'nodocs' => 'Keine Dokumente in diesem Vorgang.', 'checklist' => 'Checkliste', 'timeline' => 'Verlauf', 'missing' => 'Datei fehlt', 'open_item' => 'offen', 'task' => 'Aufgabe', 'doc' => 'Dokument', 'due' => 'fällig %s',
 			'page' => 'Seite %d von %d', 'indicative' => 'Checklisten sind unverbindlich und keine Rechtsberatung.', 'k_doc' => 'Dokument', 'k_deadline' => 'Frist', 'k_note' => 'Notiz', 'k_system' => 'Vorgang', 'notimeline' => 'Noch keine Einträge.',
 			'merged_note' => 'Bilddateien sind hier aufgeführt, aber nicht im zusammengeführten PDF enthalten.'],
 		'it' => ['dossier' => 'Fascicolo della pratica', 'created' => 'Creata', 'reference' => 'Data di riferimento', 'closed' => 'Chiusa', 'status' => 'Stato', 'open' => 'Aperta', 'done' => 'Chiusa', 'progress' => '%d di %d voci completate',
-			'generated' => 'Creato il %s con Paperflow', 'note' => 'Nota', 'toc' => 'Indice', 'no' => 'N.', 'date' => 'Data', 'sender' => 'Mittente', 'type' => 'Tipo', 'amount' => 'Importo', 'file' => 'File',
+			'generated' => 'Creato il %s con Paperflow', 'note' => 'Nota', 'toc' => 'Indice', 'docs' => 'Documenti', 'no' => 'N.', 'date' => 'Data', 'sender' => 'Mittente', 'type' => 'Tipo', 'amount' => 'Importo', 'file' => 'File',
 			'nodocs' => 'Nessun documento in questa pratica.', 'checklist' => 'Lista di controllo', 'timeline' => 'Cronologia', 'missing' => 'file mancante', 'open_item' => 'aperta', 'task' => 'Attività', 'doc' => 'Documento', 'due' => 'entro %s',
 			'page' => 'Pagina %d di %d', 'indicative' => 'Le liste sono indicative e non costituiscono consulenza legale.', 'k_doc' => 'Documento', 'k_deadline' => 'Scadenza', 'k_note' => 'Nota', 'k_system' => 'Pratica', 'notimeline' => 'Ancora nessuna voce.',
 			'merged_note' => 'I file immagine sono elencati qui ma non fanno parte del PDF unito.'],
@@ -202,7 +202,7 @@ final class CaseDossier {
 		if (!empty($case['closed'])) {
 			$info[] = [$S['closed'], self::date(gmdate('Y-m-d', (int)$case['closed']), $lang)];
 		}
-		$info[] = [$S['toc'], (string)count($entries)];
+		$info[] = [$S['docs'], (string)count($entries)];
 		$col = 0;
 		$rowY = $y;
 		foreach ($info as [$k, $v]) {

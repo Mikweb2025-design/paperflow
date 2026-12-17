@@ -17,7 +17,7 @@ class CaseStore {
 	public function __construct(private IDBConnection $db) {
 	}
 
-	private function int(IQueryBuilder $q, int $v): string {
+	private function int(IQueryBuilder $q, int $v): mixed {
 		return $q->createNamedParameter($v, IQueryBuilder::PARAM_INT);
 	}
 
