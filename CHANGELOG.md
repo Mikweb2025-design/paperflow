@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.20.0 - 2026-12-17
+
+Contributed by Mario Meltzow (pull requests #24 and #25), thank you.
+
+- **Mobile scanning is calmer.** The automatic capture smooths the live page outline and tolerates isolated detection errors, while still
+  requiring a current, stable detection and guarding against duplicate captures. The animated scan line and pulsing outline are gone, and you can
+  choose Auto or Manual as the startup mode (new setting `scanAuto`).
+- **One workflow in the scanner.** Capture, page tools, transfer, OCR review and completion share one layout, with photo import, zoom, cropping,
+  page ordering and saving with or without browser OCR kept.
+- **More detail for small print.** The captured page keeps up to 2,600 pixels, PDF pages are rendered at up to 300 dpi within explicit pixel and
+  dimension limits, the real raster resolution is passed to Tesseract, and automatic page segmentation reads mixed text sizes.
+- **Fix.** A searchable PDF from Tesseract whose image stream has no explicit `/Type /XObject` was rejected at the 16 MiB stream limit; the image
+  form is now recognised before decoding, the limits for text and other streams stay.
+- **Shared standards.** `AGENTS.md` and `docs/UI_STANDARD.md` record the repository conventions and the UI rules for contributors.
+- Higher resolution costs browser memory and time; phone acceptance of the 300 dpi path is still open.
+
 ## 0.19.0 - 2026-12-17
 
 - **The sorting machine on the Inbox matches the rest.** The dark scanner box is gone: tray, belts, scanner and drawers are now one light glass
