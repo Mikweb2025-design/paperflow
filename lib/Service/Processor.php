@@ -8,9 +8,11 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Db\CaseStore;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Analyzer;
 use OCA\Paperflow\Domain\Asn;
+use OCA\Paperflow\Domain\Autopilot;
 use OCA\Paperflow\Domain\BankStatement;
 use OCA\Paperflow\Domain\Deadlines;
 use OCA\Paperflow\Domain\Duplicates;
@@ -53,6 +55,7 @@ class Processor {
 	public function __construct(
 		private IRootFolder $root,
 		private Store $store,
+		private CaseStore $caseStore,
 		private Settings $settings,
 		private Extractor $extractor,
 		private Tags $tags,
@@ -271,6 +274,14 @@ class Processor {
 						$this->logger->info('Paperflow: statement matching failed: ' . $e->getMessage(), ['app' => 'paperflow']);
 					}
 				}
+			}
+		}
+		// "full" autopilot: what this pickup left in review is filed on its own, all of it undoable with one click
+		if ($docs !== [] && $remaining === 0 && $this->settings->get($uid, 'autopilot') === 'full') {
+			try {
+				$this->autopilot($uid, true, array_map(fn ($d) => (int)$d['id'], $docs));
+			} catch (\Throwable $e) {
+				$this->logger->info('Paperflow: autopilot failed: ' . $e->getMessage(), ['app' => 'paperflow']);
 			}
 		}
 		return ['docs' => $docs, 'remaining' => $remaining];
@@ -506,7 +517,15 @@ class Processor {
 			if ($entries !== []) {
 				$this->store->addLog($uid, $id, 'ocr', $entries, $this->now());
 			}
-			if ($autofile) {
+			// the user's own rules may assign the document to a case or add a task (and file it): that happens right here, undoable
+			if (($rules['caseId'] !== null || $rules['task'] !== null) && empty($ex['reviewRequired'])) {
+				try {
+					$this->autopilot($uid, false, [$id]);
+				} catch (\Throwable $e) {
+					$this->logger->info('Paperflow: rule actions failed: ' . $e->getMessage(), ['app' => 'paperflow']);
+				}
+			}
+			if ($autofile && ($this->store->getDoc($uid, $id)['status'] ?? '') === 'review') {
 				$this->file($uid, $id, 'auto');
 			}
 			if ($upd['type'] === 'bank') {
@@ -526,6 +545,84 @@ class Processor {
 				@unlink($tmp);
 			}
 		}
+	}
+	/**
+	 * Autopilot: runs the user's rules over the documents waiting in review (all of them, or only $onlyIds) and does what Domain\Autopilot allows:
+	 * assign to a case, add a task, file. Every step is logged per document and the run as a whole is one "bulk" entry, so a single undo takes it back.
+	 * @param list<int>|null $onlyIds
+	 * @return array{processed:int,filed:int,cases:int,tasks:int,skipped:int,logId:?int}
+	 */
+	public function autopilot(string $uid, bool $full = false, ?array $onlyIds = null): array {
+		$out = ['processed' => 0, 'filed' => 0, 'cases' => 0, 'tasks' => 0, 'skipped' => 0, 'logId' => null];
+		$rules = array_values(array_filter($this->store->rules($uid), fn ($r) => ($r['enabled'] ?? true) !== false));
+		if ($rules === [] && !$full) {
+			return $out;
+		}
+		$needText = $full;
+		foreach ($rules as $r) {
+			foreach ($r['conditions'] as $c) {
+				$needText = $needText || $c['field'] === 'text';
+			}
+		}
+		$caseIds = array_map(fn ($c) => (int)$c['id'], $this->caseStore->cases($uid));
+		$openTasks = [];
+		foreach ($this->caseStore->allItems($uid) as $cid => $list) {
+			foreach ($list as $it) {
+				if ($it['kind'] === 'task' && !$it['done']) {
+					$openTasks[(int)$cid][] = mb_strtolower($it['label']);
+				}
+			}
+		}
+		$now = $this->now();
+		$logIds = [];
+		$docIds = [];
+		foreach ($this->store->docs($uid, ['status' => ['review']], 2000) as $d) {
+			$id = (int)$d['id'];
+			if ($onlyIds !== null && !in_array($id, $onlyIds, true)) {
+				continue;
+			}
+			try {
+				$text = $needText ? $this->store->getText($uid, $id) : '';
+				$res = Rules::apply($rules, $d + ['text' => $text, 'title' => (string)($d['fields']['title'] ?? '')]);
+				$plan = Autopilot::plan($d, $res, $full, $caseIds, $openTasks, $text !== '');
+				$out['skipped'] += count($plan['skipped']);
+				if (!Autopilot::acts($plan)) {
+					continue;
+				}
+				$entries = [];
+				if ($plan['case'] !== null) {
+					$had = $this->caseStore->hasDoc($uid, $plan['case'], $id);
+					if (!$had) {
+						$this->caseStore->addDoc($uid, $plan['case'], $id, null, $now);
+					}
+					$entries[] = ['op' => 'case_assign', 'caseId' => $plan['case'], 'docId' => $id, 'addedDoc' => !$had, 'itemId' => null];
+					$out['cases']++;
+				}
+				if ($plan['task'] !== null) {
+					$itemId = $this->caseStore->insertItem($uid, $plan['case'], ['kind' => 'task', 'label' => $plan['task']['label'], 'due_date' => $plan['task']['due'], 'position' => 0, 'created' => $now, 'updated' => $now]);
+					$entries[] = ['op' => 'case_assign', 'caseId' => $plan['case'], 'docId' => $id, 'addedDoc' => false, 'itemId' => $itemId];
+					$openTasks[$plan['case']][] = mb_strtolower($plan['task']['label']);
+					$out['tasks']++;
+				}
+				if ($entries !== []) {
+					$logIds[] = $this->store->addLog($uid, $id, 'autopilot', $entries, $now);
+				}
+				if ($plan['file']) {
+					$this->file($uid, $id, 'auto');
+					$logIds[] = $this->lastLogId($uid, $id);
+					$out['filed']++;
+				}
+				$docIds[] = $id;
+				$out['processed']++;
+			} catch (\Throwable $e) {
+				$this->logger->info('Paperflow: autopilot skipped document ' . $id . ': ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
+		if ($logIds !== []) {
+			$out['logId'] = $this->store->addLog($uid, 0, 'bulk', [['op' => 'batch', 'what' => 'autopilot', 'value' => null, 'logIds' => array_values(array_filter($logIds)), 'docIds' => $docIds,
+				'summary' => ['count' => $out['processed'], 'filed' => $out['filed'], 'cases' => $out['cases'], 'tasks' => $out['tasks']]]], $now);
+		}
+		return $out;
 	}
 
 	/** the earlier document this one duplicates (score >= 0.85), or null */
@@ -1025,6 +1122,23 @@ class Processor {
 				}
 			}
 		}
+		$caseSteps = 0;
+		foreach ($log['entries'] as $e) {
+			if (($e['op'] ?? '') !== 'case_assign') {
+				continue;
+			}
+			try {
+				if (!empty($e['itemId'])) {
+					$this->caseStore->deleteItem($uid, (int)$e['caseId'], (int)$e['itemId']);
+				}
+				if (!empty($e['addedDoc'])) {
+					$this->caseStore->removeDoc($uid, (int)$e['caseId'], (int)$e['docId']);
+				}
+				$caseSteps++;
+			} catch (\Throwable $x) {
+				$partProblems[] = ['op' => 'case_assign', 'reason' => $x->getMessage()];
+			}
+		}
 		$plan = UndoPlanner::plan($log['entries'], fn (string $p) => $home->nodeExists(ltrim($p, '/')));
 		$upd = [];
 		foreach ($plan['steps'] as $s) {
@@ -1091,7 +1205,7 @@ class Processor {
 		}
 		$plan['problems'] = array_merge($plan['problems'], $partProblems);
 		$this->store->markUndone($uid, $logId, $this->now());
-		return ['doc' => $doc === null ? null : $this->present($this->store->getDoc($uid, $doc['id'])), 'problems' => $plan['problems'], 'steps' => count($plan['steps'])];
+		return ['doc' => $doc === null ? null : $this->present($this->store->getDoc($uid, $doc['id'])), 'problems' => $plan['problems'], 'steps' => count($plan['steps']) + $caseSteps];
 	}
 
 	/** one entry that undoes a whole batch: every per-document log it was made of, newest first */

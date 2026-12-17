@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.21.0 - 2026-12-17
+
+- **Emergency binder (Insights > Binder, "Notfallmappe", "Cartella d'emergenza").** If something happened to you, who would know where the
+  insurances, accounts and contracts are? A ring shows how ready your paperwork is (7 core essentials count double: health insurance, personal
+  liability, home, bank account, utilities, tax notice, power of attorney / living will / will; 7 optional ones: household contents, life,
+  disability, pension, car, phone and internet, employer). Each essential shows the documents it was found in, an "old, please check" flag for
+  stale ones and a plain "not found" for gaps; nothing is guessed. One click makes a PDF in DE/IT/EN: insurances with policy numbers, contracts and
+  regular payments with cancellation dates, bank accounts, open deadlines and your own notes (person to call, doctor, where the originals and the
+  password manager are). No password is ever asked for or stored. New: `lib/Domain/Binder.php`, `lib/Service/Binders.php`, `js/pf-binder.js`.
+- **Autopilot.** Rules got two new actions: *add to case* and *add task* (with an optional due date). A new switch in Settings > General lets
+  the autopilot file every readable document of a known type right after it arrives, even below the confidence threshold, and Review has a
+  "Run autopilot" button for what is waiting now. It never touches duplicates, uncut stacks or failed documents, never files a document of unknown
+  type, does not create a task twice and skips rules that point to a deleted case. Every run is one entry in the history: one **Undo** takes back
+  the filing, the case assignments and the tasks. New: `lib/Domain/Autopilot.php`, `js/pf-autopilot.js`, `POST /api/autopilot`.
+- Tests: 24 new PHP tests (Binder, Autopilot, rule actions), 2 new frontend suites, browser checks in `tests/e2e/harness_check_new.py`.
+- Not checked: a real Nextcloud with real documents (the planners are unit tested, the pages run against the fake API of the harness).
+
 ## 0.20.0 - 2026-12-17
 
 Contributed by Mario Meltzow (pull requests #24 and #25), thank you.

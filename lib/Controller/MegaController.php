@@ -12,6 +12,7 @@ use OCA\Paperflow\Domain\Asn;
 use OCA\Paperflow\Domain\SeparatorSheet;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Service\Mega;
+use OCA\Paperflow\Service\Binders;
 use OCA\Paperflow\Service\PayRuns;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Settings;
@@ -31,7 +32,7 @@ use Psr\Log\LoggerInterface;
 
 /** Savings Finder, Retention Advisor, year story and the Stack Splitter. */
 class MegaController extends Controller {
-	public function __construct(IRequest $request, private IUserSession $session, private Settings $settings, private Mega $mega, private Stacks $stacks, private PayRuns $payRuns, private Processor $processor, private Store $store, private IURLGenerator $urls, private LoggerInterface $logger) {
+	public function __construct(IRequest $request, private IUserSession $session, private Settings $settings, private Mega $mega, private Stacks $stacks, private PayRuns $payRuns, private Binders $binders, private Processor $processor, private Store $store, private IURLGenerator $urls, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -231,6 +232,25 @@ class MegaController extends Controller {
 	public function separator(): Response {
 		return $this->run(function (string $uid) {
 			return new DataDownloadResponse(SeparatorSheet::pdf($this->settings->lang($uid)), 'Paperflow-separator.pdf', 'application/pdf');
+		});
+	}
+
+	#[NoAdminRequired]
+	public function binder(): Response {
+		return $this->run(fn (string $uid) => $this->binders->overview($uid));
+	}
+
+	#[NoAdminRequired]
+	public function binderNotes(): Response {
+		return $this->run(fn (string $uid) => $this->binders->saveNotes($uid, $this->body()));
+	}
+
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function binderPdf(string $lang = 'en'): Response {
+		return $this->run(function (string $uid) use ($lang) {
+			$f = $this->binders->pdf($uid, $lang);
+			return new DataDownloadResponse($f['data'], $f['name'], $f['mime']);
 		});
 	}
 }

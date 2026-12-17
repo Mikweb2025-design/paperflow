@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.21: an **emergency binder** (how ready your paperwork is for the people who would have to act for you, gaps shown honestly, one PDF with insurances, contracts, accounts and deadlines, no passwords) and an **Autopilot** (rules can add a document to a case or create a task; one switch files every readable document by itself; every run undoes with one click).
+
 New in 0.16: **Mail-in** - connect an IMAP mailbox in Settings, test the connection live (TLS details, certificate pinning), preview what would be imported, choose rules (allowed senders, tag address or every attachment), and Paperflow files the attachments every 10 minutes with a "From mail" provenance chip. Mail bodies are never stored.
 
 New in 0.8: a **deadline radar** - every open deadline as a blip, the closest in the middle.
@@ -33,7 +35,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.20.0</version>
+    <version>0.21.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>

@@ -40,6 +40,8 @@ node tests/frontend/scan.test.js >/dev/null
 node tests/frontend/stack-engine.test.js >/dev/null
 node tests/frontend/expenses.test.js >/dev/null
 node tests/frontend/payrun.test.js >/dev/null
+node tests/frontend/binder.test.js >/dev/null
+node tests/frontend/autopilot.test.js >/dev/null
 node tests/frontend/asn.test.js >/dev/null
 node tests/frontend/flow.test.js >/dev/null
 node tests/frontend/income.test.js >/dev/null

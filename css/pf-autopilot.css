@@ -1,0 +1,10 @@
+/* Paperflow - Autopilot: the Review button and the rule editor rows for "add to case" / "add task". */
+.pf-ap-run { gap: 6px; }
+.pf-ap-run:disabled { opacity: .6; cursor: progress; }
+.pf-rule-row > .pf-ap-task { grid-column: 2 / 4; }
+.pf-ap-task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; flex: 1; min-width: 0; }
+.pf-ap-task .pf-input { min-width: 0; }
+.pf-ap-hint { margin: 6px 0 0; font-size: 12.5px; color: color-mix(in srgb, var(--pf-warn) 60%, var(--pf-text)); }
+.pf-ap-hint[hidden] { display: none !important; }
+@media (max-width: 560px) { .pf-ap-task { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .pf-rule-row > .pf-ap-task { grid-column: 1 / -1; grid-row: 2; } }

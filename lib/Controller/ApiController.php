@@ -455,6 +455,12 @@ class ApiController extends Controller {
 		});
 	}
 
+	/** runs the autopilot over the review queue now (rules, and with full=true also filing everything readable); one undo takes the whole run back */
+	#[NoAdminRequired]
+	public function autopilot(): Response {
+		return $this->guard(fn (string $uid) => $this->processor->autopilot($uid, !empty($this->body()['full'])));
+	}
+
 	/** how many existing documents a rule would match (live preview in the editor) */
 	#[NoAdminRequired]
 	public function testRule(): Response {

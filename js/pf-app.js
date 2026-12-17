@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { about: 'sparkle', overview: 'chart', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera', mailin: 'mail' };
+  var SUB_ICONS = { about: 'sparkle', overview: 'chart', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', binder: 'shield', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera', mailin: 'mail' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -111,7 +111,7 @@
     }
   }
 
-  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/radar', 'radar'], ['insights/income', 'income'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
+  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/money', 'money'], ['insights/radar', 'radar'], ['insights/income', 'income'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/binder', 'binder'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
     ['insights/savings', 'savings'], ['insights/year', 'year'], ['insights/retention', 'retention'], ['settings', 'settings'], ['settings/rules', 'rules'], ['settings/scanning', 'scanning']];
   function paletteItems() {
     var items = [];
@@ -611,7 +611,7 @@
   /* ------------------------------------------------------------------ review */
   function viewReview() {
     var list = S.data.review;
-    main.appendChild(section(t('review_title'), list.length ? t('review_sub', { n: list.length }) : t('review_empty_sub'), list.length ? [h('span', { class: 'pf-kbd-hint' }, PF.icon('keyboard', 16), t('review_keys'))] : null));
+    main.appendChild(section(t('review_title'), list.length ? t('review_sub', { n: list.length }) : t('review_empty_sub'), list.length ? [PF.autopilot ? PF.autopilot.runButton({ undo: undo, after: function () { S.docs = null; load().then(function () { render(S.view, S.sub); }); } }) : null, h('span', { class: 'pf-kbd-hint' }, PF.icon('keyboard', 16), t('review_keys'))] : null));
     if (!list.length) {
       main.appendChild(h('div', { class: 'pf-empty' }, emptyArt('done'), h('h3', { text: t('review_empty') }), h('p', { class: 'pf-sub', text: t('review_empty_text') }), h('button', { type: 'button', class: 'pf-btn', onclick: function () { go('inbox'); } }, PF.icon('inbox', 16), t('nav_inbox'))));
       return;
@@ -968,7 +968,7 @@
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
     var c2 = Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } });
-    var fn = ({ overview: viewOverview, money: PF.views.cashflow, radar: PF.views.radar, income: PF.views.income, flow: PF.views.flow, payrun: PF.views.payrun, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
+    var fn = ({ overview: viewOverview, money: PF.views.cashflow, radar: PF.views.radar, income: PF.views.income, flow: PF.views.flow, payrun: PF.views.payrun, binder: PF.views.binder, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
     if (fn) { fn(body, c2); }
   }
 
@@ -1212,7 +1212,7 @@
   /* ------------------------------------------------------------------ rules */
   function ruleSentence(r) {
     var c = r.conditions.map(function (x) { return t('rf_' + x.field) + ' ' + t('op_' + x.op) + ' “' + (x.field === 'type' ? PF.typeLabel(x.value) : x.value) + '”'; }).join(r.match === 'any' ? ' ' + t('or') + ' ' : ' ' + t('and') + ' ');
-    var a = r.actions.map(function (x) { return t('ra_' + x.action, { v: x.action === 'type' ? PF.typeLabel(x.value) : x.value }); }).join(', ');
+    var a = r.actions.map(function (x) { return t('ra_' + x.action, { v: x.action === 'type' ? PF.typeLabel(x.value) : (x.action === 'task' && PF.autopilot ? PF.autopilot.parseTask(x.value).label : x.value) }); }).join(', ');
     return [c, a];
   }
 
@@ -1242,7 +1242,7 @@
 
   function editRule(rule) {
     rule = JSON.parse(JSON.stringify(rule));
-    var FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'], OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'], ACTS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory'];
+    var FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'], OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'], ACTS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory', 'case', 'task'];
     var preview = h('p', { class: 'pf-rule-preview' });
     var test = PF.debounce(function () { PF.api('POST', '/api/rules/test', { conditions: rule.conditions, match: rule.match }).then(function (r) { preview.textContent = t('rule_matches', { n: r.count }) + (r.sample.length ? ': ' + r.sample.slice(0, 3).join(', ') : ''); }).catch(function () {}); }, 300);
     var valueInput = function (obj, isAction) {
@@ -1254,6 +1254,8 @@
         return s;
       }
       if (key === 'autofile' || key === 'review') { obj.value = ''; return h('span'); }
+      if (isAction && key === 'case' && PF.autopilot) { return PF.autopilot.caseSelect(obj, syncHint); }
+      if (isAction && key === 'task' && PF.autopilot) { return PF.autopilot.taskInput(obj, syncHint); }
       var i = h('input', { type: 'text', class: 'pf-input', value: obj.value || '', list: key === 'correspondent' ? 'pf-corr-list2' : null, placeholder: key === 'folder' ? 'Haus/Strom/{year}' : (key === 'name' ? '{date} {correspondent}' : '') });
       i.addEventListener('input', function () { obj.value = i.value; test(); });
       return i;
@@ -1268,12 +1270,15 @@
         os.addEventListener('change', function () { c.op = os.value; test(); });
         condsHost.appendChild(h('div', { class: 'pf-rule-row' }, fs, os, valueInput(c, false), h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('remove'), onclick: function () { rule.conditions.splice(i, 1); drawRows(); test(); } }, PF.icon('close', 16))));
       });
+      syncHint();
       rule.actions.forEach(function (a, i) {
         var as = h('select', { class: 'pf-input', 'aria-label': t('action') }, ACTS.map(function (x) { return h('option', { value: x, selected: a.action === x, text: t('ra_' + x, { v: '…' }) }); }));
         as.addEventListener('change', function () { a.action = as.value; a.value = ''; drawRows(); });
         actsHost.appendChild(h('div', { class: 'pf-rule-row' }, as, valueInput(a, true), h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('remove'), onclick: function () { rule.actions.splice(i, 1); drawRows(); } }, PF.icon('close', 16))));
       });
     };
+    var hintTask = h('p', { class: 'pf-muted pf-ap-hint', hidden: 'hidden', text: t('ap_task_hint') });
+    var syncHint = function () { hintTask.hidden = !(PF.autopilot && PF.autopilot.taskWithoutCase(rule.actions)); };
     drawRows();
     test();
     var name = h('input', { type: 'text', class: 'pf-input', value: rule.name || '', placeholder: t('rule_name_ph'), 'aria-label': t('rule_name') });
@@ -1284,7 +1289,7 @@
     var dlg = h('div', { class: 'pf-modal-wrap' }, h('div', { class: 'pf-scrim' }), h('div', { class: 'pf-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('rule_edit') },
       h('h2', { text: rule.id ? t('rule_edit') : t('rule_new') }), name,
       h('h3', null, t('if'), ' ', match), condsHost, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.conditions.push({ field: 'text', op: 'contains', value: '' }); drawRows(); } }, '+ ' + t('add_condition')),
-      h('h3', { text: t('then') }), actsHost, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.actions.push({ action: 'tag', value: '' }); drawRows(); } }, '+ ' + t('add_action')),
+      h('h3', { text: t('then') }), actsHost, hintTask, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.actions.push({ action: 'tag', value: '' }); drawRows(); } }, '+ ' + t('add_action')),
       preview, h('datalist', { id: 'pf-corr-list2' }, corrs.map(function (c) { return h('option', { value: c }); })),
       h('div', { class: 'pf-modal-actions' },
         h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', text: t('cancel'), onclick: function () { dlg.remove(); } }),
@@ -1367,6 +1372,7 @@
       PF.typesCard ? PF.typesCard({ onChange: function (list) { S.data.settings.customTypes = list; }, onDeleted: function () { S.docs = null; S.overview = null; S.index = null; load().then(function () { loadOverview().catch(function () {}); }); } }) : null,
       h('section', { class: 'pf-card' }, h('h3', { text: t('set_auto') }),
         toggle('autofile', t('set_autofile'), t('set_autofile_help')),
+        toggle('autopilot', t('set_autopilot'), t('set_autopilot_help')),
         h('label', { class: 'pf-set' }, h('b', null, t('set_threshold'), ' ', thv), th, h('small', { class: 'pf-muted', text: t('set_threshold_help') })),
         toggle('typeTag', t('set_typetag'), t('set_typetag_help')),
         toggle('notifyReview', t('set_notify_review')),
@@ -1375,7 +1381,7 @@
         h('label', { class: 'pf-set pf-set-row' }, h('b', { text: t('set_days') }), days),
         toggle('calendar', t('set_calendar'), t('set_calendar_help'))),
       h('div', { class: 'pf-settings-save' }, h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () {
-        PF.api('POST', '/api/settings', { inbox: st.inbox, watchFolders: st.watchFolders || [], instant: st.instant !== false, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview, notifyYear: st.notifyYear })
+        PF.api('POST', '/api/settings', { inbox: st.inbox, watchFolders: st.watchFolders || [], instant: st.instant !== false, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, autopilot: st.autopilot === true, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview, notifyYear: st.notifyYear })
           .then(function (s) { S.data.settings = s; PF.toast(t('saved')); }).catch(function (e) { PF.toast(t('invalid_fields', { f: ((e.data && e.data.fields) || []).join(', ') }), null, null, 'err'); });
       } }, PF.icon('check', 16), t('save')))));
     upd();

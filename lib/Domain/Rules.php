@@ -14,7 +14,7 @@ namespace OCA\Paperflow\Domain;
 final class Rules {
 	public const FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'];
 	public const OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'];
-	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory'];
+	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory', 'case', 'task'];
 
 	/**
 	 * cleans user input; returns null when nothing usable is left
@@ -51,6 +51,21 @@ final class Rules {
 			}
 			if ($k === 'folder') {
 				$v = implode('/', array_filter(array_map([Pattern::class, 'segment'], explode('/', $v)), fn ($s) => $s !== '' && $s !== '..'));
+			}
+			if ($k === 'case') {
+				if (!ctype_digit($v) || (int)$v <= 0) {
+					continue;
+				}
+				$v = (string)(int)$v;
+			}
+			if ($k === 'task') {
+				$parts = explode('|', $v, 2);
+				$label = trim((string)($parts[0] ?? ''));
+				$due = isset($parts[1]) ? self::isoDate(trim($parts[1])) : null;
+				if ($label === '') {
+					continue;
+				}
+				$v = $label . ($due !== null ? '|' . $due : '');
 			}
 			$acts[] = ['action' => $k, 'value' => mb_substr($v, 0, 200)];
 		}
@@ -113,11 +128,16 @@ final class Rules {
 		return !$any;
 	}
 
+	/** a calendar date in YYYY-MM-DD or null */
+	private static function isoDate(string $s): ?string {
+		return preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) === 1 && checkdate((int)substr($s, 5, 2), (int)substr($s, 8, 2), (int)substr($s, 0, 4)) ? $s : null;
+	}
+
 	/**
-	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,subcategory:?string,autofile:?bool,matched:list<int|string>}
+	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,subcategory:?string,autofile:?bool,caseId:?int,task:?array{label:string,due:?string},matched:list<int|string>}
 	 */
 	public static function apply(array $rules, array $doc): array {
-		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'subcategory' => null, 'autofile' => null, 'matched' => []];
+		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'subcategory' => null, 'autofile' => null, 'caseId' => null, 'task' => null, 'matched' => []];
 		foreach ($rules as $i => $r) {
 			// a rule that sets the correspondent can make a later rule on that correspondent match
 			$view = $doc;
@@ -146,6 +166,13 @@ final class Rules {
 						break;
 					case 'review':
 						$out['autofile'] = false;
+						break;
+					case 'case':
+						$out['caseId'] = (int)$a['value'];
+						break;
+					case 'task':
+						[$label, $due] = $a['value'] === '' ? ['', null] : explode('|', $a['value'], 2);
+						$out['task'] = ['label' => (string)$label, 'due' => $due === '' ? null : (string)$due];
 						break;
 					default:
 						$out[$a['action']] = $a['value'];

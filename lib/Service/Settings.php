@@ -60,7 +60,7 @@ class Settings {
 
 	public const USER_DEFAULTS = [
 		'modules' => '{}', 'scan_auto' => '1',
-		'inbox' => '', 'watch' => '[]', 'instant' => '1', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
+		'inbox' => '', 'watch' => '[]', 'instant' => '1', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'autopilot' => 'off', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
 		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}', 'custom_types' => '[]', 'custom_types_seq' => '0',
 	];
@@ -312,6 +312,7 @@ class Settings {
 			'folderPattern' => $this->folderPattern($uid),
 			'threshold' => (int)round($this->threshold($uid) * 100),
 			'autofile' => $this->get($uid, 'autofile') === '1',
+			'autopilot' => $this->get($uid, 'autopilot') === 'full',
 			'remindDays' => (int)$this->get($uid, 'remind_days'),
 			'calendar' => $this->get($uid, 'calendar') === '1',
 			'typeTag' => $this->get($uid, 'type_tag') === '1',
@@ -357,7 +358,7 @@ class Settings {
 			else { $bad[] = 'scanAuto'; }
 		}
 		if (array_key_exists('ocrImportMode', $in)) { $bad[] = 'ocrImportMode'; } // administrator managed, never a user preference
-		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
+		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile', 'autopilot' => 'autopilot',
 			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'notifyYear' => 'notify_year', 'onboarded' => 'onboarded', 'country' => 'country', 'instant' => 'instant'];
 		if (array_key_exists('watchFolders', $in)) {
 			if (is_array($in['watchFolders']) || is_string($in['watchFolders'])) {
@@ -372,7 +373,7 @@ class Settings {
 			}
 			$v = $in[$k];
 			if (is_bool($v)) {
-				$this->set($uid, $key, $v ? '1' : '0');
+				$this->set($uid, $key, $k === 'autopilot' ? ($v ? 'full' : 'off') : ($v ? '1' : '0'));
 				continue;
 			}
 			$v = trim((string)$v);
@@ -384,6 +385,9 @@ class Settings {
 				case 'namePattern':
 				case 'folderPattern':
 					(mb_strlen($v) > 200 || Pattern::unknown($v) !== []) ? $bad[] = $k : $this->set($uid, $key, $v);
+					break;
+				case 'autopilot':
+					$this->set($uid, $key, in_array($v, ['1', 'true', 'full'], true) ? 'full' : 'off');
 					break;
 				case 'country':
 					in_array(strtoupper($v), ['DE', 'AT', 'IT', 'CH', 'EN', ''], true) ? $this->set($uid, $key, strtoupper($v)) : $bad[] = $k;

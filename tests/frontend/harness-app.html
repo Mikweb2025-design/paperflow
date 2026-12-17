@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="../../css/pf-expenses.css">
 <link rel="stylesheet" href="../../css/pf-cases.css">
 <link rel="stylesheet" href="../../css/pf-payrun.css">
+<link rel="stylesheet" href="../../css/pf-binder.css">
+<link rel="stylesheet" href="../../css/pf-autopilot.css">
 <link rel="stylesheet" href="../../css/pf-asn.css">
 <link rel="stylesheet" href="../../css/pf-types.css">
 <link rel="stylesheet" href="../../css/pf-mail.css">
@@ -54,8 +56,23 @@
     return list.map(function (i) { if (exported[i.id]) { i.flags.exported = exported[i.id]; i.selected = false; } return i; });
   }
   function payrun() { var it = items(); return { items: it, skipped: { noIban: empty ? 0 : 2, badIban: 0, foreign: empty ? 0 : 1 }, total: it.reduce(function (s, i) { return s + i.amount; }, 0), selectedTotal: 0, today: today, payer: payer, payerOk: !!payer.iban, runs: runs.slice().reverse(), currency: 'EUR' }; }
+
+  var binderNotes = { owner: 'Lena Fischer', trusted: 'Marco Fischer', trustedPhone: '+49 170 5550123', doctor: '', lawyer: '', originals: 'Ordner im Arbeitszimmer, Regal 2', vault: 'Passwort-Manager, Notfallzugang bei Marco', wishes: '' };
+  function binder() {
+    var d = function (id, name, date) { return { id: id, name: name, file: name + '.pdf', date: date, type: 'insurance', amount: null, currency: 'EUR' }; };
+    var E = function (key, core, status, docs, extra) { return Object.assign({ key: key, core: core, status: status, count: docs.length, latest: docs.length ? docs[0].date : null, ownIbans: 0, docs: docs }, extra || {}); };
+    return { today: today, score: empty ? 0 : 62, coreFound: empty ? 0 : 4, coreTotal: 7, docCount: empty ? 0 : 148, currency: 'EUR', monthlyCents: empty ? 0 : 41230, lastPdf: null, notes: binderNotes,
+      essentials: empty ? [] : [E('health', true, 'found', [d(11, 'Techniker Krankenkasse', '2026-10-02')]), E('liability', true, 'found', [d(12, 'HUK-COBURG', '2026-03-01'), d(13, 'HUK-COBURG Beitrag', '2025-03-01'), d(14, 'HUK Nachtrag', '2024-03-01')]), E('home', true, 'missing', []),
+        E('bank', true, 'found', [], { ownIbans: 2 }), E('energy', true, 'check', [d(15, 'Stadtwerke Nordhafen', '2023-01-12')]), E('tax', true, 'missing', []), E('legal', true, 'missing', []),
+        E('household', false, 'found', [d(16, 'Allianz Hausrat', '2026-01-04')]), E('life', false, 'missing', []), E('disability', false, 'missing', []), E('pension', false, 'found', [d(17, 'Deutsche Rentenversicherung', '2026-06-20')]),
+        E('car', false, 'missing', []), E('telecom', false, 'found', [d(18, 'Telekom Deutschland', '2026-11-05')]), E('employer', false, 'missing', [])],
+      insurances: empty ? [] : [{ name: 'Techniker Krankenkasse', kinds: ['health'], last: '2026-10-02', amount: 41200, currency: 'EUR', ref: 'A123456789', docIds: [11] }, { name: 'HUK-COBURG', kinds: ['liability'], last: '2026-03-01', amount: 7800, currency: 'EUR', ref: '12-345678-X', docIds: [12] }],
+      recurring: empty ? [] : [{ name: 'Telekom Deutschland GmbH', period: 'monthly', monthly: 4999, yearly: 59988, currency: 'EUR', cancelBy: '2027-02-28', docId: 18, kind: 'invoice' }],
+      accounts: empty ? [] : [{ iban: 'DE02 1203 0000 0000 2020 51', bank: 'Sparkasse Nordhafen', last: '2026-11-30', docId: 30 }],
+      deadlines: empty ? [] : [{ id: 7, name: 'Stadtwerke Nordhafen GmbH', file: 'x.pdf', date: '2026-11-03', type: 'invoice', amount: 8635, currency: 'EUR', due: '2026-12-05', dueKind: 'payment', overdue: true }] };
+  }
   var inbox = { uid: 'lena', pending: [], review: [], errors: [], recent: [], drawers: {}, total: 12, level: {}, today: today, davRoot: '/remote.php/dav/files/lena',
-    settings: { lang: lang, ui: { theme: 'auto', density: 'comfortable' }, country: 'DE', onboarded: '1' } };
+    settings: { lang: lang, ui: { theme: 'auto', density: 'comfortable' }, country: 'DE', onboarded: '1', inbox: 'Paperflow/Inbox', watchFolders: [], instant: true, namePattern: '{date} {correspondent} {type}', folderPattern: '{year}/{type}', threshold: 65, autofile: true, autopilot: false, remindDays: 7, calendar: false, typeTag: true, notifyReview: true, notifyYear: true, customTypes: [] } };
   var year = { year: 2026, years: [2026, 2025], totals: { documents: 214, pages: 520, hoursSaved: 21.4, currency: 'EUR' }, slides: [] };
   /* Cases: one open case with a checklist, two proposals, undo; one closed case */
   var cs = { filled: false };
@@ -75,6 +92,8 @@
     { id: 2, title: 'Car purchase 2025', status: 'done', color: 'orange', icon: 'car', template: 'car', start: '2025-05-01', created: 1780000000, updated: 1790000000, closed: 1790000000, progress: { done: 8, total: 8 }, docs: 8, missing: [], missingCount: 0, next: null, exported: true }],
     templates: tplList, colors: ['blue'], icons: ['home'], today: today, tools: { merge: false }, limits: { title: 120, note: 4000, label: 160, event: 2000, items: 60, files: 300, bytes: 262144000 } }; }
   var routes = {
+    'GET /api/binder': binder, 'POST /api/binder/notes': function (b) { window.LAST_NOTES = b; return b; },
+    'POST /api/autopilot': function (b) { window.LAST_AUTOPILOT = b; return { processed: 4, filed: 3, cases: 1, tasks: 1, skipped: 0, logId: 99 }; }, 'POST /api/undo/99': { doc: null, problems: [], steps: 4 },
     'GET /api/cases': function () { return caseList(); },
     'GET /api/cases/1': function () { return caseDetail(); },
     'GET /api/cases/2': function () { var d = caseDetail(); d.case.id = 2; d.case.status = 'done'; d.case.title = 'Car purchase 2025'; return d; },
@@ -142,6 +161,8 @@
 <script src="../../js/pf-split.js"></script>
 <script src="../../js/pf-mega.js"></script>
 <script src="../../js/pf-payrun.js"></script>
+<script src="../../js/pf-binder.js"></script>
+<script src="../../js/pf-autopilot.js"></script>
 <script src="../../js/pf-flow.js"></script>
 <script src="../../js/pf-income.js"></script>
 <script src="../../js/pf-radar.js"></script>
