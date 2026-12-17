@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.22.0 - 2026-12-17
+
+- **Factory reset (issue #26, thank you MegaV0lt).** Settings > General > "Start over". A strong warning lists what Paperflow will forget (documents,
+  cases, calendar entries, open "send to accountant" links, learned data), with the real numbers. Two choices, both on by default:
+  *Keep my settings* (preferences, rules, custom types, saved views, notes, mail accounts with their read position so old mails are not imported again)
+  and *Keep my files in Nextcloud* (switch it off and the files Paperflow knows of move to the Nextcloud trash, not erased for good).
+  The red button needs the word RESET typed, and the server checks it again. Other users are never touched.
+  Also from the command line: `occ paperflow:reset <user> [--no-keep-settings] [--no-keep-files] --yes` (without `--yes` it only shows what would go).
+- **Guide.** Settings > Guide is a built-in manual: the five areas, every Insights page, every function (cases, stack splitter, rules, autopilot, ask your
+  documents, send to accountant, phone scanner, Mail-in, OCR, own types, paper archive number, saved views, reminders, undo, emergency binder, reset, command
+  palette), every setting one by one, and the keyboard keys. Searchable, German, Italian and English. Page and setting texts come from the strings the screens
+  use, so the guide cannot drift from them. A test fails when a new Insights or Settings page is not documented.
+- New: `lib/Domain/Reset.php`, `lib/Service/Resets.php`, `lib/Controller/ResetController.php`, `lib/Command/Reset.php`, `js/pf-reset.js`, `js/pf-guide.js`.
+  Tests: `ResetTest`, `ResetsTest` (PHP, with fakes), `reset.test.js`, `guide.test.js`, browser checks in `tests/e2e/harness_check_new.py`.
+- Not checked: a real Nextcloud (the reset service is tested with fakes for the database, files, calendar and shares).
+
 ## 0.21.0 - 2026-12-17
 
 - **Emergency binder (Insights > Binder, "Notfallmappe", "Cartella d'emergenza").** If something happened to you, who would know where the

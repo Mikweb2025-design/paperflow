@@ -1442,7 +1442,7 @@
     host.appendChild(pills(PFNav.SETTINGS, sub, 'settings', t('nav_settings')));
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
-    if (sub === 'rules') { viewRules(body); } else if (sub === 'about') { viewAbout(body); } else if (sub === 'scanning') { PF.views.scanning(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else if (sub === 'mailin' && PF.mail) { PF.mail.settings(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else { viewSettingsGeneral(body); }
+    if (sub === 'rules') { viewRules(body); } else if (sub === 'guide' && PF.guide) { PF.guide.view(body); } else if (sub === 'about') { viewAbout(body); } else if (sub === 'scanning') { PF.views.scanning(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else if (sub === 'mailin' && PF.mail) { PF.mail.settings(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else { viewSettingsGeneral(body); }
   }
 
   /* ------------------------------------------------------------------ keys */

@@ -1,0 +1,18 @@
+/* Paperflow - Guide (Settings > Guide). */
+.pf-gd { max-width: 820px; display: grid; gap: 10px; }
+.pf-gd h3 { margin: 0; }
+.pf-gd-search { width: 100%; max-width: 420px; }
+.pf-gd-body { display: grid; gap: 12px; margin-top: 12px; max-width: 820px; }
+.pf-gd-sec > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; list-style: none; font-size: 15px; }
+.pf-gd-sec > summary::-webkit-details-marker { display: none; }
+.pf-gd-sec > summary::after { content: "+"; font-weight: 700; color: var(--pf-accent); }
+.pf-gd-sec[open] > summary::after { content: "–"; }
+.pf-gd-sec > summary span { margin-left: auto; font-size: 12.5px; }
+.pf-gd-item { padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--pf-text) 9%, transparent); }
+.pf-gd-sec > summary + .pf-gd-item { margin-top: 10px; }
+.pf-gd-item b { font-size: 14px; }
+.pf-gd-item p { margin: 4px 0 4px; font-size: 13.5px; line-height: 1.5; }
+.pf-gd-where { font-size: 12px; color: var(--pf-accent); text-decoration: none; }
+.pf-gd-where:hover { text-decoration: underline; }
+span.pf-gd-where { color: var(--pf-muted, inherit); }
+.pf-gd-empty { padding: 8px 2px; }

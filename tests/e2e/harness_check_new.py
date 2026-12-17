@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Browser checks for the emergency binder, the autopilot and the factory reset against the harness (fake API).
+"""Browser checks for the emergency binder, the autopilot, the factory reset and the guide against the harness (fake API).
   # from the repository root; a deep listen queue, because the browser asks for ~60 scripts at once and a default server drops some
   python3 -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size=256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=8766)" &
   python3 tests/e2e/harness_check_new.py [out-dir]
@@ -99,6 +99,20 @@ with sync_playwright() as p:
     pg.locator('.pf-rs').scroll_into_view_if_needed(); pg.screenshot(path=f'{out}/reset-phone-dark.png',full_page=True)
     pg=page(); pg.goto(base+'?lang=de&empty=1#settings/general'); pg.wait_for_selector('.pf-rs',timeout=20000); pg.click('.pf-rs-open'); pg.wait_for_timeout(400)
     ok('nichts zurückzusetzen' in pg.inner_text('.pf-rs'),'reset: nothing to reset says so (German)')
+    # guide (Settings > Guide)
+    pg=page(); pg.goto(base+'?lang=en#settings/guide'); pg.wait_for_selector('.pf-gd',timeout=20000)
+    ok(pg.locator('.pf-gd-sec').count()==6,'guide: six sections')
+    ok(pg.locator('.pf-gd-sec[open]').count()==1,'guide: the first section is open, the others closed')
+    pg.fill('.pf-gd-search','autopilot'); pg.wait_for_timeout(200)
+    ok(pg.locator('.pf-gd-sec').count()>=2 and pg.locator('.pf-gd-sec[open]').count()==pg.locator('.pf-gd-sec').count(),'guide: searching opens the hits')
+    ok(all('utopilot' in t for t in pg.locator('.pf-gd-item').all_inner_texts()),'guide: only matching entries stay')
+    pg.fill('.pf-gd-search','zzzz'); pg.wait_for_timeout(200)
+    ok('Nothing found' in pg.inner_text('.pf-gd-body'),'guide: nothing found says so')
+    pg.fill('.pf-gd-search',''); pg.wait_for_timeout(200)
+    pg.screenshot(path=f'{out}/guide.png',full_page=True)
+    pg=page(390,844); pg.goto(base+'?lang=de&scheme=dark#settings/guide'); pg.wait_for_selector('.pf-gd',timeout=20000)
+    ok(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),'guide: no sideways scroll on a phone')
+    pg.screenshot(path=f'{out}/guide-phone-dark.png',full_page=True)
     real=[e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]
     ok(real==[],'no console errors '+str(real[:3]))
     b.close()

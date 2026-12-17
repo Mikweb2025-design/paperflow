@@ -43,6 +43,7 @@ node tests/frontend/payrun.test.js >/dev/null
 node tests/frontend/binder.test.js >/dev/null
 node tests/frontend/autopilot.test.js >/dev/null
 node tests/frontend/reset.test.js >/dev/null
+node tests/frontend/guide.test.js >/dev/null
 node tests/frontend/asn.test.js >/dev/null
 node tests/frontend/flow.test.js >/dev/null
 node tests/frontend/income.test.js >/dev/null
