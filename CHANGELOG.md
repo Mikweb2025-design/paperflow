@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.3 - 2026-12-17
+
+- **Tidier settings.** General is now two even columns (Appearance and Filing on the left, types, automation and reminders on the right) instead of three
+  cards of very different height with large empty areas. Every card has the same header line and divided rows, the placeholder buttons are smaller, the
+  Save button floats at the bottom edge, and Start over spans the full width. Scanning flows in two balanced columns, its label form is a 2 x 2 grid and
+  the "Default capture mode" label no longer sticks to its help text. Mail-in no longer splits into a left and a right half. Phone and dark mode checked.
+
 ## 0.22.2 - 2026-12-17
 
 - **App Store picture fixed.** The animated tour (0.22.1) was 3.1 MB and the store refuses pictures over about 1 MB ("Image exceeds file size limit"). It is now 0.6 MB
