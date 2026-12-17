@@ -89,6 +89,13 @@
     return { dx: Math.round(Math.cos(a) * power), dy: Math.round(Math.sin(a) * power * 0.8 - 60), rot: ((i * 97) % 720) - 360, hue: [262, 190, 330, 152, 38][i % 5], size: 6 + (i * 7) % 6, delay: (i % 6) * 14 };
   };
 
+  /* Review progress: total documents in this sitting and how many are still waiting. */
+  M.steps = function (total, remaining) {
+    total = Math.max(0, total | 0); remaining = Math.max(0, Math.min(total, remaining | 0));
+    var done = total - remaining;
+    return { total: total, done: done, now: remaining > 0 ? done : -1 };
+  };
+
   M.shortcuts = function (t) {
     var g = t('mo_k_group');
     return [
@@ -192,6 +199,25 @@
     if (cur) { cur.replaceWith(card); } else { head.insertAdjacentElement('afterend', card); }
   }
 
+  /* ---------------------------------------------------------------- review progress: one segment per document of this sitting */
+  var reviewTotal = 0;
+  function drawSteps(main) {
+    var S0 = PF.app && PF.app.state, cur = main.querySelector('.pf-mo-steps');
+    var list = S0 && S0.view === 'review' && S0.data ? (S0.data.review || []) : [];
+    if (!list.length) { reviewTotal = 0; if (cur) { cur.remove(); } return; }
+    if (!reviewTotal || list.length > reviewTotal) { reviewTotal = list.length; }
+    var stack = main.querySelector('.pf-stack');
+    if (!stack) { return; }
+    var st = M.steps(reviewTotal, list.length), key = st.done + '/' + st.total;
+    if (cur && cur.dataset.key === key && cur.nextElementSibling === stack) { return; }
+    var bar = h('div', { class: 'pf-mo-steps-bar', 'aria-hidden': 'true' });
+    for (var i = 0; i < st.total; i++) { bar.appendChild(h('i', { class: i < st.done ? 'done' : (i === st.now ? 'now' : '') })); }
+    var label = t('n_of_m', { n: Math.min(st.done + 1, st.total), m: st.total });
+    var row = h('div', { class: 'pf-mo-steps', role: 'status', dataset: { key: key } }, bar, h('span', { class: 'pf-mo-steps-n', text: label }));
+    if (cur) { cur.remove(); }
+    stack.insertAdjacentElement('beforebegin', row);
+  }
+
   /* ---------------------------------------------------------------- go-to chords and j/k */
   var chordState = { at: 0 }, hint = null, hintTimer = 0;
   function showHint(on) {
@@ -242,7 +268,7 @@
     var main = doc.getElementById('pf-main');
     if (!main) { return; }
     var S0 = PF.app && PF.app.state;
-    try { drawNext(main); } catch (e) { /* the card is a convenience */ }
+    try { drawNext(main); drawSteps(main); } catch (e) { /* these are conveniences */ }
     prepare(main);
     if (S0 && S0.data) {
       var rv = (S0.data.review || []).length, pd = (S0.data.pending || []).length;

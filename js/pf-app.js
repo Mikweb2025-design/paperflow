@@ -870,9 +870,9 @@
         h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
         textDetails(doc),
         h('div', { class: 'pf-rcard-actions' },
-          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'S / ←', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip')),
-          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', title: 'X', onclick: function () { ignoreDoc(card, doc); } }, PF.icon('trash', 16), t('not_doc')),
-          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-accept', title: 'Enter / →', onclick: function () { accept(card, doc, form.values()); } }, PF.icon('check', 16), t('accept')))));
+          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', 'data-key': 'S', title: 'S / ←', onclick: function () { skip(card); } }, PF.icon('skip', 16), t('skip')),
+          h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', 'data-key': 'X', title: 'X', onclick: function () { ignoreDoc(card, doc); } }, PF.icon('trash', 16), t('not_doc')),
+          h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-accept', 'data-key': '↵', title: 'Enter / →', onclick: function () { accept(card, doc, form.values()); } }, PF.icon('check', 16), t('accept')))));
     card._accept = function () { accept(card, doc, form.values()); };
     card._skip = function () { skip(card); };
     card._ignore = function () { ignoreDoc(card, doc); };

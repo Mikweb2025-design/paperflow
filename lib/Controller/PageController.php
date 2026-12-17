@@ -44,6 +44,7 @@ class PageController extends Controller {
 		Util::addStyle(Application::APP_ID, 'pf-types');
 		Util::addStyle(Application::APP_ID, 'pf-mail');
 		Util::addStyle(Application::APP_ID, 'pf-motion');
+		Util::addStyle(Application::APP_ID, 'pf-modern');
 		$r = new TemplateResponse(Application::APP_ID, 'main', [
 			'pdfAssets' => $this->urls->linkTo(Application::APP_ID, 'assets/browser-ocr/pdfjs'),
 			'pdfFonts' => str_replace('placeholder.ttf', '', $this->urls->linkToRoute('paperflow.browserOcr.font', ['asset' => 'placeholder.ttf'])),

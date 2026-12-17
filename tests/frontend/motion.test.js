@@ -48,6 +48,11 @@ for (const l of ['de', 'it']) {
 }
 ok(S.en.mo_next_review_t && S.it.mo_go_archive && S.de.mo_k_list, 'strings merged into PFStrings');
 for (const id of ['review', 'sort', 'errors', 'clear']) { for (const sfx of ['', '_t', '_s', '_b']) { ok(('mo_next_' + id + sfx) in S.en, 'next-step key ' + id + sfx); } }
+eq(M.steps(3, 3), { total: 3, done: 0, now: 0 }, 'steps: nothing filed yet');
+eq(M.steps(3, 1), { total: 3, done: 2, now: 2 }, 'steps: two filed');
+eq(M.steps(3, 0), { total: 3, done: 3, now: -1 }, 'steps: all filed has no current segment');
+eq(M.steps(2, 9), { total: 2, done: 0, now: 0 }, 'steps: remaining is clamped');
+eq(M.steps(-1, 1), { total: 0, done: 0, now: -1 }, 'steps: bad input');
 const sheet = M.shortcuts((k) => S.en[k]);
 ok(sheet.length === 6 && sheet.every((x) => x.group && x.keys.length && x.label), 'shortcut sheet entries');
 
@@ -119,6 +124,22 @@ function sec(w, main) { const s = w.document.createElement('div'); s.className =
   c.w.document.body.dispatchEvent(new c.w.MouseEvent('pointerdown', { bubbles: true }));
   c.PF.motion.celebrate(null); ok(!c.w.document.querySelector('.pf-mo-confetti'), 'no confetti with reduced motion');
 
+  /* review progress: one segment per document of the sitting, filed ones fill up */
+  c = setup(); c.state.view = 'review'; c.state.data.review = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const stack = c.w.document.createElement('div'); stack.className = 'pf-stack'; c.main.appendChild(stack); await frame();
+  let steps = c.main.querySelector('.pf-mo-steps');
+  ok(steps && steps.nextElementSibling === stack, 'step bar sits right above the stack');
+  eq([...steps.querySelectorAll('i')].map((x) => x.className), ['now', '', ''], 'first segment is current');
+  ok(steps.textContent.includes('1') && steps.textContent.includes('3'), 'step label shows position and total');
+  c.state.data.review = [{ id: 2 }, { id: 3 }]; c.main.appendChild(c.w.document.createElement('p')); await frame();
+  steps = c.main.querySelector('.pf-mo-steps');
+  eq([...steps.querySelectorAll('i')].map((x) => x.className), ['done', 'now', ''], 'a filed document fills its segment');
+  eq(c.main.querySelectorAll('.pf-mo-steps').length, 1, 'one step bar only');
+  c.state.data.review = []; c.main.appendChild(c.w.document.createElement('p')); await frame();
+  ok(!c.main.querySelector('.pf-mo-steps'), 'no step bar when the queue is empty');
+  c.state.data.review = [{ id: 7 }]; c.state.view = 'inbox'; c.main.appendChild(c.w.document.createElement('p')); await frame();
+  ok(!c.main.querySelector('.pf-mo-steps'), 'no step bar outside the review');
+
   /* scroll hairline */
   c = setup(); sec(c.w, c.main); await frame();
   const bar = c.w.document.querySelector('#pf-root > .pf-mo-prog');
@@ -170,6 +191,11 @@ function sec(w, main) { const s = w.document.createElement('div'); s.className =
   const kf = [...css.matchAll(/@keyframes[^{]+\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]).join(' ');
   ok(!/\b(top|left|width|height|margin|padding)\s*:/.test(kf), 'keyframes only move transform, translate and opacity');
   ok(/\.pf-mo-spot[^}]*background-color/.test(css), 'spotlight has a flat colour fallback');
+  const mod = fs.readFileSync(path.join(__dirname, '../../css/pf-modern.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const bad of ['backdrop-filter', 'mix-blend-mode', 'clip-path', 'will-change', 'preserve-3d', 'filter:']) { ok(!mod.includes(bad), 'modern css has no ' + bad); }
+  ok(/prefers-reduced-motion: reduce/.test(mod), 'modern css honours reduced motion');
+  const kf2 = [...mod.matchAll(/@keyframes[^{]+\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]).join(' ');
+  ok(!/\b(top|left|width|height|margin|padding|background-position)\s*:/.test(kf2), 'modern keyframes only move transform, translate, rotate and opacity');
   const src = js('pf-motion');
   ok(!/innerHTML\s*=/.test(src) || !/innerHTML\s*=\s*[^'"]/.test(src), 'no dynamic innerHTML');
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.18.0 - 2026-12-17
+
+- **A more modern look across Review, Archive and Insights.** Softer glass cards with a hairline highlight and layered shadows, a slowly
+  drifting colour mesh behind the pages, bigger and tighter headings, springy hover and press feedback on cards, chips, tabs and buttons.
+- **Review.** A segmented progress bar (one segment per document of the sitting, filing one fills its segment), the picture sits on a
+  dotted "desk" with a gently floating paper, and a floating action bar keeps Skip, Not a document and File it in reach with their keys
+  (S, X, Enter) shown on the buttons. On phones the bar rides above the bottom navigation.
+- **Archive.** Toolbar-style filters: a taller search field, quieter select boxes and slimmer year bars.
+- **Insights.** The tab rail is now a segmented control, the key figures are bigger and sit on richer tiles, and the bell on "due soon" and
+  "overdue" rings now and then.
+- **Fix.** A sticky bottom-bar rule of an older view left a white patch behind the action buttons in page headings (Archive, Review).
+- Only transform, translate, rotate, scale and opacity animate; no filters, blend modes or clip-paths; everything stops with
+  `prefers-reduced-motion`. Tests: step bar, new CSS safety rules (169 checks in `motion.test.js`).
+
 ## 0.17.0 - 2026-12-17
 
 - **"What next?" card in the Inbox.** One calm card right under the heading says the single thing worth doing now: documents that could not be
