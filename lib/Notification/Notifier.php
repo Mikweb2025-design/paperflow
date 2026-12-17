@@ -31,17 +31,23 @@ class Notifier implements INotifier {
 			'overdue' => 'overdue', 'msg' => 'Open the document in Paperflow.', 'review' => '%d documents need a look in Paperflow', 'review1' => 'A document needs a look in Paperflow',
 			'review_msg' => 'Paperflow was not sure enough to file them on its own.', 'warranty_s' => 'The warranty of %s ends on %s (in %d days)', 'warranty_m' => 'Check the device now: repairs are free until then.',
 			'no_reply' => '%s has not confirmed your cancellation yet', 'billed_after' => '%s keeps billing after the end of the contract', 'cancel_m' => 'Sent on %s. Open the subscriptions radar.',
-			'case_due' => 'To do by %2$s: %1$s', 'case_m' => 'Case: %s'],
+			'case_due' => 'To do by %2$s: %1$s', 'case_m' => 'Case: %s',
+			'mail_auth' => 'Mail-in stopped for %s: sign-in failed', 'mail_auth_m' => 'Open Settings → Mail-in to reconnect %s and enter a new password.',
+			'mail_error' => 'Mail-in cannot reach %s right now', 'mail_error_m' => 'Paperflow keeps retrying quietly. Open Settings → Mail-in for details.'],
 		'de' => ['payment' => '%s bis %s bezahlen', 'cancellation' => '%s bis %s kündigen', 'end' => '%s endet am %s', 'warranty' => 'Garantie von %s endet am %s',
 			'overdue' => 'überfällig', 'msg' => 'Dokument in Paperflow öffnen.', 'review' => '%d Dokumente brauchen einen Blick in Paperflow', 'review1' => 'Ein Dokument braucht einen Blick in Paperflow',
 			'review_msg' => 'Paperflow war sich nicht sicher genug, um sie selbst abzulegen.', 'warranty_s' => 'Die Garantie für %s endet am %s (in %d Tagen)', 'warranty_m' => 'Jetzt das Gerät prüfen: bis dahin sind Reparaturen kostenlos.',
 			'no_reply' => '%s hat Ihre Kündigung noch nicht bestätigt', 'billed_after' => '%s stellt nach Vertragsende weiter Rechnungen', 'cancel_m' => 'Gesendet am %s. Abo-Radar öffnen.',
-			'case_due' => 'Zu erledigen bis %2$s: %1$s', 'case_m' => 'Vorgang: %s'],
+			'case_due' => 'Zu erledigen bis %2$s: %1$s', 'case_m' => 'Vorgang: %s',
+			'mail_auth' => 'Mail-in für %s gestoppt: Anmeldung fehlgeschlagen', 'mail_auth_m' => 'Einstellungen → Mail-in öffnen, %s neu verbinden und ein neues Passwort eingeben.',
+			'mail_error' => 'Mail-in kann %s gerade nicht erreichen', 'mail_error_m' => 'Paperflow versucht es still weiter. Details unter Einstellungen → Mail-in.'],
 		'it' => ['payment' => 'Pagare %s entro il %s', 'cancellation' => 'Disdire %s entro il %s', 'end' => '%s scade il %s', 'warranty' => 'La garanzia di %s scade il %s',
 			'overdue' => 'scaduto', 'msg' => 'Apri il documento in Paperflow.', 'review' => '%d documenti da controllare in Paperflow', 'review1' => 'Un documento da controllare in Paperflow',
 			'review_msg' => 'Paperflow non era abbastanza sicuro per archiviarli da solo.', 'warranty_s' => 'La garanzia di %s scade il %s (tra %d giorni)', 'warranty_m' => 'Controlla ora il prodotto: fino ad allora le riparazioni sono gratuite.',
 			'no_reply' => '%s non ha ancora confermato la tua disdetta', 'billed_after' => '%s continua a fatturare dopo la fine del contratto', 'cancel_m' => 'Inviata il %s. Apri il radar abbonamenti.',
-			'case_due' => 'Da fare entro il %2$s: %1$s', 'case_m' => 'Pratica: %s'],
+			'case_due' => 'Da fare entro il %2$s: %1$s', 'case_m' => 'Pratica: %s',
+			'mail_auth' => 'Mail-in fermato per %s: accesso non riuscito', 'mail_auth_m' => 'Apri Impostazioni → Mail-in, ricollega %s e inserisci una nuova password.',
+			'mail_error' => 'Mail-in non riesce a raggiungere %s', 'mail_error_m' => 'Paperflow riprova in silenzio. Dettagli in Impostazioni → Mail-in.'],
 	];
 
 	private const YEAR = [
@@ -78,6 +84,12 @@ class Notifier implements INotifier {
 		if ($notification->getSubject() === 'warranty') {
 			$notification->setParsedSubject(sprintf($t['warranty_s'], (string)($p['product'] ?? ''), self::date((string)$p['end'], $lang), (int)($p['days'] ?? 0)))
 				->setParsedMessage($t['warranty_m'])->setLink($base . '#doc/' . $notification->getObjectId())->setIcon($icon);
+			return $notification;
+		}
+		if ($notification->getSubject() === 'mail_auth' || $notification->getSubject() === 'mail_error') {
+			$auth = $notification->getSubject() === 'mail_auth';
+			$notification->setParsedSubject(sprintf($t[$auth ? 'mail_auth' : 'mail_error'], (string)($p['label'] ?? '')))
+				->setParsedMessage(sprintf($t[$auth ? 'mail_auth_m' : 'mail_error_m'], (string)($p['label'] ?? '')))->setLink($base . '#settings/mailin')->setIcon($icon);
 			return $notification;
 		}
 		if ($notification->getSubject() === 'case_due') {

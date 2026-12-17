@@ -141,8 +141,6 @@ final class ArchiveNameNextcloud {
 			'OCP\\Files\\Node' => ArchiveNameFile::class,
 			'OCP\\Files\\File' => ArchiveNameFile::class,
 			'OCP\\Files\\Folder' => ArchiveNameFolder::class,
-			'OCP\\AppFramework\\Utility\\ITimeFactory' => ArchiveNameClock::class,
-			'Psr\\Log\\LoggerInterface' => ArchiveNameLogger::class,
 		] as $type => $fake) {
 			if (!class_exists($type, false)) {
 				class_alias($fake, $type);
@@ -170,13 +168,19 @@ final class ArchiveNameFolder {
 	public function getById(int $id): array { return $this->source?->getId() === $id ? [$this->source] : []; }
 }
 
-final class ArchiveNameClock {
+final class ArchiveNameClock implements \OCP\AppFramework\Utility\ITimeFactory {
 	public function getTime(): int { return 1797206400; }
 }
 
-final class ArchiveNameLogger {
-	public function warning(string $message, array $context): void {}
-	public function debug(string $message, array $context): void {}
+final class ArchiveNameLogger implements \Psr\Log\LoggerInterface {
+	public function emergency(string|\Stringable $message, array $context = []): void {}
+	public function alert(string|\Stringable $message, array $context = []): void {}
+	public function critical(string|\Stringable $message, array $context = []): void {}
+	public function error(string|\Stringable $message, array $context = []): void {}
+	public function warning(string|\Stringable $message, array $context = []): void {}
+	public function notice(string|\Stringable $message, array $context = []): void {}
+	public function info(string|\Stringable $message, array $context = []): void {}
+	public function debug(string|\Stringable $message, array $context = []): void {}
 }
 
 final class ArchiveNameStore extends Store {

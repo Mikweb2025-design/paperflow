@@ -7,6 +7,16 @@ declare(strict_types=1);
  * Test bootstrap without Nextcloud: domain and service helpers which do not require OCP.
  */
 
+if (!interface_exists('OCP\\AppFramework\\Utility\\ITimeFactory')) {
+	eval('namespace OCP\\AppFramework\\Utility; interface ITimeFactory { public function getTime(): int; }');
+}
+if (!interface_exists('Psr\\Log\\LoggerInterface')) {
+	eval('namespace Psr\\Log; interface LoggerInterface { public function emergency(string|\\Stringable $message, array $context = []): void; public function alert(string|\\Stringable $message, array $context = []): void; public function critical(string|\\Stringable $message, array $context = []): void; public function error(string|\\Stringable $message, array $context = []): void; public function warning(string|\\Stringable $message, array $context = []): void; public function notice(string|\\Stringable $message, array $context = []): void; public function info(string|\\Stringable $message, array $context = []): void; public function debug(string|\\Stringable $message, array $context = []): void; }');
+}
+if (!interface_exists('OCP\\Notification\\IManager')) {
+	eval('namespace OCP\\Notification; interface IManager { public function createNotification(); public function markProcessed($n); public function notify($n); }');
+}
+
 spl_autoload_register(static function (string $class): void {
 	$map = ['OCA\\Paperflow\\Tests\\' => __DIR__ . '/', 'OCA\\Paperflow\\' => dirname(__DIR__) . '/lib/'];
 	foreach ($map as $prefix => $dir) {

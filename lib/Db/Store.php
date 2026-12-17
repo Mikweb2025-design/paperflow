@@ -14,8 +14,9 @@ use OCP\IDBConnection;
 class Store {
 	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
 		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error',
-		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded', 'paid_tx', 'minhash', 'file_hash', 'asn'];
-	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded', 'asn'];
+		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded', 'paid_tx', 'minhash', 'file_hash', 'asn',
+		'mail_sender', 'mail_domain', 'mail_date', 'mail_subject', 'mail_account'];
+	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded', 'asn', 'mail_account'];
 
 	public function __construct(private IDBConnection $db) {
 	}
@@ -37,6 +38,8 @@ class Store {
 			'warrantyEnd' => $r['warranty_end'] ?? null, 'product' => $r['product'] ?? null, 'taxCat' => $r['tax_cat'] ?? null, 'period' => $r['period'] ?? null,
 			'dupOf' => isset($r['dup_of']) ? (int)$r['dup_of'] : null, 'paidAt' => $r['paid_at'] ?? null, 'paidRef' => $r['paid_ref'] ?? null, 'wReminded' => isset($r['w_reminded']) ? (int)$r['w_reminded'] : null,
 			'paidTx' => json_decode((string)($r['paid_tx'] ?? ''), true) ?: null, 'minhash' => $r['minhash'] ?? null, 'fileHash' => $r['file_hash'] ?? null, 'asn' => isset($r['asn']) ? (int)$r['asn'] : null,
+			'mailSender' => $r['mail_sender'] ?? null, 'mailDomain' => $r['mail_domain'] ?? null, 'mailDate' => $r['mail_date'] ?? null, 'mailSubject' => $r['mail_subject'] ?? null,
+			'mailAccount' => isset($r['mail_account']) ? (int)$r['mail_account'] : null,
 			// free text below the type; lives in fields.subcategory (no column), updateDoc() keeps both in step
 			'subcategory' => isset($fields['subcategory']) && is_string($fields['subcategory']) && $fields['subcategory'] !== '' ? $fields['subcategory'] : null,
 		];
@@ -45,7 +48,8 @@ class Store {
 	/** API-ish values -> DB columns */
 	public static function row(array $d): array {
 		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri',
-			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref', 'wReminded' => 'w_reminded', 'paidTx' => 'paid_tx', 'fileHash' => 'file_hash'];
+			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref', 'wReminded' => 'w_reminded', 'paidTx' => 'paid_tx', 'fileHash' => 'file_hash',
+			'mailSender' => 'mail_sender', 'mailDomain' => 'mail_domain', 'mailDate' => 'mail_date', 'mailSubject' => 'mail_subject', 'mailAccount' => 'mail_account'];
 		$out = [];
 		foreach ($d as $k => $v) {
 			$col = $map[$k] ?? $k;
@@ -61,8 +65,14 @@ class Store {
 			if ($col === 'paid') {
 				$v = $v ? 1 : 0;
 			}
-			if (is_string($v) && in_array($col, ['name', 'original', 'correspondent', 'error', 'product', 'paid_ref'], true)) {
-				$v = mb_substr($v, 0, in_array($col, ['correspondent', 'product'], true) ? 190 : 255);
+			if (is_string($v) && in_array($col, ['name', 'original', 'correspondent', 'error', 'product', 'paid_ref', 'mail_sender', 'mail_domain', 'mail_subject'], true)) {
+				$cap = match ($col) {
+					'mail_subject' => 120,
+					'mail_sender', 'mail_domain' => 190,
+					'correspondent', 'product' => 190,
+					default => 255,
+				};
+				$v = mb_substr($v, 0, $cap);
 			}
 			$out[$col] = $v;
 		}
@@ -478,7 +488,8 @@ class Store {
 
 	/** removes everything of a user (account deleted) */
 	public function purgeUser(string $uid): void {
-		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases'] as $t) {
+		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases',
+			'pf_mail_runs', 'pf_mail_seen', 'pf_mail_hashes', 'pf_mail_cursors', 'pf_mail_accounts'] as $t) {
 			$q = $this->db->getQueryBuilder();
 			$q->delete($t)->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 		}

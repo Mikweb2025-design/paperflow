@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="../../css/pf-payrun.css">
 <link rel="stylesheet" href="../../css/pf-asn.css">
 <link rel="stylesheet" href="../../css/pf-types.css">
+<link rel="stylesheet" href="../../css/pf-mail.css">
 <link rel="stylesheet" href="../../css/pf-flow.css">
 <link rel="stylesheet" href="../../css/pf-income.css">
 <link rel="stylesheet" href="../../css/pf-radar.css">
@@ -92,10 +93,24 @@
     'GET /api/asn/42': { id: 7, asn: 42 }, 'GET /api/asn/999': [404, { error: 'not_found' }],
     'GET /api/doc/7': function () { return doc7; },
     'POST /api/asn/assign': function (b) { doc7.asn = 43; return doc7; },
-    'PUT /api/doc/7': function (b) { if ('asn' in b) { if (b.asn === 5) { return [400, { error: 'invalid', fields: ['asn_taken'] }]; } doc7.asn = b.asn; } return doc7; }
+    'PUT /api/doc/7': function (b) { if ('asn' in b) { if (b.asn === 5) { return [400, { error: 'invalid', fields: ['asn_taken'] }]; } doc7.asn = b.asn; } return doc7; },
+    'GET /api/mail/status': function () { return mailStatus; },
+    'POST /api/mail/accounts': function (b) { window.LAST_MAIL_SAVE = b; if (b && b.label) { mailAccount = Object.assign({}, mailAccount, b, { id: mailAccount.id || 1 }); mailStatus.accounts = [mailAccount]; } return mailAccount; },
+    'POST /api/mail/accounts/1/allow': function (b) { mailAccount.allowedSenders = mailAccount.allowedSenders.concat([b.sender]); return mailAccount; },
+    'DELETE /api/mail/accounts/1': function () { mailStatus.accounts = []; return { ok: true, status: mailStatus }; },
+    'POST /api/mail/test': function (b) { window.LAST_MAIL_TEST = b; return { ok: true, steps: [{ key: 'server', ok: true, resolvedIp: '142.250.185.109' }, { key: 'tls', ok: true, version: 'TLSv1.3', cipher: 'TLS_AES_256_GCM_SHA384', issuer: 'Test CA', validFrom: '2026-01-01', validTo: '2027-01-01', fingerprint: 'ab'.repeat(32), pinned: false }, { key: 'login', ok: true }, { key: 'folder', ok: true, name: 'INBOX', exists: true, count: 42 }], error: null, message: '' }; },
+    'POST /api/mail/preview': function (b) { window.LAST_MAIL_PREVIEW = b; return mailPreview; },
+    'POST /api/mail/check': function (b) { window.LAST_MAIL_CHECK = b; return { ok: true, results: [{ id: 1, label: 'Privat', ok: true, mails: 2, docs: 3, skipped: 1, reasons: {}, summary: '2 mails, 3 documents, 1 skipped: too small' }], status: mailStatus }; }
   };
   var doc7 = { id: 7, name: '2026-11-03 Stadtwerke Nordhafen Rechnung.pdf', original: 'IMG_0042.pdf', status: 'filed', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2026-11-03', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177',
-    tags: ['Strom'], due: '2026-12-05', paid: false, paidAt: null, paidRef: null, asn: null, pages: 2, size: 120000, engine: 'text', text: 'Rechnung', fields: {}, history: [], deadlines: [], fileId: 99, path: '/Paperflow/Rechnungen', thumbUrl: null, viewUrl: 'data:text/plain,x', fileUrl: '#', davUrl: '#', urgency: null, confidence: 0.95, boxes: [] };
+    tags: ['Strom'], due: '2026-12-05', paid: false, paidAt: null, paidRef: null, asn: null, pages: 2, size: 120000, engine: 'text', text: 'Rechnung', fields: {}, history: [], deadlines: [], fileId: 99, path: '/Paperflow/Rechnungen', thumbUrl: null, viewUrl: 'data:text/plain,x', fileUrl: '#', davUrl: '#', urgency: null, confidence: 0.95, boxes: [],
+    mailSender: 'Stadtwerke Nordhafen', mailDomain: 'stadtwerke.example', mailDate: '2026-11-03', mailSubject: 'Ihre Rechnung November', mailAccount: 1 };
+  var mailAccount = { id: 1, label: 'Privat', provider: 'gmail', host: 'imap.gmail.com', port: 993, security: 'tls', username: 'lena@example.org', hasPin: false, pin: '', hasPassword: true, folder: 'INBOX', ruleMode: 'senders', allowedSenders: ['stadtwerke.example'], tagAddress: '', sinceDate: '2026-11-01', unreadOnly: false, maxPerRun: 50, markRead: true, moveFolder: '', deleteAfter: false, textPdf: false, enabled: true, status: 'ok', statusDetail: '', failCount: 0, nextCheck: 0, lastCheck: 1796000000, lastSummary: '2 mails, 3 documents, 1 skipped: too small', created: 1795000000, updated: 1796000000 };
+  var mailStatus = { enabled: true, accounts: [mailAccount], activeAccounts: 1, lastCheck: 1796000000, nextCheck: 0, recentRuns: [{ id: 1, accountId: 1, label: 'Privat', ok: true, mails: 2, docs: 3, skipped: 1, summary: '2 mails, 3 documents, 1 skipped: too small', created: 1796000000 }], lastSummary: '2 mails, 3 documents, 1 skipped: too small', limits: { maxAccounts: 3 },
+    providers: [{ key: 'gmail', label: 'Gmail', host: 'imap.gmail.com', port: 993, security: 'tls', monogram: 'G', color: '#c5221f', appPassword: true, local: false, note: 'gmail' }, { key: 'outlook', label: 'Outlook / Microsoft 365', host: 'outlook.office365.com', port: 993, security: 'tls', monogram: 'O', color: '#0f6cbd', appPassword: true, local: false, note: 'outlook' }, { key: 'custom', label: 'Custom', host: '', port: 993, security: 'tls', monogram: '', color: '#5a6577', appPassword: false, local: false, note: 'custom' }] };
+  var mailPreview = { ok: true, folder: 'INBOX', mails: [
+    { uid: 11, from: 'Stadtwerke Nordhafen', email: 'rechnung@stadtwerke.example', domain: 'stadtwerke.example', subject: 'Ihre Rechnung November', date: '2026-12-10', verdict: 'import', reason: '', docs: 1, skipped: 0, attachments: [{ name: 'rechnung.pdf', size: 84000, mime: 'application/pdf', reason: null }], allowSender: 'stadtwerke.example' },
+    { uid: 10, from: 'Newsletter', email: 'news@shop.example', domain: 'shop.example', subject: 'Angebote', date: '2026-12-09', verdict: 'skip', reason: 'sender', docs: 0, skipped: 1, attachments: [{ name: 'logo.png', size: 4200, mime: 'image/png', reason: 'too_small' }], allowSender: 'shop.example' }] };
   window.fetch = function (url, opt) {
     var m = (opt && opt.method) || 'GET', path = String(url).replace(/^.*\/apps\/paperflow/, '').split('?')[0];
     var body = opt && opt.body ? JSON.parse(opt.body) : undefined;
@@ -130,6 +145,7 @@
 <script src="../../js/pf-radar.js"></script>
 <script src="../../js/pf-asn.js"></script>
 <script src="../../js/pf-types.js"></script>
+<script src="../../js/pf-mail.js"></script>
 <script src="../../js/pf-expenses.js"></script>
 <script src="../../js/pf-workspace.js"></script>
 <script src="../../js/pf-cases.js"></script>

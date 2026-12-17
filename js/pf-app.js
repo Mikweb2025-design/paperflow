@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { about: 'sparkle', overview: 'chart', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera' };
+  var SUB_ICONS = { about: 'sparkle', overview: 'chart', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', subscriptions: 'repeat', warranties: 'shield', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', rules: 'rules', scanning: 'camera', mailin: 'mail' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -447,6 +447,30 @@
     main.appendChild(attn);
     if (S.alerts) { drawAttention(attn); }
     main.appendChild(ribbon(d));
+    var mailBar = null, wasChecking = false, lastRunId = null;
+    var stripHost = h('div', { class: 'pf-mail-strip-host' });
+    function drawMailStrip() {
+      stripHost.innerHTML = '';
+      var st = PF.mail && PF.mail.inboxStrip ? PF.mail.inboxStrip({ S: S, docCard: docCard }) : null;
+      if (st) { stripHost.appendChild(st); }
+    }
+    if (PF.mail) {
+      mailBar = h('div', { class: 'pf-mail-inbox-bar' });
+      mailBar.appendChild(PF.mail.inboxChip());
+      main.appendChild(mailBar);
+      wasChecking = PF.mail.checking;
+      var onMail = function () {
+        if (!mailBar.isConnected) { document.removeEventListener('pf-mail-change', onMail); return; }
+        var st = PF.mail.status, r = st && st.recentRuns && st.recentRuns[0];
+        if (wasChecking && !PF.mail.checking && r && r.id !== lastRunId && r.docs > 0) {
+          lastRunId = r.id;
+          PF.mail.animateImport(mailBar, r.docs);
+          load().then(function () { if (mailBar.isConnected) { drawMailStrip(); } }).catch(function () {});
+        }
+        wasChecking = PF.mail.checking;
+      };
+      document.addEventListener('pf-mail-change', onMail);
+    }
     main.appendChild(h('div', { class: 'pf-processing-note', role: 'status', hidden: true }, PF.icon('refresh', 16), h('span')));
     updateProcessingNote();
     var mh = h('div', { class: 'pf-machine-host' });
@@ -456,6 +480,8 @@
     machine.setPending(d.pending);
     machine.setCounts(d.drawers, d.review.length);
     updateSortBtn();
+    main.appendChild(stripHost);
+    drawMailStrip();
     var grid = h('div', { class: 'pf-inbox-grid' },
       h('section', { class: 'pf-card pf-recent-card' }, h('h3', { text: t('recent') }), h('div', { class: 'pf-recent' })),
       h('section', { class: 'pf-card pf-history-card' }, h('h3', { text: t('activity') }), h('ul', { class: 'pf-history' })));
@@ -502,7 +528,8 @@
       h('div', { class: 'pf-doc-meta' },
         h('span', { class: 'pf-doc-chips' }, h('span', { class: 'pf-type-chip' }, PF.icon(PF.typeIcon(doc.type), 12), h('span', { text: PF.typeLabel(doc.type) })), PF.subChip ? PF.subChip(doc) : null),
         h('b', { class: 'pf-doc-corr', text: doc.correspondent || doc.original }),
-        h('span', { class: 'pf-doc-sub' }, h('span', { text: doc.date ? PF.date(doc.date) : '' }), doc.amount != null ? h('span', { class: 'pf-doc-amt', text: PF.money(doc.amount, doc.currency) }) : null)));
+        h('span', { class: 'pf-doc-sub' }, h('span', { text: doc.date ? PF.date(doc.date) : '' }), doc.amount != null ? h('span', { class: 'pf-doc-amt', text: PF.money(doc.amount, doc.currency) }) : null),
+        PF.mail && PF.mail.provChip ? PF.mail.provChip(doc) : null));
     if (opts.compact) { c.classList.add('compact'); }
     return c;
   }
@@ -837,7 +864,8 @@
       h('div', { class: 'pf-rcard-body' },
         h('div', { class: 'pf-rcard-top' }, h('b', { class: 'pf-rcard-name', text: doc.original }), h('span', { class: 'pf-overall', style: { '--p': Math.round(doc.confidence * 100) } }, h('span', { text: Math.round(doc.confidence * 100) + '%' })),
           doc.error ? h('p', { class: 'pf-err', text: doc.error }) : null,
-          doc.dupOf ? h('div', { class: 'pf-note warn pf-dup-note' }, PF.icon('link', 16), h('span', { text: t('dup_review', { n: Math.round(((doc.fields.duplicate || {}).score || 0.9) * 100) }) })) : null),
+          doc.dupOf ? h('div', { class: 'pf-note warn pf-dup-note' }, PF.icon('link', 16), h('span', { text: t('dup_review', { n: Math.round(((doc.fields.duplicate || {}).score || 0.9) * 100) }) })) : null,
+          PF.mail && PF.mail.provChip ? PF.mail.provChip(doc) : null),
         form.el,
         h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
         textDetails(doc),
@@ -1152,6 +1180,7 @@
               h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/reprocess').then(function () { PF.toast(t('reprocessed')); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('refresh', 15), t('reprocess'))),
             evidence?.panel),
           h('div', { class: 'pf-sheet-side' },
+            PF.mail && PF.mail.provChip ? PF.mail.provChip(doc, { block: true }) : null,
             doc.duplicate ? h('div', { class: 'pf-note warn' }, PF.icon('link', 16), h('span', { text: t('dup_of', { name: doc.duplicate.name }) }), h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { openDoc(doc.duplicate.id); } }, t('open')),
               h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/notdup').then(function () { openDoc(id, true); }).catch(fail); } }, t('not_dup'))) : null,
             doc.type === 'bank' ? PF.statementBlock(doc, function () { load(); }) : null,
@@ -1406,7 +1435,7 @@
     host.appendChild(pills(PFNav.SETTINGS, sub, 'settings', t('nav_settings')));
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
-    if (sub === 'rules') { viewRules(body); } else if (sub === 'about') { viewAbout(body); } else if (sub === 'scanning') { PF.views.scanning(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else { viewSettingsGeneral(body); }
+    if (sub === 'rules') { viewRules(body); } else if (sub === 'about') { viewAbout(body); } else if (sub === 'scanning') { PF.views.scanning(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else if (sub === 'mailin' && PF.mail) { PF.mail.settings(body, Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } })); } else { viewSettingsGeneral(body); }
   }
 
   /* ------------------------------------------------------------------ keys */

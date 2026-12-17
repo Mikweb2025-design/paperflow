@@ -59,6 +59,7 @@ Optional AI refinement uses only the text-generation provider configured in your
         <job>OCA\Paperflow\BackgroundJob\OcrCleanupJob</job>
         <job>OCA\Paperflow\BackgroundJob\ProcessJob</job>
         <job>OCA\Paperflow\BackgroundJob\ReminderJob</job>
+        <job>OCA\Paperflow\BackgroundJob\MailJob</job>
     </background-jobs>
     <commands>
         <command>OCA\Paperflow\Command\Process</command>

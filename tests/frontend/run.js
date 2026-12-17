@@ -15,6 +15,7 @@ require(path.join(root, 'js/pf-radar.js')); // merges the deadline radar strings
 require(path.join(root, 'js/pf-asn.js')); // merges the archive number strings into S
 require(path.join(root, 'js/pf-cases.js')); // merges the cases strings into S
 require(path.join(root, 'js/pf-types.js')); // merges the document type and subcategory strings into S
+require(path.join(root, 'js/pf-mail.js')); // merges the mail-in strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {
   ok(keys.every((k) => k in S[l]), l + ' misses keys: ' + keys.filter((k) => !(k in S[l])).join(','));
@@ -63,6 +64,15 @@ ok(fs.readFileSync(path.join(root, 'js/pf-app.js'), 'utf8').includes('pf-yearsel
 for (const k of ['sub_expenses', 'nvd_expenses', 'ex_pal_new', 'ex_pal_new_d', 'sub_payrun', 'nvd_payrun']) { ok(k in S.en, 'expense nav ' + k); }
 for (const k of ['payer_name', 'payer_iban', 'payer_bic']) { ok(('pr_e_' + k) in S.en, 'pay run error ' + k); }
 for (const k of [1, 2, 3]) { ok(('pr_step_' + k) in S.en, 'pay run step ' + k); }
+// mail-in: dynamic keys used by the wizard and status chips
+for (const k of ['gmail', 'outlook', 'icloud', 'gmx', 'webde', 'ionos', 'strato', 'fastmail', 'posteo', 'mailboxorg', 'libero', 'aruba', 'proton', 'custom']) { ok(('ml_notes_' + k) in S.en, 'mail provider note ' + k); }
+for (const k of ['server', 'tls', 'login', 'folder', 'pending', 'running', 'ok', 'fail', 'server_ok', 'tls_ok', 'tls_issuer', 'tls_valid', 'tls_pinned', 'folder_ok', 'folder_missing']) { ok(('ml_step_' + k) in S.en, 'mail step ' + k); }
+for (const k of ['new', 'ok', 'error', 'auth', 'cert', 'blocked', 'off']) { ok(('ml_status_' + k) in S.en, 'mail status ' + k); }
+for (const k of ['title', 'help', 'senders', 'tag', 'any']) { ok(('ml_rule_' + k) in S.en, 'mail rule ' + k); }
+for (const k of [7, 30, 90, 'help']) { ok(('ml_since_' + k) in S.en, 'mail since ' + k); }
+for (const k of ['label', 'provider', 'host', 'port', 'security', 'username', 'password', 'pin', 'folder', 'ruleMode', 'tagAddress', 'sinceDate', 'maxPerRun', 'moveFolder', 'allowedSenders', 'unreadOnly', 'markRead', 'deleteAfter', 'textPdf', 'enabled']) { ok(('ml_field_' + k) in S.en, 'mail field ' + k); }
+for (const k of ['sender', 'tag', 'old', 'read', 'duplicate', 'no_document', 'too_big', 'too_small', 'unsupported', 'invite', 'error', 'text', 'unknown']) { ok(('ml_r_' + k) in S.en, 'mail reason ' + k); }
+for (const k of ['auth', 'blocked', 'budget', 'cert', 'host', 'limit', 'mime', 'net', 'protocol', 'starttls', 'timeout', 'tls', 'folder', 'invalid', 'disabled', 'not_found', 'rate_limited', 'server', 'forbidden']) { ok(('ml_ek_' + k) in S.en, 'mail error ' + k); }
 
 // viewer detection
 ok(PF.frameVerdict({ loaded: true, accessible: true, href: '/apps/paperflow/api/doc/1/file', empty: false, waited: 300, limit: 5000 }) === 'ok', 'frame ok');

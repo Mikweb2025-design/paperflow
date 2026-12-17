@@ -11,6 +11,7 @@ use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\PdfText;
+use OCA\Paperflow\Mail\HostGuard;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
@@ -45,6 +46,15 @@ class Settings {
 		'default_folder' => Pattern::DEFAULT_FOLDER,
 		'default_inbox' => 'Paperflow/Inbox',
 		'default_threshold' => '65',
+		'mail_in' => '1',             // Mail-in feature switch
+		'mail_allow_local' => '0',    // allow local/private IMAP servers (default off)
+		'mail_allowed_ports' => '993,143',
+		'mail_allowed_hosts' => '',   // comma separated; empty = any public host
+		'mail_max_accounts' => '3',   // per user
+		'mail_max_mb' => '25',        // max attachment size in MB
+		'mail_max_mails' => '50',     // max mails per run per account
+		'mail_max_bytes_mb' => '60',  // max bytes fetched per run per account
+		'mail_run_seconds' => '45',   // time budget per run
 		'path_pdftotext' => '', 'path_pdftoppm' => '', 'path_ocrmypdf' => '', 'path_tesseract' => '', 'path_pdfseparate' => '', 'path_pdfunite' => '', 'path_qpdf' => '',
 	];
 
@@ -94,7 +104,10 @@ class Settings {
 			}
 			$v = trim((string)$v);
 			$ok = match (true) {
-				in_array($k, ['ocr', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify', 'module_browser_ocr'], true) => in_array($v, ['0', '1'], true),
+				in_array($k, ['ocr', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify', 'module_browser_ocr', 'mail_in', 'mail_allow_local'], true) => in_array($v, ['0', '1'], true),
+				$k === 'mail_allowed_ports' => preg_match('/^\s*\d{1,5}(\s*,\s*\d{1,5})*\s*$/', $v) === 1 && count(HostGuard::parsePorts($v)) > 0,
+				$k === 'mail_allowed_hosts' => mb_strlen($v) < 2000 && preg_match('/^[a-zA-Z0-9.\-,\s*]*$/', $v) === 1,
+				in_array($k, ['mail_max_accounts', 'mail_max_mb', 'mail_max_mails', 'mail_max_bytes_mb', 'mail_run_seconds'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'mail_max_accounts' ? 20 : ($k === 'mail_max_mb' ? 200 : ($k === 'mail_max_mails' ? 500 : ($k === 'mail_max_bytes_mb' ? 1000 : 300)))),
 				$k === 'langs' => preg_match('/^[a-z]{3}(_[a-z]+)?(\+[a-z]{3}(_[a-z]+)?)*$/', $v) === 1,
 				$k === 'ai_base' => $v === '' || (preg_match('#^https?://[^\s]+$#i', $v) === 1 && mb_strlen($v) < 300),
 				$k === 'ai_key' => $v === '' || (mb_strlen($v) >= 8 && mb_strlen($v) < 500 && preg_match('/^[\x21-\x7E]+$/', $v) === 1),
@@ -311,6 +324,27 @@ class Settings {
 			'ocrImportMode' => $this->ocrImportMode(),
 			'ocrUploadLimits' => $this->ocrLimits(true),
 			'ocrBrowserLanguage' => $this->browserOcrLanguage(),
+			'mailIn' => $this->mailIn(),
+		];
+	}
+
+	public function mailIn(): bool {
+		return $this->admin('mail_in') !== '0';
+	}
+
+	/** @return array{allowPrivate:bool,allowedHosts:list<string>,allowedPorts:list<int>,maxAccounts:int,maxAttachment:int,maxMails:int,maxBytes:int,seconds:int} */
+	public function mailLimits(): array {
+		$rawHosts = array_filter(array_map('trim', explode(',', $this->admin('mail_allowed_hosts'))), fn ($h) => $h !== '');
+		$hosts = array_values(array_map(fn ($h) => HostGuard::normalizeHost($h), $rawHosts));
+		return [
+			'allowPrivate' => $this->adminBool('mail_allow_local'),
+			'allowedHosts' => $hosts,
+			'allowedPorts' => HostGuard::parsePorts($this->admin('mail_allowed_ports')) ?: [993, 143],
+			'maxAccounts' => max(1, (int)$this->admin('mail_max_accounts')),
+			'maxAttachment' => max(1, (int)$this->admin('mail_max_mb')) * 1024 * 1024,
+			'maxMails' => max(1, (int)$this->admin('mail_max_mails')),
+			'maxBytes' => max(1, (int)$this->admin('mail_max_bytes_mb')) * 1024 * 1024,
+			'seconds' => max(5, (int)$this->admin('mail_run_seconds')),
 		];
 	}
 
