@@ -554,7 +554,7 @@ class Cases {
 			}
 		}
 		$records = $this->insights->records($uid, true);
-		$fresh = array_values(array_filter($records, fn ($r) => $r['created'] >= $since && !isset($inCase[$r['id']]) && $r['status'] === 'filed'));
+		$fresh = array_values(array_filter($records, fn ($r) => $r['created'] >= $since && !isset($inCase[$r['id']]) && in_array($r['status'], ['filed', 'review'], true)));
 		if ($fresh === []) {
 			return ['arrivals' => []];
 		}
