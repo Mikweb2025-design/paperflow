@@ -161,11 +161,15 @@ class Store {
 	}
 
 	public function deleteDoc(string $uid, int $id): void {
-		foreach (['pf_docs' => 'id', 'pf_text' => 'doc_id', 'pf_log' => 'doc_id'] as $t => $col) {
+		foreach (['pf_docs' => 'id', 'pf_text' => 'doc_id', 'pf_log' => 'doc_id', 'pf_case_docs' => 'doc_id'] as $t => $col) {
 			$q = $this->db->getQueryBuilder();
 			$q->delete($t)->where($q->expr()->eq($col, $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
 				->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 		}
+		// a document that is gone also leaves the checklist slots it filled (the cases stay)
+		$q = $this->db->getQueryBuilder();
+		$q->update('pf_case_items')->set('doc_id', $q->createNamedParameter(null, IQueryBuilder::PARAM_INT))->where($q->expr()->eq('doc_id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 	}
 
 	/**
@@ -474,7 +478,7 @@ class Store {
 
 	/** removes everything of a user (account deleted) */
 	public function purgeUser(string $uid): void {
-		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports'] as $t) {
+		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases'] as $t) {
 			$q = $this->db->getQueryBuilder();
 			$q->delete($t)->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 		}

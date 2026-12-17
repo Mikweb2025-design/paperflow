@@ -29,6 +29,9 @@
     if (m) { return out('doc', null, +m[1], h); }
     m = /^asn\/(\d{1,10})$/.exec(h);
     if (m) { return out('asn', null, +m[1], h); }
+    m = /^case\/(\d{1,10})$/.exec(h);
+    if (m) { return out('case', null, +m[1], h); }
+    if (h === 'cases' || h === 'cases/new') { return out('cases', h === 'cases/new' ? 'new' : null, null, h); }
     m = /^c\/(.+)$/.exec(h);
     if (m) { return out('sender', null, safeDecode(m[1]), h); }
     m = /^v\/([A-Za-z0-9_-]+)$/.exec(h);
@@ -47,7 +50,7 @@
   function tabFor(r) {
     if (!r) { return null; }
     if (r.page === 'module') { return 'settings'; }
-    if (r.page === 'sender' || r.page === 'view') { return 'archive'; }
+    if (r.page === 'sender' || r.page === 'view' || r.page === 'cases' || r.page === 'case') { return 'archive'; }
     return NAV.TABS.some(function (x) { return x.id === r.page; }) ? r.page : null;
   }
   NAV.tabFor = tabFor;

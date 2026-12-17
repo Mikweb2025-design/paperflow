@@ -93,6 +93,8 @@
   function doAction(id) {
     switch (id) {
       case 'upload': pickFiles(); break;
+      case 'new-case': go('cases/new'); break;
+      case 'cases': go('cases'); break;
       case 'scan': location.href = PF.url('/scan'); break;
       case 'new-rule': go('settings/rules'); setTimeout(function () { editRule(null); }, 300); break;
       case 'ask': S.ask = ''; go('insights'); setTimeout(function () { var i = main.querySelector('.pf-ask input, .pf-ask textarea'); if (i) { i.focus(); } }, 500); break;
@@ -119,9 +121,10 @@
     });
     [['upload', 'upload', 'nv_add_upload', 'nv_add_upload_d'], ['scan', 'phone', 'nv_add_scan', 'nv_add_scan_d'], ['new-rule', 'bolt', 'nv_add_rule', 'nv_add_rule_d'], ['ask', 'ask', 'nv_add_ask', 'nv_add_ask_d'],
       ['sort', 'sparkle', 'ws_a_sort', 'ws_a_sort_d'], ['export', 'download', 'ws_a_export', 'ws_a_export_d'], ['tax-package', 'briefcase', 'ws_a_tax', 'ws_a_tax_d'], ['share', 'send', 'ws_share_title', 'ws_share_sub_short'], ['share-log', 'clock', 'ws_share_log', 'ws_share_sub_short'],
-      ['new-expense', 'receipt', 'ex_pal_new', 'ex_pal_new_d'], ['separator', 'download', 'sep_print', 'sep_print_d'], ['asn-labels', 'tag', 'asn_pal', 'asn_pal_d'], ['save-view', 'filter', 'ws_view_save', 'ws_view_sub'], ['theme', 'moon', 'ws_a_theme', 'ws_a_theme_d'], ['density', 'grid', 'ws_a_density', 'ws_a_density_d']].forEach(function (a) {
+      ['new-expense', 'receipt', 'ex_pal_new', 'ex_pal_new_d'], ['new-case', 'folder', 'cs_pal_new', 'cs_pal_new_d'], ['cases', 'folder', 'cs_pal_cases', 'cs_pal_cases_d'], ['separator', 'download', 'sep_print', 'sep_print_d'], ['asn-labels', 'tag', 'asn_pal', 'asn_pal_d'], ['save-view', 'filter', 'ws_view_save', 'ws_view_sub'], ['theme', 'moon', 'ws_a_theme', 'ws_a_theme_d'], ['density', 'grid', 'ws_a_density', 'ws_a_density_d']].forEach(function (a) {
       items.push({ id: 'act:' + a[0], group: 'actions', title: t(a[2]), subtitle: t(a[3]), icon: a[1] });
     });
+    if (PF.cases) { PF.cases.paletteItems(PF.cases.cases(), t).forEach(function (it) { items.push(it); }); }
     PF.ws.views.forEach(function (v) { items.push({ id: 'view:' + v.id, group: 'saved', title: v.name, subtitle: PF.ws.describe(v.filters).join(' · '), icon: v.icon }); });
     var seen = {};
     (S.index || []).forEach(function (d) { if (d.correspondent && !seen[d.correspondent]) { seen[d.correspondent] = 1; items.push({ id: 'corr:' + d.correspondent, group: 'correspondents', title: d.correspondent, subtitle: t('ws_c_open'), icon: 'user' }); } });
@@ -134,7 +137,7 @@
   }
   function onPalette(it) {
     var id = String(it.id), k = id.slice(0, id.indexOf(':')), v = id.slice(id.indexOf(':') + 1);
-    if (k === 'nav') { go(v); } else if (k === 'act') { doAction(v); } else if (k === 'view') { go('v/' + v); } else if (k === 'corr') { go('c/' + encodeURIComponent(v)); } else if (k === 'doc') { location.hash = '#doc/' + v; }
+    if (k === 'nav') { go(v); } else if (k === 'act') { doAction(v); } else if (k === 'view') { go('v/' + v); } else if (k === 'corr') { go('c/' + encodeURIComponent(v)); } else if (k === 'doc') { location.hash = '#doc/' + v; } else if (k === 'case') { location.hash = '#case/' + v; }
   }
 
   function shell() {
@@ -163,6 +166,7 @@
     refreshAlerts();
     alertTimer = setInterval(function () { if (!document.hidden) { refreshAlerts(); } }, 90000);
     loadIndex().catch(function () {});
+    if (PF.cases) { PF.cases.preload(); }
   }
 
   function shortcutSheet() {
@@ -181,7 +185,7 @@
   }
 
   /* any route: new short ones and the hashes of earlier versions */
-  function here() { return '#' + (S.view === 'insights' && S.sub && S.sub !== 'overview' ? 'insights/' + S.sub : (S.view === 'settings' && S.sub && S.sub !== 'general' ? 'settings/' + S.sub : (PAGES.indexOf(S.view) >= 0 ? S.view : 'inbox'))); }
+  function here() { if (S.view === 'case' && S.caseId) { return '#case/' + S.caseId; } if (S.view === 'cases') { return '#cases'; } return '#' + (S.view === 'insights' && S.sub && S.sub !== 'overview' ? 'insights/' + S.sub : (S.view === 'settings' && S.sub && S.sub !== 'general' ? 'settings/' + S.sub : (PAGES.indexOf(S.view) >= 0 ? S.view : 'inbox'))); }
   function go(v) {
     var r = PFNav.resolveHash(v), target = '#' + (/^(doc|c|v)\//.test(String(v).replace(/^#/, '')) ? String(v).replace(/^#/, '') : r.canonical);
     if (location.hash !== target) { location.hash = target; } else { route(); }
@@ -198,6 +202,7 @@
     }
     closeSheet(true);
     if (r.page === 'sender') { renderCorrespondent(r.arg); return; }
+    if (r.page === 'cases' || r.page === 'case') { renderCases(r); return; }
     if (r.page === 'view') { var sv = PF.ws.viewById(r.arg); S.viewId = sv ? sv.id : null; S.filters = sv ? PF.ws.toState(sv.filters) : {}; history.replaceState(null, '', '#archive'); render('archive'); return; }
     if (r.page === 'module') {
       S.view = 'module'; if (navApi) { navApi.setActive('settings'); }
@@ -207,6 +212,15 @@
       main.appendChild(section(t(descriptor.labelKey), null)); PF.modules.mount(r.arg, main, ctx()); return;
     }
     render(r.page, r.sub);
+  }
+
+  function renderCases(r) {
+    S.view = r.page; S.caseId = r.page === 'case' ? r.arg : null;
+    if (navApi) { navApi.setActive('archive'); }
+    main.innerHTML = '';
+    main.className = 'pf-main view-cases';
+    if (r.page === 'case') { PF.views.case(main, ctx(), r.arg); } else { PF.views.cases(main, ctx(), r.sub); }
+    PF.animate(main, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
 
   function renderCorrespondent(name) {
@@ -970,7 +984,7 @@
         tl.appendChild(lg);
         var tlh = h('div');
         tl.appendChild(tlh);
-        PF.charts.timeline(tlh, o.deadlines, today(), { label: t('chart_deadlines'), onSelect: function (d) { location.hash = '#doc/' + d.id; } });
+        PF.charts.timeline(tlh, o.deadlines, today(), { label: t('chart_deadlines'), onSelect: function (d) { location.hash = d.kind === 'case' && d.caseId ? '#case/' + d.caseId : '#doc/' + d.id; } });
       } else { tl.appendChild(h('p', { class: 'pf-muted', text: t('no_deadlines') })); }
       PF.charts.ranked(card('pf-top-card', t('chart_top')), o.top, o.currency, { onSelect: function (n) { go('c/' + encodeURIComponent(n)); } });
     }).catch(fail);
@@ -1005,6 +1019,7 @@
     var selectBtn = h('button', { type: 'button', class: 'pf-btn pf-btn-s pf-select-toggle', 'aria-pressed': 'false', onclick: function () {
       if (sel.ids.length) { sel.clear(); } else { sel.set(lastList.slice(0, 400).map(function (d) { return d.id; })); }
     } }, PF.icon('select', 14), h('span', { text: t('ws_select_all_short') }));
+    if (PF.cases) { main.appendChild(PF.cases.seg('docs')); }
     main.appendChild(section(t('archive_title'), t('archive_sub'), [count, selectBtn]));
     main.appendChild(h('div', { class: 'pf-filters pf-card' },
       viewsRow,
@@ -1150,6 +1165,7 @@
             form.el,
             h('div', { class: 'pf-sheet-actions' }, save,
               doc.due ? h('button', { type: 'button', class: 'pf-btn' + (doc.paid ? ' on' : ''), 'aria-pressed': doc.paid ? 'true' : 'false', onclick: function () { PF.api('PUT', '/api/doc/' + id, { paid: !doc.paid }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('paid', 15), doc.paid ? t('paid_yes') : t('mark_paid')) : null),
+            PF.cases ? PF.cases.docBlock(ctx(), id) : null,
             deadlines.length ? h('section', null, h('h3', { text: t('deadlines') }), h('ul', { class: 'pf-dl-list' }, deadlines)) : null,
             h('section', null, h('h3', { text: t('history') }), hist),
             h('details', { class: 'pf-details' }, h('summary', { text: t('full_text') + ' · ' + (doc.engine || '-') }), textBox),

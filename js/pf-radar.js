@@ -122,7 +122,7 @@
     var tp = PF.charts.tip(wrap), els = [], rows = [];
     var on = function (i, yes) { if (els[i]) { els[i].classList.toggle('on', yes); } if (rows[i]) { rows[i].classList.toggle('on', yes); } svg.classList.toggle('hl', yes); if (!yes) { tp.hide(); } };
     var tipOf = function (d) { return '<b>' + PF.esc(who(d)) + '</b><br>' + PF.esc(kind(d)) + ' · ' + PF.esc(PF.date(d.date)) + '<br>' + (d.amount > 0 ? PF.esc(PF.money(d.amount, d.currency || cur)) + ' · ' : '') + '<small>' + PF.esc(when(d.days)) + '</small>'; };
-    var open = function (d) { if (d.id) { c.openDoc(d.id); } };
+    var open = function (d) { if (d.kind === 'case' && d.caseId) { location.hash = '#case/' + d.caseId; } else if (d.id) { c.openDoc(d.id); } };
     blips.forEach(function (d, i) {
       var g = PF.svg('g', { class: 'pf-rd-blip b-' + d.bucket, transform: 'translate(' + r2(M + d.x * R) + ',' + r2(M + d.y * R) + ')', tabindex: '0', role: 'button', 'aria-label': who(d) + ', ' + kind(d) + ', ' + when(d.days) });
       if (d.days <= 7) { g.appendChild(PF.svg('circle', { r: d.size, class: 'pf-rd-pulse', style: 'animation-delay:' + ((i % 6) * 0.3) + 's', fill: RD.COLORS[d.bucket] })); }

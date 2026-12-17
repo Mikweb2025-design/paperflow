@@ -76,6 +76,39 @@ class Calendar {
 		return implode("\r\n", $lines) . "\r\n";
 	}
 
+	/** an all-day event for a to-do of a case (same calendar, alarm and escaping as a document deadline) */
+	public static function icsCase(int $itemId, string $title, string $caseTitle, string $date, int $alarmDays, string $link): string {
+		$d = str_replace('-', '', $date);
+		$next = gmdate('Ymd', strtotime($date . ' 12:00 UTC') + 86400);
+		$lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Paperflow//Nextcloud//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+			'UID:paperflow-case-' . $itemId . '@paperflow', 'DTSTAMP:' . gmdate('Ymd\THis\Z'), 'DTSTART;VALUE=DATE:' . $d, 'DTEND;VALUE=DATE:' . $next,
+			'SUMMARY:' . self::esc(trim($title)), 'DESCRIPTION:' . self::esc($caseTitle . "\n" . $link), 'URL:' . $link, 'TRANSP:TRANSPARENT'];
+		if ($alarmDays > 0) {
+			$lines = array_merge($lines, ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' . self::esc(trim($title)), 'TRIGGER:-P' . $alarmDays . 'D', 'END:VALARM']);
+		}
+		$lines = array_merge($lines, ['END:VEVENT', 'END:VCALENDAR']);
+		return implode("\r\n", $lines) . "\r\n";
+	}
+
+	/** creates or replaces the calendar event of a case to-do, returns its object URI */
+	public function putCaseItem(string $uid, int $itemId, string $title, string $caseTitle, string $date, int $alarmDays, string $link): ?string {
+		try {
+			$cal = $this->ensure($uid);
+			$uri = 'paperflow-case-' . $itemId . '.ics';
+			$b = $this->backend();
+			$ics = self::icsCase($itemId, $title, $caseTitle, $date, $alarmDays, $link);
+			if ($b->getCalendarObject((int)$cal['id'], $uri) !== null) {
+				$b->updateCalendarObject((int)$cal['id'], $uri, $ics);
+			} else {
+				$b->createCalendarObject((int)$cal['id'], $uri, $ics);
+			}
+			return $uri;
+		} catch (\Throwable $e) {
+			$this->logger->info('Paperflow calendar: ' . $e->getMessage(), ['app' => 'paperflow']);
+			return null;
+		}
+	}
+
 	/** creates or replaces the event of a document, returns its object URI */
 	public function put(string $uid, array $doc, string $lang, int $alarmDays, string $link): ?string {
 		if (empty($doc['due'])) {
