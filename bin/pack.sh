@@ -44,6 +44,7 @@ node tests/frontend/asn.test.js >/dev/null
 node tests/frontend/flow.test.js >/dev/null
 node tests/frontend/income.test.js >/dev/null
 node tests/frontend/radar.test.js >/dev/null
+node tests/frontend/cases.test.js >/dev/null
 node tests/frontend/release-integration.test.js >/dev/null
 node tests/frontend/ocr-settings.test.js >/dev/null
 node tests/frontend/ocr-admin.test.js >/dev/null

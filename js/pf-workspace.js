@@ -321,6 +321,7 @@
     bar.appendChild(h('span', { class: 'pf-bb-sep' }));
     [tagBtn, typeBtn, subBtn, corrBtn, act('paid', t('ws_bb_paid'), function () { run('paid', null, t('ws_bb_paid')); }), folderBtn,
       (function () { var b = act('refresh', t('ws_bb_reprocess'), function () { run('reprocess', null, t('ws_bb_reprocess')); }); b.title = t('ws_bb_reprocess') + ': ' + t('ws_reprocess_note'); return b; })(),
+      act('folder', t('cs_add_to_case'), function () { if (PF.cases) { PF.cases.addToCase(st.opts.ctx, st.ids.slice(), function () { st.clear(); }); } }),
       act('send', t('ws_bb_share'), function () { WS.shareDialog({ docIds: st.ids.slice(), ctx: st.opts.ctx }); }),
       act('trash', t('ws_bb_delete'), function () {
         WS.confirm(t('ws_delete_title', { n: n }), t('ws_delete_text'), t('ws_bb_delete'), true).then(function (ok) { if (ok) { run('delete', null, t('ws_bb_delete')); } });

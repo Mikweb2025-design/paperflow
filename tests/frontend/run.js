@@ -13,6 +13,7 @@ require(path.join(root, 'js/pf-flow.js')); // merges the money flow strings into
 require(path.join(root, 'js/pf-income.js')); // merges the income strings into S
 require(path.join(root, 'js/pf-radar.js')); // merges the deadline radar strings into S
 require(path.join(root, 'js/pf-asn.js')); // merges the archive number strings into S
+require(path.join(root, 'js/pf-cases.js')); // merges the cases strings into S
 require(path.join(root, 'js/pf-types.js')); // merges the document type and subcategory strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {

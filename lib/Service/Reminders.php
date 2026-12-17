@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Paperflow\Service;
 
+use OCA\Paperflow\Db\CaseStore;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Dates;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -14,7 +15,7 @@ use OCP\Notification\IManager;
 
 /** Sends one notification per document and due date, "remind_days" before the date (also when the date is close already). */
 class Reminders {
-	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time, private Cancellations $cancellations) {
+	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time, private Cancellations $cancellations, private CaseStore $caseStore) {
 	}
 
 	/** @return int notifications sent */
@@ -41,7 +42,30 @@ class Reminders {
 			$this->store->updateDoc($uid, $d['id'], ['reminded' => $d['due']]);
 			$sent++;
 		}
-		return $sent + $this->warranties($today) + $this->cancellationFollowUps() + $this->yearStories($today);
+		return $sent + $this->warranties($today) + $this->cancellationFollowUps() + $this->yearStories($today) + $this->caseTodos($today);
+	}
+
+	/** open to-dos of open cases: one notification per item and due date, "remind_days" before it (same rule as the document deadlines) */
+	public function caseTodos(string $today): int {
+		$sent = 0;
+		$days = [];
+		foreach ($this->caseStore->dueItems(null, $today, Dates::addDays($today, 90)) as $i) {
+			$uid = $i['uid'];
+			if (!isset($days[$uid])) {
+				$days[$uid] = $this->settings->allowed($uid) ? (int)$this->settings->get($uid, 'remind_days') : -1;
+			}
+			if ($days[$uid] < 0 || ($i['kind'] === 'document' && $i['docId'] !== null) || $i['reminded'] === $i['due'] || Dates::diffDays($today, (string)$i['due']) > $days[$uid]) {
+				continue;
+			}
+			$n = $this->notifications->createNotification();
+			$n->setApp('paperflow')->setUser($uid)->setObject('case', (string)$i['id']);
+			$this->notifications->markProcessed($n);
+			$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('case_due', ['label' => $i['label'], 'case' => $i['caseTitle'], 'caseId' => $i['caseId'], 'due' => $i['due']]);
+			$this->notifications->notify($n);
+			$this->caseStore->updateItem($uid, $i['caseId'], $i['id'], ['reminded' => $i['due']]);
+			$sent++;
+		}
+		return $sent;
 	}
 
 	/** "Your Paperwork Year" is ready: once per user and year, from 20 December until 10 January (users can switch it off) */

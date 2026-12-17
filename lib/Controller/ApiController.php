@@ -16,6 +16,7 @@ use OCA\Paperflow\Domain\MiniPdf;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\Rules;
 use OCA\Paperflow\Domain\Stats;
+use OCA\Paperflow\Service\Cases;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\ModuleRegistry;
 use OCA\Paperflow\Service\Settings;
@@ -50,6 +51,7 @@ class ApiController extends Controller {
 		private LoggerInterface $logger,
 		private ModuleRegistry $modules,
 		private IAppManager $apps,
+		private Cases $cases,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -412,6 +414,17 @@ class ApiController extends Controller {
 			arsort($corrs);
 			$s['tags'] = $tags;
 			$s['correspondents'] = $corrs;
+			// the dated to-dos of open cases join the deadlines of the documents
+			try {
+				$extra = $this->cases->radar($uid);
+				if ($extra !== []) {
+					$all = array_merge($s['deadlines'], $extra);
+					usort($all, fn ($a, $b) => strcmp((string)$a['date'], (string)$b['date']));
+					$s['deadlines'] = array_slice($all, 0, 60);
+				}
+			} catch (\Throwable $e) {
+				$this->logger->info('Paperflow overview cases: ' . get_class($e), ['app' => 'paperflow']);
+			}
 			return $s;
 		});
 	}

@@ -37,8 +37,8 @@
     }
   };
 
-  var GROUPS = ['recent', 'navigation', 'actions', 'saved', 'correspondents', 'documents'];
-  var CAPS = { recent: 5, navigation: 7, actions: 7, saved: 5, correspondents: 5, documents: 8 };
+  var GROUPS = ['recent', 'navigation', 'actions', 'cases', 'saved', 'correspondents', 'documents'];
+  var CAPS = { recent: 5, navigation: 7, actions: 7, cases: 5, saved: 5, correspondents: 5, documents: 8 };
 
   /* ------------------------------------------------------------------ pure: fuzzy scorer */
   var FOLD_MAP = { 'ß': 's', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'æ': 'a', 'œ': 'o' };

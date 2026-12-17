@@ -131,7 +131,7 @@ final class MiniPdf {
 	}
 
 	/** @param list<string> $pages content streams */
-	private static function assemble(array $pages): string {
+	public static function assemble(array $pages): string {
 		$objs = [];
 		$objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
 		$kids = [];
