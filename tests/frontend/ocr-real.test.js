@@ -64,7 +64,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
   return reduced.toBuffer('image/jpeg',90);
  }
  const hostDefault=renderSmallPrint('sans-serif');
- try { console.log('Host fontconfig sans-serif: '+require('node:child_process').execFileSync('fc-match',['sans-serif'],{encoding:'utf8'}).trim()); }
+ try { console.error('Host fontconfig sans-serif: '+require('node:child_process').execFileSync('fc-match',['sans-serif'],{encoding:'utf8'}).trim()); }
  catch (_) { console.log('Host fontconfig unavailable; raster OCR tests continue'); }
  assert(GlobalFonts.registerFromPath(path.resolve(__dirname,'../../assets/browser-ocr/pdfjs/standard_fonts/LiberationSans-Regular.ttf'),'PaperflowOCRFixture'));
  const smallInputs=[
