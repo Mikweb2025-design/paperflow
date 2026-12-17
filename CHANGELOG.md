@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.16.0 - 2026-12-17
+
+- **Mail-in: connect an IMAP mailbox and Paperflow files the attachments like any other document.** A setup wizard (Settings → Mail-in)
+  offers presets for Gmail, Outlook/Microsoft 365, iCloud, GMX, web.de, IONOS, Strato, Fastmail, Posteo, mailbox.org, Libero, Aruba and
+  Proton Bridge (local) or any custom server, fills host, port and encryption, and says honestly when a provider needs an app password
+  or only supports OAuth (which Paperflow does not use). A live checklist shows the resolved server, the TLS version, cipher, issuer and
+  validity (with a SHA-256 fingerprint pin for self-signed certificates), the login and the folder with its mail count. Before anything is
+  imported, a preview of the last mails tells you per mail whether it will be imported or skipped (sender not allowed, duplicate, too
+  small, too big, no document), with a one-tap "allow this sender".
+- **Rules you choose.** Per account: only mails from allowed senders/domains (the default, starts empty), only mails to a tag address
+  (`name+paperflow@domain`), or every mail with a document attachment; only mails newer than setup (or the last 7/30/90 days); optional
+  unread-only, maximum mails per run. After import a mail is marked read (default), can be moved to a folder (created if missing) or
+  deleted (opt-in with a warning, off by default). Mails without a usable attachment can be kept as a clearly labelled text PDF.
+- **Safe and quiet.** Pure-PHP hardened IMAP4rev1 client (no ext-imap): implicit TLS or STARTTLS only (never plaintext), credentials
+  encrypted per user with Nextcloud's crypto and never sent back to the browser, strict host validation against private, reserved,
+  loopback, link-local and CGNAT addresses and numeric tricks (admin switches for local servers, ports and host allowlist; off by
+  default), strict line/literal/time/byte budgets, never logs passwords or mail content. Attachments are imported only when their magic
+  bytes are PDF, JPEG, PNG, TIFF, WebP or HEIC; executables, archives, winmail.dat, calendar invites, inline images and oversize files are
+  skipped and reported. Duplicates are detected by Message-ID and attachment SHA-256 against imported and archived documents. Only a
+  cursor (UIDVALIDITY + last UID) and counters are stored, never bodies.
+- **Background and feedback.** A timed job checks every 10 minutes with per-run limits and jitter; "Check now" is rate limited (1/min,
+  10/h). A wrong password disables the account and tells you once; persistent errors notify at most once a day; transient failures retry
+  quietly with backoff. The Inbox shows a slim "Mail-in · last check … · n new" chip and a "recent mail imports" strip; envelopes glide
+  into the tray while a check imports documents. Documents carry a small "From mail: sender · date" provenance chip in Review, Archive
+  and the document view, and the mail date is used only when the document has no date of its own.
+- **Verified for real.** Tested against a local Python IMAP test server (TLS, STARTTLS, hostile modes) and a synthetic mailbox in
+  Nextcloud 35, including UIDVALIDITY reset, wrong password, SSRF attempts, user deletion, two-user isolation and upgrade from 0.15.0.
+
 ## 0.15.0 - 2026-12-17
 
 - **Cases (Vorgänge, Pratiche): one folder for every event in your life.** A case bundles the documents, a smart checklist of what is still
