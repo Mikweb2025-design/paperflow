@@ -220,7 +220,7 @@
           var worker = await race(startWorker('worker', language.split('+'), 1, {
             logger: function (event) { if (event.status === 'recognizing text') { progress('recognizing', 0.1 + 0.8 * ((pageNo - 1 + event.progress) / total)); } },
           }));
-          await race(worker.setParameters({ preserve_interword_spaces: '1' }));
+          await race(worker.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '3' }));
           var parts = [], texts = [], resultPages = [], partial = false;
           var originalPdf = doc && !analyze ? await race(root.PDFLib.PDFDocument.load(await race(file.arrayBuffer()))) : null;
           for (pageNo = 1; pageNo <= total; pageNo++) {
