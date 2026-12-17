@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.22.2 - 2026-12-17
+
+- **App Store picture fixed.** The animated tour (0.22.1) was 3.1 MB and the store refuses pictures over about 1 MB ("Image exceeds file size limit"). It is now 0.6 MB
+  (`docs/screenshots/paperflow-tour-small.gif`, new file name so the store fetches it again). No code change.
+
 ## 0.22.1 - 2026-12-17
 
 - **Animated tour in the App Store.** The first picture of the store page is now a short animated GIF (`docs/screenshots/paperflow-tour.gif`): deadline radar,
