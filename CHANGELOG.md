@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.0 - 2026-12-17
+
+- **Cases (Vorgänge, Pratiche): one folder for every event in your life.** A case bundles the documents, a smart checklist of what is still
+  missing, deadlines, notes and a timeline of a moving house, a car purchase, an insurance claim, a tax return, a new job, a baby, a rental,
+  a renovation or an estate. Ten templates with 6 to 12 items each (en, de, it), with a note that the lists are indicative and not legal advice.
+- **Auto-fill from your archive.** For every open slot Paperflow looks through your documents (type, keywords, sender, the words of the case, the
+  date window, amounts) and proposes the best ones: "5 of 6 found". Nothing is attached until you click; "accept all" has one undo. A document
+  you scan or upload for a missing slot is offered for that slot the moment it arrives, including documents still waiting in review.
+- **Deadlines.** Items with a due date appear in the deadline radar, the calendar and the reminders, and leave them when the case is closed.
+- **Dossier.** One button builds a ZIP with the numbered original files and an `index.pdf` (cover, table of contents, checklist status,
+  timeline); a single merged PDF as well when `pdfunite` or `qpdf` is on the server. Limited to 6 per 10 minutes. A case can also be shared
+  read-only with the existing time-limited links.
+- **Where to find it.** A "Documents | Cases" switch in the Archive tab (still five tabs), the command palette (Ctrl/Cmd+K), and
+  "Add to case" in the document view and in the bulk actions.
+- **Safe by design.** Every user only sees their own cases and can only attach their own documents (a second user got 404 on 17 endpoints
+  and with foreign document ids), writes need the request token, text is plain and escaped, file names in the ZIP are sanitised, and deleting a
+  case never deletes a document.
+
 ## 0.14.3 - 2026-12-16
 
 Reported by MegaV0lt (#23).

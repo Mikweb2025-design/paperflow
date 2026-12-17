@@ -9,6 +9,10 @@
 .pf-cs-segbtn { appearance: none; border: 0; margin: 0; min-height: 36px; padding: 0 18px; border-radius: 999px; background: transparent; color: var(--pf-muted); font: inherit; font-weight: 600; cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; }
 .pf-cs-segbtn:hover { color: var(--pf-text); }
 .pf-cs-segbtn.on { background: var(--pf-accent); color: #fff; box-shadow: 0 4px 12px -4px var(--pf-glow); }
+/* Nextcloud core restyles button:hover:not(:disabled) with a light background and would turn the white text of a selected button invisible: keep the selected look on hover and focus */
+.pf-cs-segbtn.on:hover:not(:disabled), .pf-cs-segbtn.on:focus:not(:disabled) { background: var(--pf-accent); color: #fff; }
+.pf-cs-ic.on:hover:not(:disabled), .pf-cs-ic.on:focus:not(:disabled) { background: var(--pf-accent); color: #fff; border-color: var(--pf-accent); }
+.pf-cs-tick.on:hover:not(:disabled), .pf-cs-tick.on:focus:not(:disabled) { background: var(--pf-ok); border-color: var(--pf-ok); color: #fff; }
 .pf-cs-segbtn:focus-visible, .pf-cs-card:focus-visible, .pf-cs-tpl:focus-visible, .pf-cs-pickcase:focus-visible, .pf-cs-pickdoc:focus-visible, .pf-cs-sw:focus-visible, .pf-cs-ic:focus-visible, .pf-cs-tick:focus-visible,
 .pf-cs-thumb:focus-visible, .pf-cs-doc-open:focus-visible, .pf-cs-tl-link:focus-visible, .pf-cs-back:focus-visible, .pf-cs-chip:focus-visible { outline: 3px solid color-mix(in srgb, var(--pf-accent) 70%, #fff); outline-offset: 2px; }
 
