@@ -33,7 +33,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.16.0</version>
+    <version>0.17.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -47,9 +47,9 @@ Optional AI refinement uses only the text-generation provider configured in your
     <website>https://github.com/Mikweb2025-design/paperflow</website>
     <bugs>https://github.com/Mikweb2025-design/paperflow/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/paperflow.git</repository>
-    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-mobile.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-inbox.png</screenshot>
+    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/motion-mobile.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/motion-next.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/motion-celebrate.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-wizard-provider.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-wizard-test.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-wizard-preview.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-settings.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-review.png</screenshot>

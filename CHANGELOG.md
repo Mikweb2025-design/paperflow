@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.17.0 - 2026-12-17
+
+- **"What next?" card in the Inbox.** One calm card right under the heading says the single thing worth doing now: documents that could not be
+  read, documents that need a quick look (with the count and one button into the review), mail waiting to be sorted (runs the sorter), or
+  "Everything is filed". It follows the counts live and has en/de/it texts.
+- **Go-to chords and list keys.** `G` then `I`, `R`, `A`, `N` or `S` jumps to Inbox, Review, Archive, Insights or Settings (a small hint
+  shows the five targets while you wait), `J` / `K` move through document cards. Nothing fires while you type, while a dialog or the command
+  palette is open, or in the review, whose own keys (`A`, `S`, `X`, `E`, Enter) are untouched. All of it is listed in the shortcut sheet (`?`).
+- **Motion.** Pages and cards rise in as they scroll into view, in a short capped stagger; a thin gradient hairline at the top shows how far
+  you have scrolled; a soft spotlight follows the pointer over cards; primary buttons send out a small shock-wave; clearing the review queue
+  or the Inbox sets off a confetti burst. Only transform, translate and opacity move (no filters, blend modes or clip-paths, so Firefox
+  renders it like the rest). Everything is skipped with `prefers-reduced-motion`.
+- Tests: 148 new checks for the helpers, the card, the chords, the entrances, the confetti and the CSS safety rules.
+
 ## 0.16.0 - 2026-12-17
 
 - **Mail-in: connect an IMAP mailbox and Paperflow files the attachments like any other document.** A setup wizard (Settings → Mail-in)

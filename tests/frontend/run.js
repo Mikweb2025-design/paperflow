@@ -16,6 +16,7 @@ require(path.join(root, 'js/pf-asn.js')); // merges the archive number strings i
 require(path.join(root, 'js/pf-cases.js')); // merges the cases strings into S
 require(path.join(root, 'js/pf-types.js')); // merges the document type and subcategory strings into S
 require(path.join(root, 'js/pf-mail.js')); // merges the mail-in strings into S
+require(path.join(root, 'js/pf-motion.js')); // merges the motion strings into S
 const keys = Object.keys(S.en);
 for (const l of ['de', 'it']) {
   ok(keys.every((k) => k in S[l]), l + ' misses keys: ' + keys.filter((k) => !(k in S[l])).join(','));

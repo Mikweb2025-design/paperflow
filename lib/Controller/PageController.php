@@ -26,7 +26,7 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		$scripts = ['pf-i18n', 'pf-i18n-050', 'pf-upload', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-flow', 'pf-income', 'pf-radar', 'pf-asn', 'pf-types', 'pf-expenses', 'pf-workspace', 'pf-cases', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import', 'pf-mail'];
+		$scripts = ['pf-i18n', 'pf-i18n-050', 'pf-upload', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-flow', 'pf-income', 'pf-radar', 'pf-asn', 'pf-types', 'pf-expenses', 'pf-workspace', 'pf-cases', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import', 'pf-mail', 'pf-motion'];
 		foreach (array_merge($scripts, $this->modules->clientScripts(), ['pf-pdf-evidence', 'pf-app']) as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
@@ -43,6 +43,7 @@ class PageController extends Controller {
 		Util::addStyle(Application::APP_ID, 'pf-asn');
 		Util::addStyle(Application::APP_ID, 'pf-types');
 		Util::addStyle(Application::APP_ID, 'pf-mail');
+		Util::addStyle(Application::APP_ID, 'pf-motion');
 		$r = new TemplateResponse(Application::APP_ID, 'main', [
 			'pdfAssets' => $this->urls->linkTo(Application::APP_ID, 'assets/browser-ocr/pdfjs'),
 			'pdfFonts' => str_replace('placeholder.ttf', '', $this->urls->linkToRoute('paperflow.browserOcr.font', ['asset' => 'placeholder.ttf'])),

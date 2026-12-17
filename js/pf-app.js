@@ -175,7 +175,7 @@
       { group: g1, keys: ['Mod', 'K'], label: t('ws_k_palette') }, { group: g1, keys: ['/'], label: t('ws_k_search') }, { group: g1, keys: ['?'], label: t('ws_k_help') }, { group: g1, keys: ['Esc'], label: t('ws_k_close') },
       { group: g2, keys: ['Enter'], label: t('ws_k_accept') }, { group: g2, keys: ['S'], label: t('ws_k_skip') }, { group: g2, keys: ['X'], label: t('ws_k_ignore') }, { group: g2, keys: ['E'], label: t('ws_k_edit') },
       { group: g3, keys: ['Shift', 'Click'], label: t('ws_k_range') }, { group: g3, keys: ['Esc'], label: t('ws_k_clear_sel') }
-    ];
+    ].concat(PF.motion ? PF.motion.shortcuts(t) : []);
   }
 
   function badges() {
