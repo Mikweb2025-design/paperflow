@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Controller;
 
 use OCA\Paperflow\AppInfo\Application;
+use OCA\Paperflow\Domain\ScannerAssets;
 use OCA\Paperflow\Service\Settings;
 use OCA\Paperflow\Service\ModuleRegistry;
 use OCP\App\IAppManager;
@@ -65,7 +66,7 @@ class ScanController extends Controller {
 		}
 		$this->settings->activate($uid);
 		$lang = $this->settings->lang($uid);
-		$v = rawurlencode($this->apps->getAppVersion(Application::APP_ID));
+		$v = rawurlencode($this->scannerVersion());
 		$file = fn (string $path) => $this->urls->linkTo(Application::APP_ID, $path) . '?v=' . $v;
 		$scan = $this->urls->linkToRoute('paperflow.scan.index');
 		$asset = fn (string $a) => $this->urls->linkToRoute('paperflow.scan.asset', ['asset' => $a]);
@@ -83,6 +84,7 @@ class ScanController extends Controller {
 			'apple' => $asset('icon-180.png'),
 			'css' => [$file('css/pf-scan.css')],
 			'browserOcr' => $this->modules->enabled($uid, 'browser_ocr'),
+			'scanAuto' => $this->settings->get($uid, 'scan_auto') !== '0',
 			'js' => array_map(fn ($name) => $file('js/' . $name . '.js'), ['pf-i18n', 'pf-upload', 'pf-core', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import', 'pf-module-browser-ocr', 'pf-scan-ocr', 'pf-pdfbuild', 'pf-scan']),
 			'bg' => self::BG,
 		];
@@ -182,7 +184,7 @@ class ScanController extends Controller {
 
 	/** Network first for the page, cache first for the versioned scanner files; never touches WebDAV or the API. */
 	public function serviceWorker(): string {
-		$v = $this->apps->getAppVersion(Application::APP_ID);
+		$v = $this->scannerVersion();
 		$q = '?v=' . rawurlencode($v);
 		$shell = [
 			$this->urls->linkTo(Application::APP_ID, 'css/pf-scan.css') . $q,
@@ -229,6 +231,10 @@ self.addEventListener('fetch', (e) => {
 });
 
 JS;
+	}
+
+	private function scannerVersion(): string {
+		return ScannerAssets::version($this->apps->getAppVersion(Application::APP_ID), __DIR__ . '/../../js/pf-scan.js');
 	}
 
 	private function lang(): string {

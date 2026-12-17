@@ -1,8 +1,8 @@
 # Phone document camera (`/apps/paperflow/scan`)
 
 A standalone full-screen page, not part of the main app shell: it has its own `<head>` so iOS reads the web
-manifest, icon and title for **Add to Home Screen**. The browser builds the PDF and uploads it over WebDAV into
-the user's inbox; no Nextcloud API route is involved in the upload.
+manifest, icon and title for **Add to Home Screen**. The browser builds the PDF. Image-only PDFs go into the
+user's inbox over WebDAV. Browser OCR uses the staged import and review API.
 
 | File | Purpose |
 |---|---|
@@ -20,7 +20,7 @@ the user's inbox; no Nextcloud API route is involved in the upload.
 the app. `ScanController::index()` passes only public page data:
 
 ```
-lang, title, uid, inbox, dav, app, scan, manifest, sw, icon, apple, css[], js[], bg
+lang, title, uid, inbox, dav, app, scan, manifest, sw, icon, apple, css[], js[], bg, browserOcr, scanAuto
 ```
 
 `data-requesttoken` is the user's CSRF token (from `TemplateResponse`); every WebDAV request sends it as the
@@ -44,26 +44,31 @@ with `Feature-Policy` and the modern `Permissions-Policy` header.
 
 ## Scanner flow
 
-1. **Camera** (`getUserMedia`, environment facing when available): live edge detection in a worker-free loop,
-   manual shutter by default, optional auto-capture when the quad is stable, torch where supported. Both
-   shutter modes check detail inside the captured page locally. If the photo may be blurry or there is too
-   little detail to judge, the scanner shows the captured frame and offers **Retake** or **Use anyway**.
-2. **Adjust**: four draggable corners on the frozen frame, magnifier, rotate, re-detect. *Retake* removes the page
-   and remembers its slot (`insertAt`), so the new shot goes back in the same position instead of at the end.
-3. **Review**: thumbnails, drag to reorder, per-page rotate/delete/edit, look (colour / greyscale / black & white),
-   auto-rotate, file name.
-4. **Save**: pages are re-warped with a 5 % inset (`warp(..., inset)`), encoded as JPEG, written into one PDF by
-   `PFPdf.build`, then `PUT` to `<dav>/<inbox>/<name>.pdf` with `If-None-Match: *` (never overwrites).
+1. **Camera**: automatic capture is the default and each user can choose the startup mode in Scanning settings.
+   The outline smooths small changes and tolerates isolated detection errors. Automatic capture requires a
+   current, stable detection and prevents immediate duplicates. Manual capture, photo import, torch on
+   supported devices and installation help are available from the camera.
+2. **Capture quality**: both shutter modes check image detail and recent camera movement. When needed, the
+   scanner offers **Retake** or **Use anyway** with a zoomable processed page or a labelled original-frame fallback.
+3. **Page review**: full-resolution page preview with pinch and button zoom, page navigation, adding pages,
+   rotation, cropping and deletion.
+4. **Tools**: retake, drag or button reordering, colour / greyscale / black and white, and automatic rotation.
+5. **Crop editor**: four adjustable corners, a magnifier, rotation and edge re-detection. A retake replaces
+   the original page in its slot once a replacement has been accepted.
+6. **Transfer**: choose the file name and whether to run browser OCR. The browser builds one PDF from the
+   processed JPEGs. Image-only upload uses `If-None-Match: *` to protect existing files.
+7. **OCR review**: inspect page-level warnings, compare text with the photo, retake pages and explicitly
+   confirm incomplete results before saving.
+8. **Completion**: open Paperflow or start the next scan.
 
 The screen state machine is `camera → editor → camera/review`, with `prevScreen` so closing an editor opened from
 the review returns to the review. `V.App` and `V.boot` are exported; the UI boots only when `#pf-scan` exists.
 
 ## Strings
 
-The scanner page loads **only** `pf-scan.js` and `pf-pdfbuild.js`, so its English/German/Italian strings live in
-the `STR` table inside `pf-scan.js`. `V.L(key, params)` also checks `window.PFStrings[lang]['scan_' + key]` when
-that object exists (embedding/tests); otherwise the built-in table wins. There is no runtime merge with
-`pf-i18n.js` — the main app and the scanner are separate documents.
+The scanner's English, German and Italian strings live in the `STR` table inside `pf-scan.js`.
+`V.L(key, params)` also checks `window.PFStrings[lang]['scan_' + key]` for overrides. The capture-mode
+setting in the main app uses `pf-i18n.js`.
 
 ## Tests and manual check
 

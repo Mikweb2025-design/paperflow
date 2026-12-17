@@ -69,6 +69,17 @@
       h('a', { class: 'pf-btn', href: scanUrl, target: '_blank', rel: 'noopener' }, PF.icon('camera', 16), t('sc_open_scanner')),
       h('ol', { class: 'pf-sc-steps' }, [t('sc_phone_open'), t('sc_phone_install'), t('sc_phone_use')].map(function (x) { return h('li', { text: x }); })),
       h('p', { class: 'pf-note', text: t('sc_phone_online') }));
+    var captureMode = h('select', { class: 'pf-input', 'aria-label': t('sc_capture_default') },
+      h('option', { value: 'auto', text: t('sc_capture_auto') }), h('option', { value: 'manual', text: t('sc_capture_manual') }));
+    captureMode.value = c.S.data.settings.scanAuto === false ? 'manual' : 'auto';
+    captureMode.addEventListener('change', function () {
+      var previous = c.S.data.settings.scanAuto !== false;
+      captureMode.disabled = true;
+      PF.api('POST', '/api/settings', { scanAuto: captureMode.value === 'auto' }).then(function (settings) {
+        c.S.data.settings = settings; PF.toast(t('saved'));
+      }).catch(function (error) { captureMode.value = previous ? 'auto' : 'manual'; c.fail(error); }).finally(function () { captureMode.disabled = false; });
+    });
+    phone.appendChild(h('label', { class: 'pf-set' }, h('span', null, h('b', { text: t('sc_capture_default') }), h('small', { class: 'pf-muted', text: t('sc_capture_help') })), captureMode));
     if (!configuredScan && ['localhost', '127.0.0.1', '[::1]'].includes(root.location.hostname)) { phone.appendChild(h('p', { class: 'pf-note warn', text: t('sc_phone_local') })); }
     var share = h('section', { class: 'pf-card pf-sc-card' }, h('h3', null, PF.icon('send', 18), ' ', t('sc_share')), h('p', { class: 'pf-muted', text: t('sc_share_text') }),
       h('ol', { class: 'pf-sc-steps' }, [t('sc_share_1'), t('sc_share_2'), t('sc_share_3')].map(function (x) { return h('li', { text: x }); })),
