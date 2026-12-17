@@ -192,10 +192,19 @@ function sec(w, main) { const s = w.document.createElement('div'); s.className =
   ok(!/\b(top|left|width|height|margin|padding)\s*:/.test(kf), 'keyframes only move transform, translate and opacity');
   ok(/\.pf-mo-spot[^}]*background-color/.test(css), 'spotlight has a flat colour fallback');
   const mod = fs.readFileSync(path.join(__dirname, '../../css/pf-modern.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const bad of ['backdrop-filter', 'mix-blend-mode', 'clip-path', 'will-change', 'preserve-3d', 'filter:']) { ok(!mod.includes(bad), 'modern css has no ' + bad); }
+  for (const bad of ['backdrop-filter', 'clip-path', 'will-change', 'preserve-3d']) { ok(!mod.includes(bad), 'modern css has no ' + bad); }
+  ok(!/mix-blend-mode:\s*(?!normal)\S/.test(mod), 'modern css only switches blend modes off');
+  ok(!/(^|[^-])filter:\s*(?!none)\S/.test(mod), 'modern css only switches filters off');
   ok(/prefers-reduced-motion: reduce/.test(mod), 'modern css honours reduced motion');
   const kf2 = [...mod.matchAll(/@keyframes[^{]+\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]).join(' ');
   ok(!/\b(top|left|width|height|margin|padding|background-position)\s*:/.test(kf2), 'modern keyframes only move transform, translate, rotate and opacity');
+  for (const sel of ['.pf-machine::after', '.pf-scan-lens::before', '.pf-belt i', '.pf-ro-row.found', '.pf-cabinet .pf-drawer']) {
+    const rm = mod.slice(mod.lastIndexOf('prefers-reduced-motion'));
+    ok(rm.includes(sel), 'reduced motion stops ' + sel);
+  }
+  ok(/\.pf-root \.pf-machine \{[^}]*background-color:/.test(mod), 'machine has a flat colour under its gradient');
+  ok(/\.pf-root \.pf-scanner \{[^}]*background-color:/.test(mod), 'scanner has a flat colour under its gradient');
+  ok(!/\.pf-scanner \{[^}]*#1b1d33/.test(mod), 'scanner is no longer the dark box');
   const src = js('pf-motion');
   ok(!/innerHTML\s*=/.test(src) || !/innerHTML\s*=\s*[^'"]/.test(src), 'no dynamic innerHTML');
 

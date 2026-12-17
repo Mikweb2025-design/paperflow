@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.0 - 2026-12-17
+
+- **The sorting machine on the Inbox matches the rest.** The dark scanner box is gone: tray, belts, scanner and drawers are now one light glass
+  studio with a softly drifting colour mesh, in the same language as Review, Archive and Insights (and it follows the dark theme through the
+  theme colours).
+- **Scanner.** A frosted panel with a glowing lens that breathes inside a slowly turning dashed ring, a status pill that turns violet while
+  reading, green when filed and amber when it needs a look, read-out rows that slide in and light up in the colour of their field with a
+  coloured edge, a scan line with a soft glow and a ring that pulses while it works.
+- **Tray and belts.** The top sheet gently bobs, the empty tray pulses, and the belts carry comets towards the scanner that speed up while the
+  machine works.
+- **Drawers.** Coloured glass tiles that glow once they hold something, rise in one after the other when the page opens, and keep their 3D open
+  movement (flat in Firefox).
+- **Dark theme.** The shared glass highlights and shadows of the 0.18 look now have proper dark values.
+- Only transform, translate, rotate, scale and opacity animate; the old animated filter and blend mode on the scan line and flying page are
+  switched off; everything stops with `prefers-reduced-motion`. 176 checks in `motion.test.js`.
+
 ## 0.18.0 - 2026-12-17
 
 - **A more modern look across Review, Archive and Insights.** Softer glass cards with a hairline highlight and layered shadows, a slowly

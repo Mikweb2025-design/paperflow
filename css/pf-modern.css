@@ -12,6 +12,21 @@
   --pf-spring: cubic-bezier(.3, 1.4, .5, 1);
 }
 
+:is(body[data-themes*="dark"], body[data-theme-dark], body[data-theme-dark-highcontrast]) .pf-root {
+  --pf-hi: color-mix(in srgb, #fff 8%, transparent);
+  --pf-line: color-mix(in srgb, #fff 11%, transparent);
+  --pf-elev-1: 0 1px 1px rgba(0, 0, 0, .3), 0 2px 8px -2px rgba(0, 0, 0, .45), 0 10px 24px -14px rgba(0, 0, 0, .6);
+  --pf-elev-2: 0 1px 1px rgba(0, 0, 0, .35), 0 8px 18px -6px rgba(0, 0, 0, .5), 0 28px 56px -22px rgba(0, 0, 0, .7);
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-themes*="dark-auto"] .pf-root, body[data-themes*="default"] .pf-root {
+    --pf-hi: color-mix(in srgb, #fff 8%, transparent); --pf-line: color-mix(in srgb, #fff 11%, transparent);
+    --pf-elev-1: 0 1px 1px rgba(0, 0, 0, .3), 0 2px 8px -2px rgba(0, 0, 0, .45), 0 10px 24px -14px rgba(0, 0, 0, .6);
+    --pf-elev-2: 0 1px 1px rgba(0, 0, 0, .35), 0 8px 18px -6px rgba(0, 0, 0, .5), 0 28px 56px -22px rgba(0, 0, 0, .7);
+  }
+}
+
 /* ---------- drifting colour mesh behind everything ---------- */
 .pf-root::after { content: ""; position: absolute; left: -15%; right: -15%; top: -8%; height: 720px; z-index: -1; pointer-events: none; opacity: .9;
   background-color: transparent;
@@ -104,11 +119,119 @@ html .pf-root .pf-doc:hover .pf-doc-type { transform: scale(1.12) rotate(-6deg);
 .pf-root .pf-kpi.hot .pf-kpi-ico, .pf-root .pf-kpi.alarm .pf-kpi-ico { animation: pf-mod-ring 2.6s ease-in-out infinite; }
 @keyframes pf-mod-ring { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -14deg; } 82% { rotate: 12deg; } 88% { rotate: -8deg; } 94% { rotate: 4deg; } }
 
+/* ---------- Inbox machine: a light glass studio, in the same language as the other pages ---------- */
+.pf-root .pf-machine { padding: 26px; border-radius: 34px; border: 1px solid var(--pf-line); isolation: isolate;
+  background-color: color-mix(in srgb, var(--pf-bg) 82%, var(--pf-accent) 4%);
+  background-image: linear-gradient(155deg, color-mix(in srgb, var(--pf-bg) 86%, var(--pf-accent) 8%), color-mix(in srgb, var(--pf-bg) 90%, var(--pf-accent-2) 7%) 55%, color-mix(in srgb, var(--pf-bg) 91%, var(--pf-accent-3) 8%));
+  box-shadow: var(--pf-elev-2), inset 0 1px 0 var(--pf-hi);
+  grid-template-columns: minmax(170px, 210px) 46px minmax(300px, 1.25fr) 46px minmax(280px, 1fr); }
+.pf-root .pf-machine > * { position: relative; z-index: 1; }
+.pf-root .pf-machine::after { content: ""; position: absolute; inset: -20% -10%; z-index: 0; pointer-events: none; background-color: transparent;
+  background-image: radial-gradient(340px 240px at 22% 30%, color-mix(in srgb, var(--pf-accent) 16%, transparent), transparent 70%), radial-gradient(320px 240px at 72% 72%, color-mix(in srgb, var(--pf-accent-2) 15%, transparent), transparent 70%), radial-gradient(260px 200px at 92% 14%, color-mix(in srgb, var(--pf-accent-3) 12%, transparent), transparent 70%);
+  animation: pf-mod-drift 22s ease-in-out infinite alternate; }
+.pf-root .pf-machine-host.running .pf-machine::after { animation-duration: 8s; }
+.pf-root .pf-machine > .pf-tray, .pf-root .pf-machine > .pf-scanner, .pf-root .pf-machine > .pf-cabinet { animation: pf-mod-rise .75s var(--pf-spring) backwards; }
+.pf-root .pf-machine > .pf-scanner { animation-delay: .1s; }
+.pf-root .pf-machine > .pf-cabinet { animation-delay: .2s; }
+@keyframes pf-mod-rise { from { translate: 0 22px; opacity: 0; } }
+
+/* tray */
+.pf-root .pf-tray { border-radius: 26px; padding: 16px; border: 1px solid var(--pf-line); background-color: color-mix(in srgb, var(--pf-bg) 72%, transparent); box-shadow: var(--pf-elev-1), inset 0 1px 0 var(--pf-hi); }
+.pf-root .pf-tray-head { font-size: 15px; letter-spacing: -.01em; }
+.pf-root .pf-tray-count { min-width: 30px; height: 30px; border-radius: 15px; font-weight: 800; background-color: var(--pf-accent); background-image: linear-gradient(135deg, var(--pf-accent), var(--pf-accent-2)); box-shadow: 0 6px 14px -6px var(--pf-accent); }
+.pf-root .pf-tray.empty .pf-tray-count { background-image: none; background-color: var(--pf-muted-bar); box-shadow: none; }
+.pf-root .pf-tray-stack:empty::before { border: 2px dashed color-mix(in srgb, var(--pf-accent) 28%, transparent); border-radius: 20px; background-color: color-mix(in srgb, var(--pf-accent) 4%, transparent); }
+.pf-root .pf-tray-stack:empty::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--pf-accent) 35%, transparent); animation: pf-mod-pulse 2.8s ease-out infinite; }
+@keyframes pf-mod-pulse { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+.pf-root .pf-paper { border-radius: 14px; border-color: var(--pf-line); box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 14px 26px -14px rgba(40, 30, 110, .5); }
+.pf-root .pf-tray-stack > .pf-paper:last-child { animation: pf-paper-in .5s cubic-bezier(.2, .9, .3, 1.2) backwards, pf-mod-bob 4.2s ease-in-out .6s infinite alternate; }
+@keyframes pf-mod-bob { from { translate: 0 0; } to { translate: 0 -5px; } }
+.pf-root .pf-paper-ico { border-radius: 10px; background-color: var(--pf-accent); }
+.pf-root .pf-tray-slot { height: 8px; border-radius: 6px; background-image: none; background-color: color-mix(in srgb, var(--pf-text) 12%, transparent); }
+
+/* belts: comets that run towards the scanner, faster while the machine works */
+.pf-root .pf-belt { height: 6px; margin: 0 6px; border-radius: 3px; background-color: color-mix(in srgb, var(--pf-text) 9%, transparent); }
+.pf-root .pf-belt i { left: 0; top: 0; width: 18px; height: 6px; border-radius: 3px; background-color: var(--pf-accent); background-image: linear-gradient(90deg, transparent, var(--pf-accent) 55%, var(--pf-accent-2)); animation-name: pf-mod-belt; }
+.pf-root .pf-machine-host.running .pf-belt i { box-shadow: 0 0 10px var(--pf-accent-2); }
+@keyframes pf-mod-belt { from { transform: translateX(-20px); } to { transform: translateX(48px); } }
+
+/* scanner: frosted glass with a glowing lens, no dark box */
+.pf-root .pf-scanner { padding: 18px; border-radius: 28px; color: var(--pf-text); border: 1px solid var(--pf-line);
+  background-color: color-mix(in srgb, var(--pf-bg) 86%, var(--pf-accent) 5%);
+  background-image: linear-gradient(165deg, color-mix(in srgb, var(--pf-bg) 90%, var(--pf-accent) 9%), color-mix(in srgb, var(--pf-bg) 88%, var(--pf-accent-2) 8%));
+  box-shadow: var(--pf-elev-2), inset 0 1px 0 var(--pf-hi); }
+.pf-root .pf-scanner::before { border-radius: 28px; inset: -1px; opacity: .45; }
+.pf-root .pf-scanner.scanning::before { opacity: 1; animation: pf-mod-glow 1.4s ease-in-out infinite alternate; }
+@keyframes pf-mod-glow { from { opacity: .55; } to { opacity: 1; } }
+.pf-root .pf-scan-bed { border-radius: 20px; background-color: color-mix(in srgb, var(--pf-bg) 80%, var(--pf-accent) 8%);
+  background-image: radial-gradient(color-mix(in srgb, var(--pf-text) 14%, transparent) 1px, transparent 1.4px), radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--pf-accent) 14%, transparent), transparent 72%);
+  background-size: 16px 16px, 100% 100%; box-shadow: inset 0 0 0 1px var(--pf-line), inset 0 14px 34px -18px rgba(50, 30, 140, .28); }
+.pf-root .pf-scan-glass { background-image: linear-gradient(125deg, rgba(255, 255, 255, .26), transparent 38%, transparent 72%, rgba(255, 255, 255, .1)); }
+.pf-root .pf-scan-idle { color: var(--pf-muted); font-weight: 600; gap: 22px; }
+.pf-root .pf-scan-lens { position: relative; width: 70px; height: 70px; background-color: var(--pf-accent);
+  background-image: radial-gradient(circle at 34% 30%, #fff 0, rgba(255, 255, 255, .0) 22%), radial-gradient(circle at 40% 36%, var(--pf-accent-2), var(--pf-accent) 55%, #2a1c9a 100%);
+  box-shadow: 0 10px 26px -6px var(--pf-accent), 0 0 0 6px color-mix(in srgb, var(--pf-accent) 12%, transparent); animation: pf-mod-lens 3.2s ease-in-out infinite; }
+.pf-root .pf-scan-lens::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--pf-accent) 45%, transparent); animation: pf-mod-spin 14s linear infinite; }
+.pf-root .pf-scan-lens::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--pf-accent-2) 55%, transparent); animation: pf-mod-pulse 2.8s ease-out infinite; }
+@keyframes pf-mod-lens { 50% { transform: scale(1.06); } }
+@keyframes pf-mod-spin { to { transform: rotate(360deg); } }
+.pf-root .pf-scanline { height: 72px; mix-blend-mode: normal; background-color: transparent;
+  background-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--pf-accent-2) 14%, transparent) 62%, color-mix(in srgb, var(--pf-accent-2) 80%, #fff) 97%, transparent);
+  box-shadow: 0 6px 20px -2px color-mix(in srgb, var(--pf-accent-2) 70%, transparent); }
+.pf-root .pf-scanner.scanning .pf-page { filter: none; }
+
+/* status pill and read-out */
+.pf-root .pf-scan-status { align-self: flex-start; max-width: 100%; padding: 7px 14px 7px 12px; border-radius: 999px; color: var(--pf-text); border: 1px solid var(--pf-line); background-color: color-mix(in srgb, var(--pf-bg) 70%, transparent); transition: background-color .35s, border-color .35s; }
+.pf-root .pf-scan-status.busy { background-color: color-mix(in srgb, var(--pf-accent) 12%, var(--pf-bg)); border-color: color-mix(in srgb, var(--pf-accent) 35%, transparent); }
+.pf-root .pf-scan-status.ok { background-color: color-mix(in srgb, var(--pf-ok) 13%, var(--pf-bg)); border-color: color-mix(in srgb, var(--pf-ok) 38%, transparent); }
+.pf-root .pf-scan-status.warn { background-color: color-mix(in srgb, var(--pf-warn) 15%, var(--pf-bg)); border-color: color-mix(in srgb, var(--pf-warn) 42%, transparent); }
+.pf-root .pf-led { background-color: color-mix(in srgb, var(--pf-text) 28%, transparent); }
+.pf-root .pf-readout { gap: 8px; }
+.pf-root .pf-ro-row { padding: 9px 12px 8px; border-radius: 15px; border: 1px solid var(--pf-line); background-color: color-mix(in srgb, var(--pf-bg) 66%, transparent); box-shadow: inset 0 1px 0 var(--pf-hi); transition: background-color .35s, border-color .35s, box-shadow .35s; }
+.pf-root .pf-ro-row dt { color: var(--pf-muted); letter-spacing: .08em; font-size: 10.5px; }
+.pf-root .pf-ro-row dd { color: var(--pf-text); }
+.pf-root .pf-ro-row.found { background-color: color-mix(in srgb, var(--c) 11%, var(--pf-bg)); border-color: color-mix(in srgb, var(--c) 42%, transparent); box-shadow: inset 3px 0 0 var(--c), 0 8px 16px -12px var(--c); animation: pf-mod-found .5s var(--pf-spring); }
+@keyframes pf-mod-found { from { translate: 14px 0; opacity: .35; } }
+.pf-root .pf-conf { height: 4px; border-radius: 2px; background-color: color-mix(in srgb, var(--pf-text) 10%, transparent); }
+.pf-root .pf-conf-fill { border-radius: 2px; background-color: var(--c, var(--pf-accent)); }
+.pf-root .pf-chip-val { font-weight: 800; }
+
+/* drawers: coloured glass tiles that light up once they hold something */
+.pf-root .pf-cabinet { gap: 12px; }
+.pf-root .pf-drawer { height: 74px; }
+.pf-root .pf-drawer-review { height: 58px; }
+.pf-root .pf-cabinet .pf-drawer { animation: pf-mod-rise .6s var(--pf-spring) backwards; }
+.pf-root .pf-cabinet .pf-drawer:nth-child(1) { animation-delay: .30s; } .pf-root .pf-cabinet .pf-drawer:nth-child(2) { animation-delay: .35s; } .pf-root .pf-cabinet .pf-drawer:nth-child(3) { animation-delay: .40s; }
+.pf-root .pf-cabinet .pf-drawer:nth-child(4) { animation-delay: .45s; } .pf-root .pf-cabinet .pf-drawer:nth-child(5) { animation-delay: .50s; } .pf-root .pf-cabinet .pf-drawer:nth-child(6) { animation-delay: .55s; }
+.pf-root .pf-cabinet .pf-drawer:nth-child(7) { animation-delay: .60s; } .pf-root .pf-cabinet .pf-drawer:nth-child(8) { animation-delay: .65s; } .pf-root .pf-cabinet .pf-drawer:nth-child(n+9) { animation-delay: .7s; }
+.pf-root .pf-dr-inside { border-radius: 14px; background-color: color-mix(in srgb, var(--c) 30%, #14122e); background-image: linear-gradient(180deg, color-mix(in srgb, var(--c) 38%, #0d0c24), color-mix(in srgb, var(--c) 22%, #1e2040)); }
+.pf-root .pf-dr-front { border-radius: 16px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--pf-line));
+  background-color: color-mix(in srgb, var(--c) 8%, var(--pf-bg));
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--c) 20%, var(--pf-bg)), color-mix(in srgb, var(--c) 5%, var(--pf-bg)));
+  box-shadow: inset 0 1px 0 var(--pf-hi), 0 8px 16px -12px color-mix(in srgb, var(--c) 70%, #000); }
+.pf-root .pf-drawer.has .pf-dr-front { border-color: color-mix(in srgb, var(--c) 52%, transparent); box-shadow: inset 0 1px 0 var(--pf-hi), 0 10px 22px -10px var(--c); }
+.pf-root .pf-drawer:hover .pf-dr-front { box-shadow: inset 0 1px 0 var(--pf-hi), 0 16px 28px -12px var(--c); }
+.pf-root .pf-drawer.open .pf-dr-front { box-shadow: 0 18px 30px -12px var(--c), 0 0 0 3px color-mix(in srgb, var(--c) 40%, transparent); }
+.pf-root .pf-dr-handle { top: 10px; width: 26%; height: 4px; margin-left: -13%; background-color: color-mix(in srgb, var(--c) 60%, transparent); box-shadow: none; }
+.pf-root .pf-dr-label { font-size: 12px; color: color-mix(in srgb, var(--c) 62%, var(--pf-text)); }
+.pf-root .pf-dr-n { font-size: 22px; font-weight: 800; }
+.pf-root .pf-drawer-review .pf-dr-front { padding: 0 16px; }
+.pf-root .pf-flying { filter: none; box-shadow: 0 30px 60px -20px rgba(20, 10, 80, .55), 0 0 0 1px rgba(255, 255, 255, .4), 0 0 40px -6px var(--pf-accent); }
+
 /* ---------- small touches ---------- */
 .pf-root .pf-ribbon > * { transition: transform .3s var(--pf-spring), box-shadow .3s; }
 .pf-root .pf-ribbon > *:hover { transform: translateY(-2px); box-shadow: var(--pf-elev-2); }
 .pf-root ::selection { background-color: color-mix(in srgb, var(--pf-accent) 30%, transparent); }
 
+@media (max-width: 1100px) {
+  .pf-root .pf-machine { grid-template-columns: 1fr 1.4fr; }
+  .pf-root .pf-machine > .pf-belt { display: none; }
+}
+@media (max-width: 820px) {
+  .pf-root .pf-machine { grid-template-columns: 1fr; padding: 14px; border-radius: 26px; }
+  .pf-root .pf-scanner { padding: 14px; }
+  .pf-root .pf-drawer { height: 68px; }
+}
 @media (max-width: 720px) {
   .pf-root .pf-rcard-left { position: static; }
   .pf-root .pf-rcard-actions { bottom: 92px; margin: 8px -4px -4px; padding: 8px; gap: 6px; flex-wrap: nowrap; }
@@ -119,6 +242,8 @@ html .pf-root .pf-doc:hover .pf-doc-type { transform: scale(1.12) rotate(-6deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pf-root .pf-machine::after, .pf-root .pf-machine > *, .pf-root .pf-cabinet .pf-drawer, .pf-root .pf-tray-stack > .pf-paper:last-child, .pf-root .pf-tray-stack:empty::after, .pf-root .pf-belt i,
+  .pf-root .pf-scan-lens, .pf-root .pf-scan-lens::before, .pf-root .pf-scan-lens::after, .pf-root .pf-scanner.scanning::before, .pf-root .pf-ro-row.found { animation: none; }
   .pf-root::after, .pf-root .pf-rcard-paper, .pf-root .pf-mo-steps-bar i.now::after, .pf-root .pf-kpi.hot .pf-kpi-ico, .pf-root .pf-kpi.alarm .pf-kpi-ico { animation: none; }
   .pf-root .pf-card, .pf-root .pf-kpi, .pf-root .pf-chip, .pf-root .pf-tabpill, .pf-root .pf-ribbon > *, .pf-root .pf-mo-steps-bar i::after { transition: none; }
 }
