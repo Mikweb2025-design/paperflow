@@ -1,0 +1,21 @@
+/* Paperflow - Factory reset card (Settings > General). It spans the whole row: the cards above sit in columns. */
+.pf-rs { grid-column: 1 / -1; max-width: 760px; }
+.pf-rs .pf-rs-open { gap: 6px; color: var(--pf-bad); }
+.pf-rs .pf-rs-open[hidden] { display: none !important; }
+.pf-rs-panel { margin-top: 14px; display: grid; gap: 12px; }
+.pf-rs-panel[hidden] { display: none !important; }
+.pf-rs-warn { border: 1px solid color-mix(in srgb, var(--pf-bad) 45%, transparent); background: color-mix(in srgb, var(--pf-bad) 9%, var(--pf-surface, transparent)); border-radius: 14px; padding: 14px 16px; }
+.pf-rs-warn b { color: var(--pf-bad); font-size: 15px; }
+.pf-rs-warn p { margin: 6px 0 4px; }
+.pf-rs-list { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 13.5px; }
+.pf-rs-check { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; cursor: pointer; }
+.pf-rs-check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--pf-accent); }
+.pf-rs-check span { display: grid; gap: 2px; }
+.pf-rs-check small { font-size: 12.5px; line-height: 1.4; }
+.pf-rs-filenote { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--pf-bad); background: color-mix(in srgb, var(--pf-bad) 10%, transparent); }
+.pf-rs-filenote[hidden] { display: none !important; }
+.pf-rs-confirm { display: grid; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.pf-rs-word { max-width: 260px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+.pf-rs-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.pf-rs-go { gap: 6px; }
+.pf-rs-go:disabled { opacity: .45; cursor: not-allowed; }

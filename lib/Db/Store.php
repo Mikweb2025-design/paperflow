@@ -486,7 +486,29 @@ class Store {
 		return $ids;
 	}
 
-	/** removes everything of a user (account deleted) */
+	/** every document of a user with what lies outside the database (file, calendar entry), without the usual limit (factory reset) @return list<array{id:int,fileId:int,calUri:?string}> */
+	public function fileRefs(string $uid): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('id', 'file_id', 'cal_uri')->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$out = [];
+		foreach ($q->executeQuery()->fetchAll() as $r) {
+			$out[] = ['id' => (int)$r['id'], 'fileId' => (int)$r['file_id'], 'calUri' => ($r['cal_uri'] ?? '') !== '' ? (string)$r['cal_uri'] : null];
+		}
+		return $out;
+	}
+
+	/** empties the named tables for one user; only the tables of the factory reset are accepted @param list<string> $tables */
+	public function wipe(string $uid, array $tables): void {
+		foreach ($tables as $t) {
+			if (!\OCA\Paperflow\Domain\Reset::allowedTable($t)) {
+				throw new \InvalidArgumentException('table');
+			}
+			$q = $this->db->getQueryBuilder();
+			$q->delete($t)->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+		}
+	}
+
+		/** removes everything of a user (account deleted) */
 	public function purgeUser(string $uid): void {
 		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases',
 			'pf_mail_runs', 'pf_mail_seen', 'pf_mail_hashes', 'pf_mail_cursors', 'pf_mail_accounts'] as $t) {

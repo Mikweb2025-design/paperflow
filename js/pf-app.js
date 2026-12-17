@@ -1383,7 +1383,8 @@
       h('div', { class: 'pf-settings-save' }, h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () {
         PF.api('POST', '/api/settings', { inbox: st.inbox, watchFolders: st.watchFolders || [], instant: st.instant !== false, namePattern: st.namePattern, folderPattern: st.folderPattern, threshold: String(st.threshold), autofile: st.autofile, autopilot: st.autopilot === true, remindDays: String(st.remindDays), calendar: st.calendar, typeTag: st.typeTag, notifyReview: st.notifyReview, notifyYear: st.notifyYear })
           .then(function (s) { S.data.settings = s; PF.toast(t('saved')); }).catch(function (e) { PF.toast(t('invalid_fields', { f: ((e.data && e.data.fields) || []).join(', ') }), null, null, 'err'); });
-      } }, PF.icon('check', 16), t('save')))));
+      } }, PF.icon('check', 16), t('save'))),
+      PF.reset ? PF.reset.card() : null));
     upd();
   }
 

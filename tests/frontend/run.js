@@ -10,6 +10,7 @@ require(path.join(root, 'js/pf-i18n-050.js')); // merges the expense strings int
 require(path.join(root, 'js/pf-split.js')); // merges the stack splitter strings into S
 require(path.join(root, 'js/pf-payrun.js')); // merges the pay run strings into S
 require(path.join(root, 'js/pf-autopilot.js')); // merges the autopilot strings into S
+require(path.join(root, 'js/pf-reset.js')); // merges the factory reset strings into S
 require(path.join(root, 'js/pf-binder.js')); // merges the emergency binder strings into S
 require(path.join(root, 'js/pf-flow.js')); // merges the money flow strings into S
 require(path.join(root, 'js/pf-income.js')); // merges the income strings into S

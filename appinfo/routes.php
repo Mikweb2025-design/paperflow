@@ -88,6 +88,8 @@ return [
 		['name' => 'mega#year', 'url' => '/api/year/{year}', 'verb' => 'GET', 'requirements' => ['year' => '\d{4}']],
 		['name' => 'mega#yearLatest', 'url' => '/api/year', 'verb' => 'GET'],
 		['name' => 'mega#yearShare', 'url' => '/api/year/{year}/share', 'verb' => 'GET', 'requirements' => ['year' => '\d{4}']],
+		['name' => 'reset#preview', 'url' => '/api/reset', 'verb' => 'GET'],
+		['name' => 'reset#run', 'url' => '/api/reset', 'verb' => 'POST'],
 		['name' => 'mega#binder', 'url' => '/api/binder', 'verb' => 'GET'],
 		['name' => 'mega#binderNotes', 'url' => '/api/binder/notes', 'verb' => 'POST'],
 		['name' => 'mega#binderPdf', 'url' => '/api/binder/pdf', 'verb' => 'GET'],

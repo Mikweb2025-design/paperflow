@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Browser checks for the emergency binder and the autopilot against the harness (fake API).
-  python3 -m http.server 8766 &   # from the repository root
+"""Browser checks for the emergency binder, the autopilot and the factory reset against the harness (fake API).
+  # from the repository root; a deep listen queue, because the browser asks for ~60 scripts at once and a default server drops some
+  python3 -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size=256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=8766)" &
   python3 tests/e2e/harness_check_new.py [out-dir]
 """
 import sys
@@ -21,7 +22,8 @@ with sync_playwright() as p:
         [x.close() for x in pages]; pages.clear()
         pg=b.new_context(viewport={'width':w,'height':h}).new_page()
         pg.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
-        pg.on('pageerror',lambda e: errors.append(str(e)))
+        pg.on('pageerror',lambda e: errors.append(str(e)+' @ '+str(getattr(e,'stack',''))[:300]))
+        pg.on('requestfailed',lambda r: errors.append('request failed '+r.url[-50:]))
         pages.append(pg)
         return pg
     # binder
@@ -72,6 +74,31 @@ with sync_playwright() as p:
     ok(pg.evaluate("JSON.stringify(window.LAST_AUTOPILOT)")=='{"full":true}','run button calls the autopilot with full')
     ok('4 documents handled' in pg.inner_text('#pf-toasts'),'result toast')
     pg.click('.pf-toast-btn'); pg.wait_for_timeout(300); ok(pg.evaluate('window.UNDONE')==99,'undo button undoes the whole run (log 99)')
+    # factory reset (issue #26)
+    pg=page(); pg.goto(base+'?lang=en#settings/general'); pg.wait_for_selector('.pf-rs',timeout=20000)
+    ok(pg.locator('.pf-rs-panel').is_hidden(),'reset: the panel starts closed')
+    pg.click('.pf-rs-open'); pg.wait_for_selector('.pf-rs-warn',timeout=5000)
+    ok('cannot be undone' in pg.inner_text('.pf-rs-warn'),'reset: strong warning')
+    ok('Documents: 148' in pg.inner_text('.pf-rs-list') and 'Cases with checklists and tasks: 3' in pg.inner_text('.pf-rs-list'),'reset: real numbers in the warning')
+    ok(pg.locator('.pf-rs-check input').nth(0).is_checked() and pg.locator('.pf-rs-check input').nth(1).is_checked(),'reset: settings and files are kept by default')
+    ok(pg.locator('.pf-rs-go').is_disabled(),'reset: the red button is off without the word')
+    pg.fill('.pf-rs-word','reset now'); ok(pg.locator('.pf-rs-go').is_disabled(),'reset: a wrong word keeps it off')
+    pg.fill('.pf-rs-word','reset'); ok(pg.locator('.pf-rs-go').is_enabled(),'reset: the word turns it on (any case)')
+    pg.locator('.pf-rs-check input').nth(1).uncheck(); pg.wait_for_timeout(100)
+    ok(not pg.locator('.pf-rs-filenote').is_hidden() and 'Files moved to the Nextcloud trash: 140' in pg.inner_text('.pf-rs-filenote') and 'trash' in pg.inner_text('.pf-rs-filenote'),'reset: unchecking "keep files" says what happens (trash)')
+    pg.locator('.pf-rs-check input').nth(0).uncheck(); pg.wait_for_timeout(100)
+    ok('Rules: 4' in pg.inner_text('.pf-rs-list') and 'Mail accounts: 1' in pg.inner_text('.pf-rs-list'),'reset: unchecking "keep settings" names rules and mail accounts')
+    pg.screenshot(path=f'{out}/reset-warning.png',full_page=True)
+    pg.evaluate("window.BEFORE_RESET = 1")
+    pg.click('.pf-rs-go'); pg.wait_for_timeout(500)
+    ok(pg.evaluate("JSON.stringify(window.LAST_RESET)")=='{"keepSettings":false,"keepFiles":false,"confirm":"reset"}','reset: request carries both choices and the word')
+    ok('Documents forgotten: 148' in pg.inner_text('#pf-toasts') and 'Files in the trash: 140' in pg.inner_text('#pf-toasts'),'reset: result toast')
+    pg.wait_for_timeout(2500); pg.wait_for_selector('.pf-rs',timeout=20000); ok(pg.evaluate('window.BEFORE_RESET===undefined'),'reset: the page reloads afterwards')
+    pg=page(390,844); pg.goto(base+'?lang=it&scheme=dark#settings/general'); pg.wait_for_selector('.pf-rs',timeout=20000); pg.click('.pf-rs-open'); pg.wait_for_selector('.pf-rs-warn',timeout=5000)
+    ok(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),'reset: no sideways scroll on a phone')
+    pg.locator('.pf-rs').scroll_into_view_if_needed(); pg.screenshot(path=f'{out}/reset-phone-dark.png',full_page=True)
+    pg=page(); pg.goto(base+'?lang=de&empty=1#settings/general'); pg.wait_for_selector('.pf-rs',timeout=20000); pg.click('.pf-rs-open'); pg.wait_for_timeout(400)
+    ok('nichts zurückzusetzen' in pg.inner_text('.pf-rs'),'reset: nothing to reset says so (German)')
     real=[e for e in errors if 'favicon' not in e and 'Failed to load resource' not in e]
     ok(real==[],'no console errors '+str(real[:3]))
     b.close()

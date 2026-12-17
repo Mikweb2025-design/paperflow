@@ -1496,6 +1496,21 @@ class Processor {
 		return $data;
 	}
 
+	/** moves the file of a document to the Nextcloud trash (factory reset); 'trashed', 'missing' (already gone) or 'failed' */
+	public function trashFile(string $uid, int $fileId): string {
+		$node = $this->nodeById($uid, $fileId);
+		if ($node === null) {
+			return 'missing';
+		}
+		try {
+			$node->delete();
+			return 'trashed';
+		} catch (\Throwable $e) {
+			$this->logger->warning('Paperflow: a file could not be removed: ' . $e->getMessage(), ['app' => 'paperflow']);
+			return 'failed';
+		}
+	}
+
 	public function deleteThumb(int $id): void {
 		foreach ([$id . '.jpg', $id . '-pdf-evidence.json'] as $name) {
 			try {

@@ -68,6 +68,7 @@ Optional AI refinement uses only the text-generation provider configured in your
     <commands>
         <command>OCA\Paperflow\Command\Process</command>
         <command>OCA\Paperflow\Command\Redate</command>
+        <command>OCA\Paperflow\Command\Reset</command>
         <command>OCA\Paperflow\Command\Status</command>
     </commands>
     <settings>

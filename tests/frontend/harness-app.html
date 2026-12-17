@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="../../css/pf-payrun.css">
 <link rel="stylesheet" href="../../css/pf-binder.css">
 <link rel="stylesheet" href="../../css/pf-autopilot.css">
+<link rel="stylesheet" href="../../css/pf-reset.css">
 <link rel="stylesheet" href="../../css/pf-asn.css">
 <link rel="stylesheet" href="../../css/pf-types.css">
 <link rel="stylesheet" href="../../css/pf-mail.css">
@@ -93,6 +94,8 @@
     templates: tplList, colors: ['blue'], icons: ['home'], today: today, tools: { merge: false }, limits: { title: 120, note: 4000, label: 160, event: 2000, items: 60, files: 300, bytes: 262144000 } }; }
   var routes = {
     'GET /api/binder': binder, 'POST /api/binder/notes': function (b) { window.LAST_NOTES = b; return b; },
+    'GET /api/reset': function () { var e = /empty=1/.test(location.search); return e ? { docs: 0, files: 0, cases: 0, rules: 0, mailAccounts: 0, links: 0, events: 0, empty: true, token: 'RESET' } : { docs: 148, files: 140, cases: 3, rules: 4, mailAccounts: 1, links: 1, events: 5, empty: false, token: 'RESET' }; },
+    'POST /api/reset': function (b) { window.LAST_RESET = b; return { docs: 148, cases: 3, events: 5, links: 1, files: { trashed: b.keepFiles ? 0 : 140, missing: 0, failed: 0 }, keepSettings: b.keepSettings, keepFiles: b.keepFiles }; },
     'POST /api/autopilot': function (b) { window.LAST_AUTOPILOT = b; return { processed: 4, filed: 3, cases: 1, tasks: 1, skipped: 0, logId: 99 }; }, 'POST /api/undo/99': { doc: null, problems: [], steps: 4 },
     'GET /api/cases': function () { return caseList(); },
     'GET /api/cases/1': function () { return caseDetail(); },
@@ -163,6 +166,7 @@
 <script src="../../js/pf-payrun.js"></script>
 <script src="../../js/pf-binder.js"></script>
 <script src="../../js/pf-autopilot.js"></script>
+<script src="../../js/pf-reset.js"></script>
 <script src="../../js/pf-flow.js"></script>
 <script src="../../js/pf-income.js"></script>
 <script src="../../js/pf-radar.js"></script>
