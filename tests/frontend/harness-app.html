@@ -54,9 +54,35 @@
   var inbox = { uid: 'lena', pending: [], review: [], errors: [], recent: [], drawers: {}, total: 12, level: {}, today: today, davRoot: '/remote.php/dav/files/lena',
     settings: { lang: lang, ui: { theme: 'auto', density: 'comfortable' }, country: 'DE', onboarded: '1' } };
   var year = { year: 2026, years: [2026, 2025], totals: { documents: 214, pages: 520, hoursSaved: 21.4, currency: 'EUR' }, slides: [] };
+  /* Cases: one open case with a checklist, two proposals, undo; one closed case */
+  var cs = { filled: false };
+  var tplList = [{ key: 'empty', name: 'Empty case', desc: 'Start with nothing', icon: 'folder', color: 'slate', count: 0, docs: 0, tasks: 0 }, { key: 'moving', name: 'Moving house', desc: 'Lease, registration, utilities', icon: 'home', color: 'blue', count: 9, docs: 6, tasks: 3 }, { key: 'car', name: 'Buying a car', desc: 'Contract, insurance, registration', icon: 'car', color: 'orange', count: 8, docs: 5, tasks: 3 }];
+  function docOut(id, who, type, label, date) { return { id: id, name: who + '.pdf', title: '', correspondent: who, type: type, typeLabel: label, date: date, amount: null, currency: null, status: 'filed', thumbUrl: null, pages: 1 }; }
+  function caseDetail() {
+    var f = cs.filled;
+    var lease = docOut(7, 'Hausverwaltung Mertens', 'contract', 'Contract', '2026-11-03'), pol = docOut(8, 'Allianz Versicherung', 'insurance', 'Insurance', '2026-11-20');
+    var items = [{ id: 11, kind: 'document', label: 'Lease', type: 'contract', keywords: 'lease', amount: null, due: null, done: false, docId: 7, doc: lease }, { id: 12, kind: 'document', label: 'Household insurance', type: 'insurance', keywords: 'policy', amount: null, due: null, done: false, docId: f ? 8 : null, doc: f ? pol : null },
+      { id: 13, kind: 'document', label: 'Electricity contract', type: 'contract', keywords: 'strom', amount: null, due: null, done: false, docId: null, doc: null }, { id: 14, kind: 'task', label: 'Register the new address', type: null, keywords: '', amount: null, due: '2026-12-20', done: false, docId: null, doc: null }];
+    var done = (f ? 2 : 1);
+    return { case: { id: 1, title: 'Move to Seestrasse', note: 'Keys on 1 December', status: 'open', color: 'blue', icon: 'home', template: 'moving', start: '2026-12-01', created: 1795000000, updated: 1796000000, closed: null }, items: items, docs: f ? [lease, pol] : [lease],
+      timeline: [{ date: '2026-11-03', kind: 'doc', text: 'Hausverwaltung Mertens', sub: 'Contract', docId: 7 }, { date: '2026-12-01', kind: 'system', text: 'created', eventId: 1 }, { date: '2026-12-20', kind: 'deadline', text: 'Register the new address', itemId: 14, done: false }],
+      progress: { done: done, total: 4 }, today: today, dossier: null, tools: { merge: false }, undo: null, shares: [] };
+  }
+  function caseList() { return { cases: [{ id: 1, title: 'Move to Seestrasse', status: 'open', color: 'blue', icon: 'home', template: 'moving', start: '2026-12-01', created: 1795000000, updated: 1796000000, closed: null, progress: { done: cs.filled ? 2 : 1, total: 4 }, docs: cs.filled ? 2 : 1, missing: [{ id: 13, label: 'Electricity contract', type: 'contract' }], missingCount: 1, next: { date: '2026-12-20', label: 'Register the new address' }, exported: false },
+    { id: 2, title: 'Car purchase 2025', status: 'done', color: 'orange', icon: 'car', template: 'car', start: '2025-05-01', created: 1780000000, updated: 1790000000, closed: 1790000000, progress: { done: 8, total: 8 }, docs: 8, missing: [], missingCount: 0, next: null, exported: true }],
+    templates: tplList, colors: ['blue'], icons: ['home'], today: today, tools: { merge: false }, limits: { title: 120, note: 4000, label: 160, event: 2000, items: 60, files: 300, bytes: 262144000 } }; }
   var routes = {
+    'GET /api/cases': function () { return caseList(); },
+    'GET /api/cases/1': function () { return caseDetail(); },
+    'GET /api/cases/2': function () { var d = caseDetail(); d.case.id = 2; d.case.status = 'done'; d.case.title = 'Car purchase 2025'; return d; },
+    'GET /api/cases/1/suggestions': function () { if (cs.filled) { return { proposals: [], open: 1, found: 0, filled: 2, total: 3 }; } var d = docOut(8, 'Allianz Versicherung', 'insurance', 'Insurance', '2026-11-20'); return { proposals: [{ itemId: 12, docId: 8, score: 82, confidence: 'high', reasons: ['type', 'keyword', 'date'], alternatives: [], doc: d }], open: 2, found: 1, filled: 1, total: 3 }; },
+    'POST /api/cases/1/fill': function (b) { cs.filled = true; window.LAST_FILL = b; var d = caseDetail(); d.undo = { at: 1, docs: 1, slots: 1 }; return d; },
+    'POST /api/cases/1/undo': function () { cs.filled = false; return caseDetail(); },
+    'GET /api/cases/doc/7': { cases: [{ id: 1, title: 'Move to Seestrasse', color: 'blue', icon: 'home', status: 'open' }] },
+    'POST /api/cases/1/status': function () { var d = caseDetail(); d.case.status = 'done'; return d; },
+    'POST /api/cases': function (b) { window.LAST_CREATE = b; var d = caseDetail(); d.case.title = b.title; return d; },
     'GET /api/inbox': inbox, 'GET /api/alerts': { alerts: [], seen: [] }, 'GET /api/index': { docs: [{ id: 7, name: 'Rechnung', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2026-11-03', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177', status: 'filed', tags: [], paid: false, due: '2026-12-05', asn: 42 }].concat([['insurance', 'Allianz Versicherungs-AG', 125000], ['tax', 'Finanzamt Nordhafen', 240000], ['invoice', 'Telekom Deutschland GmbH', 49990], ['medical', 'Dr. med. Weber', 18020], ['receipt', 'Bauhaus', 45990], ['contract', 'Hausverwaltung Mertens', 112500], ['invoice', 'Vodafone', 29990], ['receipt', 'REWE', 23000]].map(function (x, i) { return { id: 20 + i, name: x[1], type: x[0], correspondent: x[1], date: '2026-0' + (1 + i) + '-10', amount: x[2], currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }; })).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (mo) { return { id: 60 + mo, name: 'Gehalt', type: 'payslip', correspondent: 'STRATO GmbH', date: '2026-' + (mo < 10 ? '0' : '') + mo + '-' + (mo === 2 ? '28' : '30'), amount: 252086, currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }; })).concat([{ id: 80, name: 'Honorar', type: 'invoice', correspondent: 'Freelance Kunde', date: '2026-06-15', amount: 180000, currency: 'EUR', invoiceNo: '', status: 'filed', tags: ['Einnahme'], paid: true, due: null, asn: null }]).concat([{ id: 40, name: 'Alt', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2025-03-10', amount: 70000, currency: 'EUR', invoiceNo: '', status: 'filed', tags: [], paid: true, due: null, asn: null }]) }, 'GET /api/views': { views: [] }, 'GET /api/year': year, 'GET /api/payrun': payrun,
-    'GET /api/overview': { totals: { docs: 0 }, currency: 'EUR', deadlines: [{ id: 7, date: '2026-12-05', kind: 'payment', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR' }, { id: 21, date: '2026-12-12', kind: 'payment', correspondent: 'Telekom Deutschland GmbH', type: 'invoice', amount: 4999, currency: 'EUR' }, { id: 22, date: '2026-12-15', kind: 'payment', correspondent: 'Allianz Versicherungs-AG', type: 'insurance', amount: 125000, currency: 'EUR' }, { id: 23, date: '2026-12-31', kind: 'cancellation', correspondent: 'Fitnessstudio Nordhafen', type: 'contract', amount: null, currency: null }, { id: 24, date: '2027-01-20', kind: 'payment', correspondent: 'Dr. med. Weber', type: 'medical', amount: 18020, currency: 'EUR' }, { id: 25, date: '2027-03-15', kind: 'end', correspondent: 'Hausverwaltung Mertens', type: 'contract', amount: 112500, currency: 'EUR' }, { id: 26, date: '2027-05-01', kind: 'warranty', correspondent: 'Bosch Hausgeraete', type: 'warranty', amount: null, currency: null }] }, 'GET /api/history': { history: [] },
+    'GET /api/overview': function () { var o = { totals: { docs: 0 }, currency: 'EUR', deadlines: [{ id: 7, date: '2026-12-05', kind: 'payment', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR' }, { id: 21, date: '2026-12-12', kind: 'payment', correspondent: 'Telekom Deutschland GmbH', type: 'invoice', amount: 4999, currency: 'EUR' }, { id: 22, date: '2026-12-15', kind: 'payment', correspondent: 'Allianz Versicherungs-AG', type: 'insurance', amount: 125000, currency: 'EUR' }, { id: 23, date: '2026-12-31', kind: 'cancellation', correspondent: 'Fitnessstudio Nordhafen', type: 'contract', amount: null, currency: null }, { id: 24, date: '2027-01-20', kind: 'payment', correspondent: 'Dr. med. Weber', type: 'medical', amount: 18020, currency: 'EUR' }, { id: 25, date: '2027-03-15', kind: 'end', correspondent: 'Hausverwaltung Mertens', type: 'contract', amount: 112500, currency: 'EUR' }, { id: 26, date: '2027-05-01', kind: 'warranty', correspondent: 'Bosch Hausgeraete', type: 'warranty', amount: null, currency: null }] }; if (/cases=1/.test(location.search)) { o.deadlines.push({ id: null, caseId: 1, itemId: 14, label: 'Register the new address', date: '2026-12-20', kind: 'case', correspondent: 'Move to Seestrasse', type: 'other', amount: null, currency: null }); } return o; }, 'GET /api/history': { history: [] },
     'POST /api/payrun/payer': function (b) { if (!/^DE\d{20}$/.test(String(b.iban || '').replace(/\s+/g, ''))) { return [400, { error: 'invalid', fields: ['payer_iban'] }]; } payer = { name: b.name, iban: String(b.iban).replace(/\s+/g, ''), bic: b.bic || '' }; return payer; },
     'POST /api/payrun/file': function (b) { var ids = b.ids || []; ids.forEach(function (id) { exported[id] = today; }); var cents = 0; ids.forEach(function (id) { cents += ({ 1: 8635, 2: 4999, 3: 125000, 4: 18020, 5: 112500 })[id] || 0; });
       runs.push({ id: 'PF-X' + ids.length, date: today, count: ids.length, totalCents: cents, execDate: b.date, paid: false }); window.LAST_FILE_REQUEST = b; return { filename: 'paperflow-zahlungslauf-20261212.xml', xml: '<x/>', count: ids.length, totalCents: cents, execDate: b.date, runId: 'PF-X' + ids.length }; },
@@ -84,6 +110,7 @@
 </script>
 <script src="../../js/pf-i18n.js"></script>
 <script src="../../js/pf-i18n-050.js"></script>
+<script src="../../js/pf-upload.js"></script>
 <script src="../../js/pf-core.js"></script>
 <script src="../../js/pf-fuzzy.js"></script>
 <script src="../../js/pf-nav.js"></script>
@@ -106,6 +133,11 @@
 <script src="../../js/pf-expenses.js"></script>
 <script src="../../js/pf-workspace.js"></script>
 <script src="../../js/pf-cases.js"></script>
+<script src="../../js/pf-modules.js"></script>
+<script src="../../js/pf-ocr-policy.js"></script>
+<script src="../../js/pf-browser-capabilities.js"></script>
+<script src="../../js/pf-import.js"></script>
+<script src="../../js/pf-pdf-evidence.js"></script>
 <script src="../../js/pf-app.js"></script>
 </body>
 </html>

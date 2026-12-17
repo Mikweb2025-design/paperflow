@@ -21,7 +21,10 @@ def ok(c, m):
     if not c: fails.append(m)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True)
+    try:
+        b = p.chromium.launch(channel='chrome', headless=True)
+    except Exception:  # no Google Chrome installed: the Chromium that Playwright ships
+        b = p.chromium.launch(headless=True)
     def page(w=1440, h=1000):
         pg = b.new_context(viewport={'width': w, 'height': h}, accept_downloads=True).new_page()
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -189,6 +192,65 @@ with sync_playwright() as p:
     pg.keyboard.press('Control+k'); pg.wait_for_timeout(400); pg.keyboard.type('asn 42'); pg.wait_for_timeout(700)
     ok('Stadtwerke' in pg.locator('body').inner_text(), 'the palette finds the document by "asn 42"')
     pg.screenshot(path=f'{a.out}/asn-5-palette.png')
+
+    # --- cases: overview, case page with auto-fill and ONE undo, the radar blip, the document view, the new-case dialog, phone width
+    pg = page(); pg.goto(url('archive', '?lang=en')); pg.wait_for_selector('.pf-cs-seg', timeout=8000)
+    ok(pg.locator('.pf-cs-segbtn').count() == 2 and pg.locator('.pf-nav-tab').count() == 5, 'archive has the Documents | Cases switch and the menu still has five tabs')
+    pg.locator('.pf-cs-segbtn').nth(1).click(); pg.wait_for_selector('.pf-cs-card', timeout=8000); pg.wait_for_timeout(700)
+    ok('#cases' in pg.url and pg.locator('.pf-cs-card').count() == 1, 'the Cases tab of the switch lists the open case')
+    ok('Electricity contract' in pg.locator('.pf-cs-card').first.inner_text(), 'the card shows the missing chip')
+    ok(pg.locator('.pf-cs-ring-arc').count() >= 1, 'the card has a progress ring')
+    ok('not legal advice' in pg.locator('.pf-cs-note').first.inner_text(), 'the indicative-not-legal-advice note is shown')
+    pg.screenshot(path=f'{a.out}/cases-1-overview.png')
+    pg.locator('.pf-cs-card').first.click(); pg.wait_for_selector('.pf-cs-slot', timeout=8000); pg.wait_for_timeout(900)
+    ok('#case/1' in pg.url and pg.locator('.pf-cs-slot').count() == 4, 'the case page shows the four checklist items')
+    ok(pg.locator('.pf-cs-banner').count() == 1 and 'Found 2 of 3' in pg.locator('.pf-cs-banner').inner_text(), 'the auto-fill banner says "Found 2 of 3 in your archive"')
+    ok(pg.locator('.pf-cs-sug').count() == 1 and pg.locator('.pf-cs-slot.s-filled').count() == 1, 'one proposal shown, nothing attached yet')
+    ok(not any('/fill' in c for c in pg.evaluate('FAKE_CALLS')), 'nothing was attached without a click')
+    pg.screenshot(path=f'{a.out}/cases-2-page.png', full_page=True)
+    pg.locator('.pf-cs-banner .pf-btn-primary').click(); pg.wait_for_selector('.pf-cs-slot.s-filled >> nth=1', timeout=5000); pg.wait_for_timeout(500)
+    ok(pg.locator('.pf-cs-slot.s-filled').count() == 2 and pg.locator('.pf-cs-banner:not(.quiet)').count() == 0, 'accepting fills the slot and the proposal banner goes')
+    ok(pg.evaluate('window.LAST_FILL.pairs[0].itemId') == 12 and pg.evaluate('window.LAST_FILL.pairs[0].docId') == 8, 'the confirmed pair is sent')
+    ok(pg.locator('.pf-toast').count() >= 1 and pg.locator('.pf-toast').last.locator('button').count() >= 1, 'the toast offers one undo')
+    pg.locator('.pf-toast').last.locator('button').first.click(); pg.wait_for_timeout(600)
+    ok(pg.locator('.pf-cs-slot.s-filled').count() == 1, 'ONE undo takes the document out again')
+    ok(pg.locator('.pf-cs-tl-today').count() == 1, 'the timeline has a today marker')
+    ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'case page: no horizontal scroll at desktop width')
+    pg.locator('.pf-cs-slot-act .pf-btn').first.focus(); pg.keyboard.press('Tab')
+    ok(pg.evaluate("document.activeElement && document.activeElement.closest('.pf-cs-slot') !== null"), 'keyboard: the slot buttons are reachable with Tab')
+    # palette
+    pg.keyboard.press('Control+k'); pg.wait_for_timeout(400); pg.keyboard.type('case'); pg.wait_for_timeout(500)
+    ok('New case' in pg.locator('body').inner_text() and 'Move to Seestrasse' in pg.locator('body').inner_text(), 'the palette offers "New case" and "Open case ..."')
+    pg.keyboard.press('Escape')
+    # radar blip of a case to-do
+    pg = page(); pg.goto(url('insights/radar', '?lang=en&cases=1')); pg.wait_for_selector('.pf-rd-blip', timeout=8000); pg.wait_for_timeout(700)
+    ok(pg.locator('.pf-rd-blip').count() == 8, 'the case to-do is a blip on the radar')
+    pg.locator('.pf-rd-next li', has_text='Move to Seestrasse').first.click(); pg.wait_for_timeout(600)
+    ok('#case/1' in pg.url, 'clicking a case blip opens the case')
+    # document view: in cases + add
+    pg = page(); pg.goto(url('doc/7', '?lang=en')); pg.wait_for_selector('.pf-cs-docblock .pf-cs-chip', timeout=8000)
+    ok('Move to Seestrasse' in pg.locator('.pf-cs-docblock').inner_text(), 'the document view lists its cases and has "Add to case"')
+    # new case dialog (template, title, reference date), invalid input stays in the dialog
+    pg = page(); pg.goto(url('cases', '?lang=de')); pg.wait_for_selector('.pf-cs-card', timeout=8000)
+    pg.locator('.pf-sec-head .pf-btn-primary').click(); pg.wait_for_selector('.pf-cs-tpl', timeout=4000)
+    ok(pg.locator('.pf-cs-tpl').count() == 3 and 'keine Rechtsberatung' in pg.locator('.pf-cs-modal').inner_text(), 'templates are offered (German) with the disclaimer')
+    pg.locator('.pf-cs-tpl').nth(1).click(); pg.wait_for_selector('.pf-cs-modal input[type=text]', timeout=3000)
+    pg.locator('.pf-cs-modal .pf-btn-primary').click(); pg.wait_for_timeout(300)
+    ok(pg.locator('.pf-cs-modal').count() == 1 and not any('POST /api/cases ' in c for c in pg.evaluate('FAKE_CALLS')), 'an empty title is not sent')
+    pg.locator('.pf-cs-modal input[type=text]').fill('<img src=x onerror=window.XSS=1> Umzug'); pg.locator('.pf-cs-modal .pf-btn-primary').click(); pg.wait_for_selector('.pf-cs-slot', timeout=6000); pg.wait_for_timeout(500)
+    ok(pg.evaluate('window.LAST_CREATE.template') == 'moving' and pg.evaluate('window.XSS') is None and pg.locator('.pf-cs-head img').count() == 0, 'hostile title: sent as text, rendered as text, nothing runs')
+    # phone, dark
+    pg = page(w=375, h=812); pg.goto(url('case/1', '?lang=it&scheme=dark')); pg.wait_for_selector('.pf-cs-slot', timeout=8000); pg.wait_for_timeout(900)
+    ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'case page: no horizontal scroll at 375 px')
+    pg.screenshot(path=f'{a.out}/cases-3-phone-dark.png', full_page=True)
+    pg = page(w=375, h=812); pg.goto(url('cases', '?lang=de')); pg.wait_for_selector('.pf-cs-card', timeout=8000); pg.wait_for_timeout(600)
+    ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'overview: no horizontal scroll at 375 px')
+    pg.locator('.pf-sec-head .pf-btn-primary').click(); pg.wait_for_selector('.pf-cs-tpl', timeout=4000); pg.wait_for_timeout(400)
+    ok(pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'template dialog: no horizontal scroll at 375 px')
+    # reduced motion: no animation left running
+    ctx = b.new_context(viewport={'width': 1200, 'height': 900}, reduced_motion='reduce'); pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.goto(url('case/1', '?lang=en')); pg.wait_for_selector('.pf-cs-slot', timeout=8000); pg.wait_for_timeout(400)
+    ok(pg.evaluate("getComputedStyle(document.querySelector('.pf-cs-head')).animationName") == 'none', 'prefers-reduced-motion switches the header animation off')
     b.close()
 
 bad = [e for e in errors if 'favicon' not in e and 'net::ERR_' not in e]  # the one-thread test server now and then drops a connection

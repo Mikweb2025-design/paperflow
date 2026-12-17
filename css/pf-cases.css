@@ -142,15 +142,14 @@
 .pf-cs-tick:hover:not(:disabled) { border-color: var(--pf-ok); }
 .pf-cs-tick.on { background: var(--pf-ok); border-color: var(--pf-ok); color: #fff; animation: pf-cs-pop .35s cubic-bezier(.2,1.4,.4,1); }
 .pf-cs-tick:disabled { cursor: default; }
-.pf-cs-slot-act { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.pf-cs-sug { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--pf-accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--pf-accent) 22%, transparent); min-width: 0; }
+.pf-cs-slot-act { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pf-cs-sug { grid-column: 2 / -1; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--pf-accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--pf-accent) 22%, transparent); min-width: 0; }
 .pf-cs-sug-doc { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; }
 .pf-cs-sug-doc b { overflow-wrap: anywhere; }
 .pf-cs-conf { font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--pf-accent); color: #fff; text-transform: uppercase; letter-spacing: .03em; }
 .pf-cs-conf.c-medium { background: color-mix(in srgb, var(--pf-accent) 60%, var(--pf-muted)); }
 .pf-cs-conf.c-low { background: var(--pf-muted); }
 .pf-cs-why { flex-basis: 100%; }
-@media (min-width: 640px) { .pf-cs-slot { grid-template-columns: 44px minmax(0, 1fr) auto; } .pf-cs-slot-act { grid-column: auto; justify-content: flex-end; } }
 
 /* ---------- documents ---------- */
 .pf-cs-doc { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--pf-border); }

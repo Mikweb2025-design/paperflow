@@ -679,7 +679,7 @@
         var line = CS.foundLine(sg);
         if (sg.proposals && sg.proposals.length) {
           wrap.appendChild(h('div', { class: 'pf-cs-banner' }, h('span', { class: 'pf-cs-banner-ico' }, PF.icon('sparkle', 20)), h('div', { class: 'pf-cs-banner-text' }, h('b', { text: t('cs_found', { n: line.n, total: line.total }) }), h('small', { text: t('cs_found_sub') })),
-            h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () { accept(sg.proposals.map(function (x) { return { itemId: x.itemId, docId: x.docId }; })); } }, PF.icon('check', 16), h('span', { text: t('cs_accept_all', { n: sg.proposals.length }) }))));
+            h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () { accept(sg.proposals.map(function (x) { return { itemId: x.itemId, docId: x.docId }; })); } }, PF.icon('check', 16), h('span', { text: sg.proposals.length > 1 ? t('cs_accept_all', { n: sg.proposals.length }) : t('cs_accept') }))));
         } else if (sg.open) {
           wrap.appendChild(h('div', { class: 'pf-cs-banner quiet' }, h('span', { class: 'pf-cs-banner-ico' }, PF.icon('search', 20)), h('div', { class: 'pf-cs-banner-text' }, h('b', { text: t('cs_found_none') })), h('button', { type: 'button', class: 'pf-btn pf-btn-s', text: t('cs_search_again'), onclick: loadSug })));
         }
