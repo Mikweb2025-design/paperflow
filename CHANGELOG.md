@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.1 - 2026-12-17
+
+- **Animated tour in the App Store.** The first picture of the store page is now a short animated GIF (`docs/screenshots/paperflow-tour.gif`): deadline radar,
+  emergency binder with its ring, pay run, the guide with its search and the factory reset warning. The mail wizard picture was dropped to stay within six
+  pictures. No code change.
+
 ## 0.22.0 - 2026-12-17
 
 - **Factory reset (issue #26, thank you MegaV0lt).** Settings > General > "Start over". A strong warning lists what Paperflow will forget (documents,

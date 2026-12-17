@@ -37,7 +37,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.22.0</version>
+    <version>0.22.1</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -51,12 +51,12 @@ Optional AI refinement uses only the text-generation provider configured in your
     <website>https://github.com/Mikweb2025-design/paperflow</website>
     <bugs>https://github.com/Mikweb2025-design/paperflow/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/paperflow.git</repository>
-    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-mobile.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-review.png</screenshot>
+    <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-mobile.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/paperflow-tour.gif</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-review.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-archive.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-insights.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/machine-modern.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/motion-next.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/mail-wizard-provider.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>
