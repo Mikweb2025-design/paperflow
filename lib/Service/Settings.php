@@ -59,7 +59,7 @@ class Settings {
 	];
 
 	public const USER_DEFAULTS = [
-		'modules' => '{}',
+		'modules' => '{}', 'scan_auto' => '1',
 		'inbox' => '', 'watch' => '[]', 'instant' => '1', 'name_pattern' => '', 'folder_pattern' => '', 'threshold' => '', 'autofile' => '1', 'remind_days' => '7', 'calendar' => '0', 'type_tag' => '1',
 		'notify_review' => '1', 'notify_year' => '1', 'onboarded' => '0', 'lang' => '', 'country' => '', 'cancellations' => '[]', 'sender' => '',
 		'ui' => '{}', 'views' => '[]', 'stack_auto' => '1', 'stack_mode' => 'conservative', 'savings' => '{}', 'holds' => '[]', 'retention' => '{}', 'story_year' => '', 'shares' => '[]', 'corr_notes' => '{}', 'alerts_seen' => '[]', 'expenses' => '{}', 'custom_types' => '[]', 'custom_types_seq' => '0',
@@ -307,6 +307,7 @@ class Settings {
 			'inbox' => $this->inbox($uid),
 			'watchFolders' => $this->watchFolders($uid),
 			'instant' => $this->get($uid, 'instant') !== '0',
+			'scanAuto' => $this->get($uid, 'scan_auto') !== '0',
 			'namePattern' => $this->namePattern($uid),
 			'folderPattern' => $this->folderPattern($uid),
 			'threshold' => (int)round($this->threshold($uid) * 100),
@@ -351,6 +352,10 @@ class Settings {
 	/** @return list<string> invalid fields */
 	public function saveUser(string $uid, array $in): array {
 		$bad = [];
+		if (array_key_exists('scanAuto', $in)) {
+			if (is_bool($in['scanAuto'])) { $this->set($uid, 'scan_auto', $in['scanAuto'] ? '1' : '0'); }
+			else { $bad[] = 'scanAuto'; }
+		}
 		if (array_key_exists('ocrImportMode', $in)) { $bad[] = 'ocrImportMode'; } // administrator managed, never a user preference
 		$map = ['inbox' => 'inbox', 'namePattern' => 'name_pattern', 'folderPattern' => 'folder_pattern', 'threshold' => 'threshold', 'autofile' => 'autofile',
 			'remindDays' => 'remind_days', 'calendar' => 'calendar', 'typeTag' => 'type_tag', 'notifyReview' => 'notify_review', 'notifyYear' => 'notify_year', 'onboarded' => 'onboarded', 'country' => 'country', 'instant' => 'instant'];

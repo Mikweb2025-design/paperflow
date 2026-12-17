@@ -17,6 +17,18 @@ class CentralOcrSettings extends Settings {
 }
 
 class OcrImportSettingsTest extends TestCase {
+	public function testScannerCaptureModeIsAnIndependentUserPreference(): void {
+		$s = new CentralOcrSettings();
+		$this->assertSame(true, $s->forUser('alice')['scanAuto']);
+		$this->assertSame([], $s->saveUser('alice', ['scanAuto' => false]));
+		$this->assertSame(false, $s->forUser('alice')['scanAuto']);
+		$this->assertSame(true, $s->forUser('bob')['scanAuto']);
+		$this->assertSame(['scanAuto'], $s->saveUser('alice', ['scanAuto' => 'invalid']));
+		$this->assertSame(false, $s->forUser('alice')['scanAuto']);
+		$this->assertSame([], $s->saveUser('alice', ['scanAuto' => true]));
+		$this->assertSame(true, $s->forUser('alice')['scanAuto']);
+	}
+
 	public function testCentralUploadMethodAppliesToAllOwnersWithoutChangingBackgroundOcr(): void {
 		$s = new CentralOcrSettings();
 		$this->assertSame('browser', $s->forUser('alice')['ocrImportMode']);

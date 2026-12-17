@@ -34,6 +34,7 @@ $nonce = (string)($_['cspNonce'] ?? '');
 <div id="pf-scan"
 	data-lang="<?php p($_['lang']); ?>"
 	data-browser-ocr="<?php p($_['browserOcr'] ? '1' : '0'); ?>"
+	data-scan-auto="<?php p($_['scanAuto'] ? '1' : '0'); ?>"
 	data-uid="<?php p($_['uid']); ?>"
 	data-inbox="<?php p($_['inbox']); ?>"
 	data-dav="<?php p($_['dav']); ?>"

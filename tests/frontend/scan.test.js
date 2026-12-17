@@ -199,6 +199,31 @@ function run(ok) {
   const borderOnly = base.map((value, i) => (i % focusW < 10 || i % focusW > focusW - 10 || i < 10 * focusW || i > (focusH - 10) * focusW) ? 20 : 235);
   ok(V.captureQuality(focusPage(borderOnly, 0, 0), focusQuad) === 'low_detail', 'capture quality: a sharp outer border cannot qualify a blank page');
 
+  /* Camera movement must be checked separately from the captured image's sharpness. */
+  const movementFrame = (shift, light) => {
+    const w = 96, h = 96, data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ink = ((x + shift) % 19 < 5 && y % 16 < 8);
+      const value = (ink ? 25 : 205) + light, i = (y * w + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = value; data[i + 3] = 255;
+    }
+    return { width: w, height: h, data };
+  };
+  const movement = new V.MotionTracker();
+  movement.update(movementFrame(0, 0), 1000);
+  ok(!movement.recent(1000), 'motion: first frame does not imply movement');
+  movement.update(movementFrame(0, 10), 1100);
+  ok(!movement.recent(1100), 'motion: uniform exposure change is not movement');
+  movement.update(movementFrame(5, 10), 1200);
+  ok(!movement.recent(1200), 'motion: a single movement while framing does not trigger a capture warning');
+  movement.update(movementFrame(10, 10), 1300);
+  ok(movement.recent(1300), 'motion: sustained movement is detected even if captured frame is sharp');
+  movement.update(movementFrame(10, 10), 1400);
+  movement.update(movementFrame(10, 10), 1500);
+  ok(!movement.recent(1500), 'motion: warning expires shortly after the camera settles');
+  movement.update(movementFrame(0, 0), 3000);
+  ok(!movement.recent(3000), 'motion: a stale frame is not compared after a pause');
+
   /* ---------- rotate ---------- */
   const r1 = V.rotate(img, 90), r2 = V.rotate(r1, 270);
   ok(r1.width === Hh && r1.height === W && r2.width === W && r2.data.every((v, i) => v === img.data[i]), 'rotate 90 + 270 = identity');
@@ -219,6 +244,21 @@ function run(ok) {
   const tr2 = new V.Tracker({ frames: 5 });
   for (let i = 0; i < 8; i++) { st = tr2.update(V.scaleQuad(q, 1 + i * 0.05), diag, i * 100); }
   ok(!st.ready, 'tracker: moving quad never becomes ready');
+
+  const noisy = new V.Tracker({ frames: 5 });
+  const shifted = (dx) => q.map(([x, y]) => [x + dx, y]);
+  const sequence = [q, shifted(1), shifted(2), shifted(35), shifted(1), null, shifted(-1), shifted(1), shifted(0), shifted(1), shifted(0)];
+  let captured = false;
+  sequence.forEach((frame, i) => { const result = noisy.update(frame, diag, i * 100); if (!frame) ok(!result.ready, 'tracker: never captures on a missing frame'); captured ||= result.ready; });
+  ok(captured, 'tracker: isolated bad corner and brief lost detection do not prevent capture');
+  const jump = new V.Tracker({ frames: 5 });
+  for (let i = 0; i < 5; i++) jump.update(q, diag, i * 100);
+  st = jump.update(shifted(60), diag, 500);
+  ok(!st.ready && V.quadDistance(st.quad, q) < 1, 'tracker: isolated incorrect document outline is not displayed or captured');
+  st = jump.update(shifted(60), diag, 600);
+  ok(!st.ready && V.quadDistance(st.quad, shifted(60)) < 1, 'tracker: a consistently moved document becomes the new target');
+  const drift = new V.Tracker({ frames: 5 });
+  for (let i = 0; i < 15; i++) { st = drift.update(shifted(i * 5), diag, i * 100); ok(!st.ready, 'tracker: continuous drift does not count as stable'); }
 
   /* ---------- names / urls ---------- */
   ok(V.safeName('Rechnung: März/April') === 'Rechnung März April.pdf' && V.safeName('x.PDF') === 'x.pdf' && /^Scan \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.pdf$/.test(V.safeName('')), 'safeName');
