@@ -19,6 +19,13 @@ class FakeMailStore extends MailStore {
 	public array $rows = [];
 	private int $seq = 1;
 	public function __construct(private string $secret = 'CIPHERTEXT-SECRET-123') {}
+	public array $cursors = [];
+	public function cursor(string $uid, int $accountId): ?array {
+		return $this->cursors[$uid . ':' . $accountId] ?? null;
+	}
+	public function saveCursor(string $uid, int $accountId, int $uidvalidity, int $lastUid, int $now): void {
+		$this->cursors[$uid . ':' . $accountId] = ['uidvalidity' => $uidvalidity, 'lastUid' => $lastUid];
+	}
 	public function accounts(string $uid): array {
 		$out = [];
 		foreach ($this->rows as $r) {
@@ -338,6 +345,27 @@ class MailSecurityTest extends TestCase {
 		} catch (\InvalidArgumentException $e) {
 			$this->assertSame('sender', $e->getMessage());
 		}
+	}
+
+	public function testRuleChangeRewindsTheCursorSoRejectedMailsAreSeenAgain(): void {
+		[$svc, $store] = $this->service();
+		$acc = $svc->saveAccount('alice', null, $this->account(['allowedSenders' => []]));
+		$store->saveCursor('alice', $acc['id'], 7, 42, 1);
+		// a change that is not a rule (label) keeps the cursor
+		$svc->saveAccount('alice', $acc['id'], ['label' => 'Renamed']);
+		$this->assertSame(42, $store->cursor('alice', $acc['id'])['lastUid']);
+		// allowing a sender (quick action) rewinds it; the UIDVALIDITY stays
+		$svc->allowSender('alice', $acc['id'], 'billing@example.test');
+		$this->assertSame(0, $store->cursor('alice', $acc['id'])['lastUid']);
+		$this->assertSame(7, $store->cursor('alice', $acc['id'])['uidvalidity']);
+		// editing the allowlist in the account form does the same
+		$store->saveCursor('alice', $acc['id'], 7, 42, 1);
+		$svc->saveAccount('alice', $acc['id'], ['allowedSenders' => ['other@example.test']]);
+		$this->assertSame(0, $store->cursor('alice', $acc['id'])['lastUid']);
+		// saving the same rules again does not
+		$store->saveCursor('alice', $acc['id'], 7, 42, 1);
+		$svc->saveAccount('alice', $acc['id'], ['allowedSenders' => ['other@example.test']]);
+		$this->assertSame(42, $store->cursor('alice', $acc['id'])['lastUid']);
 	}
 
 	public function testAccountRemovalDeletesScopedRowsAndUserPurgeCoversMailTables(): void {

@@ -100,6 +100,7 @@ class MailService {
 			$this->mail->setStatus($uid, $id, ['status' => 'new', 'status_detail' => null, 'fail_count' => 0, 'next_check' => null, 'last_check' => null, 'last_summary' => null, 'notify_at' => null, 'notify_kind' => null, 'enabled' => $data['enabled'] ? 1 : 0, 'updated' => $now]);
 		} else {
 			$this->mail->updateAccount($uid, $id, $data, $res['password'], $now);
+			$this->rescanIfRulesChanged($uid, $id, $existing ?? [], $now);
 			$changed = $res['password'] !== null || ($existing['host'] ?? '') !== ($data['host'] ?? '') || ($existing['username'] ?? '') !== ($data['username'] ?? '');
 			if ($changed || ($data['enabled'] && !(int)($existing['enabled'] ?? 0))) {
 				$this->mail->setStatus($uid, $id, ['status' => 'new', 'status_detail' => null, 'fail_count' => 0, 'next_check' => null, 'notify_at' => null, 'notify_kind' => null, 'enabled' => $data['enabled'] ? 1 : 0, 'updated' => $now]);
@@ -115,6 +116,24 @@ class MailService {
 		$this->mail->deleteAccount($uid, $id);
 	}
 
+	/** the import rules decide which mails are eligible: when they change, mails rejected earlier must be looked at again (issue #28).
+	 * The saved IMAP cursor goes back to 0; the message-ID and attachment-hash records still stop anything already imported from being imported twice. */
+	private function rescanIfRulesChanged(string $uid, int $id, array $before, int $now): void {
+		$after = $this->mail->account($uid, $id);
+		if ($after === null) {
+			return;
+		}
+		foreach (['folder', 'rule_mode', 'allowed_senders', 'tag_address', 'since_date', 'unread_only', 'text_pdf'] as $col) {
+			if ((string)($before[$col] ?? '') !== (string)($after[$col] ?? '')) {
+				$cur = $this->mail->cursor($uid, $id);
+				if ($cur !== null && $cur['lastUid'] > 0) {
+					$this->mail->saveCursor($uid, $id, $cur['uidvalidity'], 0, $now);
+				}
+				return;
+			}
+		}
+	}
+
 	public function allowSender(string $uid, int $id, string $sender): array {
 		$row = $this->mail->account($uid, $id);
 		if ($row === null) {
@@ -126,7 +145,9 @@ class MailService {
 		}
 		$cur = json_decode((string)($row['allowed_senders'] ?? '[]'), true);
 		$list = Rules::cleanSenders(array_merge(is_array($cur) ? $cur : [], $add));
-		$this->mail->updateAccount($uid, $id, ['allowedSenders' => $list], null, $this->now());
+		$now = $this->now();
+		$this->mail->updateAccount($uid, $id, ['allowedSenders' => $list], null, $now);
+		$this->rescanIfRulesChanged($uid, $id, $row, $now);
 		return MailStore::publicAccount($this->mail->account($uid, $id) ?? []);
 	}
 
@@ -492,6 +513,7 @@ class MailService {
 					$reason = (string)($pre['reason'] ?? 'skip');
 					if (in_array($reason, ['sender', 'tag', 'old', 'read'], true)) {
 						$counts['reasons'][$reason] = ($counts['reasons'][$reason] ?? 0) + 1;
+						$counts['skipped']++;
 						$lastUid = max($lastUid, $uidMail);
 						continue;
 					}

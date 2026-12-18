@@ -376,6 +376,12 @@ folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1
     return out;
   };
 
+  /* the headers of the document response say the page may be framed (status 200, a PDF or image, no foreign X-Frame-Options / frame-ancestors).
+   * Then a frame whose content script cannot read is not blocked: it is the browser's own PDF viewer (Firefox pdf.js, Chrome's plugin), issue #27. */
+  PF.frameAllowed = function (status, type, xfo, csp) {
+    return Number(status) === 200 && /^(application\/pdf|image\/)/i.test(String(type || '')) && PF.frameHints(xfo, csp).length === 0;
+  };
+
   /* ---- toasts ---- */
   PF.toast = function (msg, action, onAction, kind) {
     var host = document.getElementById('pf-toasts') || document.body.appendChild(PF.h('div', { id: 'pf-toasts', class: 'pf-toasts', role: 'status', 'aria-live': 'polite' }));

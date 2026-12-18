@@ -21,6 +21,7 @@
         try { var d = frame.contentDocument; acc = !!d; if (d) { href = d.location && d.location.href; empty = !d.body || d.body.children.length === 0; } } catch (e) { acc = false; }
         var v = PF.frameVerdict({ loaded: loaded, accessible: acc, href: href, empty: empty, waited: Date.now() - started, limit: 5000 });
         if (v === 'pending') { return; }
+        if (v === 'blocked' && loaded && PF.frameAllowed(info.status, info.type, info.xfo, info.csp)) { v = 'ok'; }
         finished = true; info.verdict = v; run.disabled = false; draw(info, frame);
       };
       fetch(url, { credentials: 'same-origin' }).then(function (r) {

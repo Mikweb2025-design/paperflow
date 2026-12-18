@@ -745,6 +745,16 @@
       var frame = h(isImg ? 'img' : 'iframe', { src: url + (isImg ? '' : '#toolbar=0&navpanes=0'), title: doc.original || doc.name || '', class: 'pf-viewer-frame' });
       var finish = function (v) {
         if (v === 'pending') { return; }
+        if (v === 'blocked' && !isImg && loaded && !finish.checked) {
+          /* the content of a PDF shown by the browser's own viewer cannot be read either: ask the headers before saying "blocked" (issue #27) */
+          finish.checked = true;
+          fetch(url, { credentials: 'same-origin' }).then(function (r) {
+            var ok = PF.frameAllowed(r.status, r.headers.get('content-type'), r.headers.get('x-frame-options'), r.headers.get('content-security-policy'));
+            try { r.body && r.body.cancel(); } catch (e) { /* only the headers are needed */ }
+            finish(ok ? 'ok' : 'blocked');
+          }).catch(function () { finish('blocked'); });
+          return;
+        }
         if (v === 'ok') { finished = true; clearTimeout(timer); say('ok'); return; }
         say(v === 'slow' ? 'slow' : 'blocked');
         if (v === 'slow') { return; }
@@ -856,7 +866,7 @@
     var paper = PF.paper(doc, {});
     var card = null;
     // no real thumbnail (no preview tools on the server): the original opens by itself, collapsible; the controls sit right under the picture, above the fields
-    var vw = viewer(doc, { auto: !doc.thumbUrl, onToggle: function (on) { if (card) { card.classList.toggle('viewer-open', on); } } });
+    var vw = viewer(doc, { auto: !doc.thumbUrl, onToggle: function (on) { paper.hidden = on && !doc.thumbUrl; if (card) { card.classList.toggle('viewer-open', on); } } });
     setTimeout(function () { PF.drawBoxes(paper, doc, true); }, 200);
     var stampA = h('span', { class: 'pf-stamp ok', text: t('stamp_file') }), stampS = h('span', { class: 'pf-stamp skip', text: t('stamp_skip') });
     card = h('article', { class: 'pf-rcard', tabindex: '-1', 'aria-label': doc.original },
@@ -1151,7 +1161,7 @@
       S.sheet = id;
       var existing = sheetHost.firstChild;
       var paper = PF.paper(doc, {});
-      var vw = viewer(doc, { auto: !doc.thumbUrl });
+      var vw = viewer(doc, { auto: !doc.thumbUrl, onToggle: function (on) { paper.hidden = on && !doc.thumbUrl; } });
       var evidence = PF.pdfEvidence?.(doc);
       var form = fieldForm(doc, function () { save.disabled = false; });
       var save = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', disabled: true, onclick: function () {

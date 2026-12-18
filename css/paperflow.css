@@ -1434,3 +1434,4 @@ html[data-pf-density="compact"] .pf-doc { padding: 6px; gap: 5px; }
 .pf-scanning .pf-asn-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .pf-scanning .pf-asn-form label, .pf-scanning .pf-asn-form > * { min-width: 0; }
 .pf-scanning .pf-asn-make { margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pf-page[hidden] { display: none; }

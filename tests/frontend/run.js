@@ -87,6 +87,9 @@ ok(PF.frameVerdict({ loaded: false, accessible: false, waited: 1000, limit: 5000
 ok(JSON.stringify(PF.frameHints('SAMEORIGIN', "default-src 'self'; frame-ancestors 'self'")) === '[]', 'headers that allow framing');
 ok(JSON.stringify(PF.frameHints('DENY', '')) === JSON.stringify([{ code: 'xfo', value: 'DENY' }]) && JSON.stringify(PF.frameHints(null, "frame-ancestors 'none'")) === JSON.stringify([{ code: 'csp', value: "'none'" }]), 'DENY and frame-ancestors none are named');
 ok(PF.frameHints('', "frame-ancestors https://example.org").length === 1 && PF.frameHints('', 'frame-ancestors *').length === 0 && PF.frameHints('', "script-src 'self'").length === 0, 'frame-ancestors without self');
+/* issue #27: the exact headers of the Firefox report (SAMEORIGIN + frame-ancestors 'self') allow framing, so an unreadable PDF frame is the browser's own viewer */
+ok(PF.frameAllowed(200, 'application/pdf', 'SAMEORIGIN', "default-src 'none';frame-ancestors 'self' ;worker-src 'self' blob:") === true, 'Nextcloud headers of issue 27 allow framing');
+ok(PF.frameAllowed(200, 'application/pdf', 'DENY', '') === false && PF.frameAllowed(403, 'application/pdf', '', '') === false && PF.frameAllowed(200, 'text/html', '', '') === false, 'DENY, errors and non-documents are not allowed');
 // helpers
 ok(PF.parseAmount('1.234,56') === 123456 && PF.parseAmount('1,234.56') === 123456 && PF.parseAmount('12') === 1200 && PF.parseAmount('12,5') === 1250 && PF.parseAmount('') === null && PF.parseAmount('-3,10') === -310, 'parseAmount');
 ok(PF.amountInput(123456, 'de') === '1234,56' && PF.amountInput(5, 'en') === '0.05', 'amountInput');

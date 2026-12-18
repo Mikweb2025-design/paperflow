@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.4 - 2026-12-18
+
+- **Mail-in: mails rejected by the rules are looked at again (#28).** The check moved its saved position past mails that the sender, tag, date or unread rules had
+  rejected, so adding a sender afterwards found the mail in the preview but a check imported nothing. Changing the rules (account form or the "allow this sender"
+  shortcut) now sends the check back to the start of the folder, and an update does the same once for existing accounts. Mails already imported are still
+  recognised by message ID and attachment hash and are not imported twice. The first rejection is now counted in the "skipped" figure of the result.
+- **Viewer: one preview, and no false "blocked" (#27).** When the app has no thumbnail it opens the original in the browser's PDF viewer; the empty placeholder page
+  is now hidden while it is open, so there are no two previews. Firefox's own PDF viewer cannot be read by the page, which the check wrongly took for a block.
+  The viewer and the Viewer check in Settings > Scanning now also look at the response headers: if they allow embedding (as in the report), it counts as working.
+
 ## 0.22.3 - 2026-12-17
 
 - **Tidier settings.** General is now two even columns (Appearance and Filing on the left, types, automation and reminders on the right) instead of three
