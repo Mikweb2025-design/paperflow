@@ -1,5 +1,7 @@
 # Paperflow
 
+![Paperflow: paper in, order out](docs/screenshots/store-hero.png)
+
 **A paperless document inbox that lives inside Nextcloud.** Drop invoices, receipts, contracts, tax notices,
 bank statements or letters into a folder - Paperflow reads them (also scans and phone photos), understands
 sender, date, amount, IBAN and deadlines, renames and files them, tags them, reminds you before payments and
