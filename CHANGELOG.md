@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.1 - 2026-12-20
+
+- **Fix: archive count after "No document" (issue 29).** The number "in archive" on the inbox counted every document that
+  was not ignored - including those that failed or were still being read - and it was not updated when you marked a
+  document in the review as "No document". The archive page, which lists filed and in-review documents only, then showed
+  a smaller number. The inbox count now matches the archive list (filed + in review), goes down at once when you
+  press "No document", goes up when the sorting machine delivers a new document, and the cached archive list and
+  overview are refreshed. Regression check in `tests/e2e/harness_check_new.py` (it fails without the fix).
+
 ## 0.26.0 - 2026-12-20
 
 - **Life trail.** New Insights page that draws every sender you ever had paperwork with as a bar from its first to its

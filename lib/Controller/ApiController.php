@@ -134,7 +134,7 @@ class ApiController extends Controller {
 				'recent' => array_map([$this->processor, 'present'], array_slice($recent, 0, 24)),
 				'drawers' => $drawers,
 				'subcategories' => CustomTypes::suggestions($all),
-				'total' => count($all),
+				'total' => count(array_filter($all, static fn (array $d): bool => in_array($d['status'], ['filed', 'review'], true))), // what the archive lists: filed and in review, not errors or documents still being read
 				'settings' => $this->settings->forUser($uid),
 				'level' => $this->tools->level(),
 				'app' => ['version' => $this->apps->getAppVersion(Application::APP_ID)],

@@ -51,6 +51,14 @@ with sync_playwright() as p:
     # insights pills contain binder
     pg=page(); pg.goto(base+'?lang=en#insights/payrun'); pg.wait_for_selector('.pf-pr-row',timeout=20000)
     ok(pg.locator('a[href="#insights/binder"]').count()>=1,'Binder pill exists in Insights')
+    # "No document" takes the document out of the archive count (issue 29)
+    pg=page(); pg.goto(base+'?lang=en&review=2#inbox'); pg.wait_for_selector('.pf-ribbon',timeout=20000); pg.wait_for_timeout(1500)
+    tot=lambda: int(pg.locator('.pf-ribbon b').nth(3).inner_text().strip())
+    ok(tot()==14,'issue 29: inbox shows 14 in the archive (12 filed + 2 to review): '+str(tot()))
+    pg.goto(base+'?lang=en&review=2#review'); pg.wait_for_selector('.pf-stack .pf-btn-ghost[data-key="X"]',timeout=20000); pg.wait_for_timeout(800)
+    pg.locator('.pf-stack .pf-btn-ghost[data-key="X"]').first.click(); pg.wait_for_timeout(1200)
+    pg.evaluate("location.hash='#inbox'"); pg.wait_for_selector('.pf-ribbon',timeout=20000); pg.wait_for_timeout(1500)
+    ok(tot()==13,'issue 29: after "No document" the archive count on the inbox drops to 13: '+str(tot()))
     # life trail
     pg=page(); pg.goto(base+'?lang=en&trail=1#insights/trail'); pg.wait_for_selector('a.pf-tr-row',timeout=20000); pg.wait_for_timeout(1500)
     ok(pg.locator('.pf-tr-k').count()==4,'trail: four key figures')

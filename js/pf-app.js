@@ -378,6 +378,7 @@
     var btn = main.querySelector('.pf-sort-btn');
     if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.querySelector('span').textContent = t('sorting'); }
     machine.run(function () { return PF.api('POST', '/api/process', { limit: 1 }); }, function (doc) {
+      if (doc.status === 'review' || doc.status === 'filed') { S.data.total = (S.data.total || 0) + 1; }
       if (doc.status === 'review') { S.data.review.push(doc); } else if (doc.status === 'filed') { S.data.recent.unshift(doc); S.data.drawers[doc.type] = (S.data.drawers[doc.type] || 0) + 1; }
       S.data.pending = S.data.pending.filter(function (p) { return p.fileId !== doc.fileId; });
       badges();
@@ -938,6 +939,9 @@
       return PF.animate(card, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.8) translateY(40px)' }], { duration: 320, fill: 'forwards' });
     }).then(function () {
       S.data.review = S.data.review.filter(function (x) { return x.id !== doc.id; });
+      /* a document that is no document leaves the archive: its count, the cached lists and the overview must follow */
+      S.data.total = Math.max(0, (S.data.total || 0) - 1);
+      S.docs = null; S.index = null; S.overview = null;
       badges();
       S.reviewIdx = 0;
       drawStack(main.querySelector('.pf-stack'));
