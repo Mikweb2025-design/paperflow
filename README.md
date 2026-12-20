@@ -87,6 +87,10 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   with the percentage, missing bills and the next cancellation deadline of each contract.
 * **Warranty wallet**: everything you bought with a countdown ring until the guarantee ends (24 months EU default
   or the warranty printed on the document), reminders 90/30/7 days before.
+* **Expiry wallet** (0.23): identity card, passport, driving licence, health card, vehicle papers, inspection and
+  policies with a countdown to the expiry date printed on the document, a next-12-months strip and a calendar file
+  (.ics) per item. Only written dates count - an invoice's payment deadline never becomes an expiry - and an older
+  card next to its replacement is marked superseded.
 * **Tax package**: one click per year → ZIP with all tax-relevant documents in category folders (e.g.
   Werbungskosten, Handwerkerleistungen, Spenden, Krankheitskosten, Versicherungen / spese sanitarie, …), a summary
   PDF and a CSV for the accountant. Rules for Germany, Austria, Italy, Switzerland and a generic set.

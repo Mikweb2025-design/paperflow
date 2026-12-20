@@ -51,6 +51,18 @@ with sync_playwright() as p:
     # insights pills contain binder
     pg=page(); pg.goto(base+'?lang=en#insights/payrun'); pg.wait_for_selector('.pf-pr-row',timeout=20000)
     ok(pg.locator('a[href="#insights/binder"]').count()>=1,'Binder pill exists in Insights')
+    # expiry wallet
+    pg=page(); pg.goto(base+'?lang=it#insights/expiry'); pg.wait_for_selector('.pf-exp-card',timeout=20000); pg.wait_for_timeout(1500)
+    ok(pg.locator('.pf-exp-card').count()==5,'expiry: 4 live cards + 1 superseded')
+    ok(pg.locator('.pf-exp-next').count()==1,'expiry: next-to-expire hero')
+    ok(pg.locator('.pf-exp-month').count()==12,'expiry: 12-month strip')
+    ok(pg.locator('.pf-exp-card.superseded').count()==1,'expiry: superseded card is dimmed')
+    ok(pg.locator('a[href="#insights/expiry"]').count()>=1,'Expiry pill exists in Insights')
+    pg.screenshot(path=f'{out}/expiry-it.png',full_page=True)
+    pg=page(390,844); pg.goto(base+'?lang=de&scheme=dark#insights/expiry'); pg.wait_for_selector('.pf-exp-card',timeout=20000); pg.wait_for_timeout(1200)
+    pg.screenshot(path=f'{out}/expiry-phone-dark.png',full_page=True)
+    pg=page(); pg.goto(base+'?lang=en&empty=1#insights/expiry'); pg.wait_for_selector('.pf-empty',timeout=20000); pg.wait_for_timeout(500)
+    ok(pg.locator('.pf-exp-card').count()==0,'expiry: empty archive shows the hint')
     # settings: autopilot toggle + rule editor
     pg=page(); pg.goto(base+'?lang=en#settings/general'); pg.wait_for_timeout(1200)
     ok(pg.get_by_text('Autopilot',exact=True).count()>=1,'autopilot switch in Settings')

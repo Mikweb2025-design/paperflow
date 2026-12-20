@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.23.0 - 2026-12-20
+
+- **Expiry wallet (Insights > Expiry).** The documents that run out one day - identity card, passport, driving licence,
+  health card, residence permit, vehicle registration, inspection and car tax, insurance policies - now have their own
+  place with a countdown ring per document, a "next to expire" hero, the next 12 months as a strip and one calendar
+  file (.ics, with 30-day and 7-day alarms) per item. Only a date written on the document after an expiry label counts
+  ("scadenza", "gültig bis", "expires", "valid until", ... in German, Italian and English); nothing is guessed from the
+  issue date, and an invoice's payment deadline never becomes an expiry. An older document of the same kind and sender
+  next to a newer one is marked superseded and stays out of the numbers. New: `lib/Domain/Expiry.php`,
+  `GET /api/expiries`, `js/pf-expiry.js`, `css/pf-expiry.css`. Tests: `ExpiryTest` (PHP), `expiry.test.js`, browser
+  checks in `tests/e2e/harness_check_new.py`.
+- Not checked: a real Nextcloud with real identity documents (the planner is unit tested, the page runs against the
+  fake API of the harness).
+
 ## 0.22.4 - 2026-12-18
 
 - **Mail-in: mails rejected by the rules are looked at again (#28).** The check moved its saved position past mails that the sender, tag, date or unread rules had

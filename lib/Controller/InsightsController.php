@@ -64,6 +64,11 @@ class InsightsController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	public function expiries(): Response {
+		return $this->run(fn (string $uid) => $this->insights->expiries($uid) + ['today' => $this->insights->today()]);
+	}
+
+	#[NoAdminRequired]
 	public function tax(int $year = 0): Response {
 		return $this->run(function (string $uid) use ($year) {
 			$years = $this->insights->taxYears($uid);

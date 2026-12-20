@@ -26,7 +26,7 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		$scripts = ['pf-i18n', 'pf-i18n-050', 'pf-upload', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-binder', 'pf-autopilot', 'pf-reset', 'pf-guide', 'pf-flow', 'pf-income', 'pf-radar', 'pf-asn', 'pf-types', 'pf-expenses', 'pf-workspace', 'pf-cases', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import', 'pf-mail', 'pf-motion'];
+		$scripts = ['pf-i18n', 'pf-i18n-050', 'pf-upload', 'pf-core', 'pf-fuzzy', 'pf-nav', 'pf-palette', 'pf-charts', 'pf-machine', 'pf-qr', 'pf-insights', 'pf-money', 'pf-savings', 'pf-story', 'pf-split', 'pf-mega', 'pf-payrun', 'pf-binder', 'pf-expiry', 'pf-autopilot', 'pf-reset', 'pf-guide', 'pf-flow', 'pf-income', 'pf-radar', 'pf-asn', 'pf-types', 'pf-expenses', 'pf-workspace', 'pf-cases', 'pf-modules', 'pf-ocr-policy', 'pf-browser-capabilities', 'pf-import', 'pf-mail', 'pf-motion'];
 		foreach (array_merge($scripts, $this->modules->clientScripts(), ['pf-pdf-evidence', 'pf-app']) as $s) {
 			Util::addScript(Application::APP_ID, $s);
 		}
@@ -38,6 +38,7 @@ class PageController extends Controller {
 		Util::addStyle(Application::APP_ID, 'pf-cases');
 		Util::addStyle(Application::APP_ID, 'pf-payrun');
 		Util::addStyle(Application::APP_ID, 'pf-binder');
+		Util::addStyle(Application::APP_ID, 'pf-expiry');
 		Util::addStyle(Application::APP_ID, 'pf-autopilot');
 		Util::addStyle(Application::APP_ID, 'pf-reset');
 		Util::addStyle(Application::APP_ID, 'pf-guide');

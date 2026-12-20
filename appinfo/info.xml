@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.23: an **expiry wallet** (Insights > Expiry) - identity card, passport, driving licence, health card, vehicle papers, inspection and policies with the countdown to the expiry date printed on them, a 12-month view, calendar files (.ics) and old documents marked superseded. Only dates written on the documents count; a payment due date on an invoice never becomes an expiry.
+
 New in 0.22: a **factory reset** (Settings > General: start over, with a strong warning, your settings and your files can stay) and a built-in **guide** (Settings > Guide) with every function and every setting, searchable, in German, Italian and English.
 
 New in 0.21: an **emergency binder** (how ready your paperwork is for the people who would have to act for you, gaps shown honestly, one PDF with insurances, contracts, accounts and deadlines, no passwords) and an **Autopilot** (rules can add a document to a case or create a task; one switch files every readable document by itself; every run undoes with one click).
@@ -37,7 +39,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.22.4</version>
+    <version>0.23.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>

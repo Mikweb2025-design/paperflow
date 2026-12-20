@@ -53,6 +53,7 @@ return [
 		['name' => 'api#saveSettings', 'url' => '/api/settings', 'verb' => 'POST'],
 		['name' => 'insights#subscriptions', 'url' => '/api/subscriptions', 'verb' => 'GET'],
 		['name' => 'insights#warranties', 'url' => '/api/warranties', 'verb' => 'GET'],
+		['name' => 'insights#expiries', 'url' => '/api/expiries', 'verb' => 'GET'],
 		['name' => 'insights#tax', 'url' => '/api/tax', 'verb' => 'GET'],
 		['name' => 'insights#taxPackage', 'url' => '/api/tax/{year}/package', 'verb' => 'GET', 'requirements' => ['year' => '\d{4}']],
 		['name' => 'insights#ask', 'url' => '/api/ask', 'verb' => 'POST'],

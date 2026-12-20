@@ -11,6 +11,7 @@ use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\AskParser;
 use OCA\Paperflow\Domain\Cashflow;
 use OCA\Paperflow\Domain\CustomTypes;
+use OCA\Paperflow\Domain\Expiry;
 use OCA\Paperflow\Domain\Recurrence;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
@@ -67,6 +68,11 @@ class Insights {
 
 	public function warranties(string $uid): array {
 		return Warranty::analyze($this->records($uid), $this->today(), ['legalMonths' => (int)$this->settings->admin('warranty_months')]);
+	}
+
+	/** expiry wallet: identity documents, vehicle papers and policies with their written expiry date */
+	public function expiries(string $uid): array {
+		return Expiry::analyze($this->records($uid), $this->today());
 	}
 
 	public function tax(string $uid, int $year): array {

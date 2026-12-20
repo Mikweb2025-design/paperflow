@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../css/pf-cases.css">
 <link rel="stylesheet" href="../../css/pf-payrun.css">
 <link rel="stylesheet" href="../../css/pf-binder.css">
+<link rel="stylesheet" href="../../css/pf-expiry.css">
 <link rel="stylesheet" href="../../css/pf-autopilot.css">
 <link rel="stylesheet" href="../../css/pf-reset.css">
 <link rel="stylesheet" href="../../css/pf-guide.css">
@@ -93,7 +94,20 @@
   function caseList() { return { cases: [{ id: 1, title: 'Move to Seestrasse', status: 'open', color: 'blue', icon: 'home', template: 'moving', start: '2026-12-01', created: 1795000000, updated: 1796000000, closed: null, progress: { done: cs.filled ? 2 : 1, total: 4 }, docs: cs.filled ? 2 : 1, missing: [{ id: 13, label: 'Electricity contract', type: 'contract' }], missingCount: 1, next: { date: '2026-12-20', label: 'Register the new address' }, exported: false },
     { id: 2, title: 'Car purchase 2025', status: 'done', color: 'orange', icon: 'car', template: 'car', start: '2025-05-01', created: 1780000000, updated: 1790000000, closed: 1790000000, progress: { done: 8, total: 8 }, docs: 8, missing: [], missingCount: 0, next: null, exported: true }],
     templates: tplList, colors: ['blue'], icons: ['home'], today: today, tools: { merge: false }, limits: { title: 120, note: 4000, label: 160, event: 2000, items: 60, files: 300, bytes: 262144000 } }; }
+  function expiries() {
+    var empty = /empty=1/.test(location.search);
+    if (empty) { return { items: [], counts: { ok: 0, soon: 0, critical: 0, expired: 0 }, next: null, tracked: 0, superseded: 0, today: today }; }
+    var items = [
+      { id: 101, category: 'identity', title: 'Comune di Example', correspondent: 'Comune di Example', type: 'letter', date: '2016-05-12', end: '2027-01-05', daysLeft: 24, status: 'critical', remaining: 0.06, amount: null, currency: 'EUR', superseded: false },
+      { id: 102, category: 'vehicle', title: 'ACI', correspondent: 'ACI', type: 'tax', date: '2026-01-31', end: '2027-01-31', daysLeft: 50, status: 'soon', remaining: 0.14, amount: null, currency: 'EUR', superseded: false },
+      { id: 103, category: 'insurance', title: 'AssiExample', correspondent: 'AssiExample', type: 'insurance', date: '2026-06-30', end: '2027-06-30', daysLeft: 200, status: 'ok', remaining: 0.55, amount: null, currency: 'EUR', superseded: false },
+      { id: 104, category: 'identity', title: 'Bürgeramt Beispiel', correspondent: 'Bürgeramt Beispiel', type: 'other', date: '2020-05-12', end: '2030-05-12', daysLeft: 1248, status: 'ok', remaining: 0.34, amount: null, currency: 'EUR', superseded: false },
+      { id: 105, category: 'identity', title: 'Comune di Example', correspondent: 'Comune di Example', type: 'letter', date: '2006-05-12', end: '2026-05-12', daysLeft: -214, status: 'expired', remaining: 0, amount: null, currency: 'EUR', superseded: true }
+    ];
+    return { items: items, counts: { ok: 2, soon: 1, critical: 1, expired: 0 }, next: items[0], tracked: 4, superseded: 1, today: today };
+  }
   var routes = {
+    'GET /api/expiries': expiries,
     'GET /api/binder': binder, 'POST /api/binder/notes': function (b) { window.LAST_NOTES = b; return b; },
     'GET /api/reset': function () { var e = /empty=1/.test(location.search); return e ? { docs: 0, files: 0, cases: 0, rules: 0, mailAccounts: 0, links: 0, events: 0, empty: true, token: 'RESET' } : { docs: 148, files: 140, cases: 3, rules: 4, mailAccounts: 1, links: 1, events: 5, empty: false, token: 'RESET' }; },
     'POST /api/reset': function (b) { window.LAST_RESET = b; return { docs: 148, cases: 3, events: 5, links: 1, files: { trashed: b.keepFiles ? 0 : 140, missing: 0, failed: 0 }, keepSettings: b.keepSettings, keepFiles: b.keepFiles }; },
@@ -166,6 +180,7 @@
 <script src="../../js/pf-mega.js"></script>
 <script src="../../js/pf-payrun.js"></script>
 <script src="../../js/pf-binder.js"></script>
+<script src="../../js/pf-expiry.js"></script>
 <script src="../../js/pf-autopilot.js"></script>
 <script src="../../js/pf-reset.js"></script>
 <script src="../../js/pf-guide.js"></script>
