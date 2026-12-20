@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.26.0 - 2026-12-20
+
+- **Life trail.** New Insights page that draws every sender you ever had paperwork with as a bar from its first to its
+  last document, with a dot for each document and a river of paper per month along the top. Four key figures (senders,
+  still active, quiet for over a year, longest relationship), a time window (everything to one year), a filter
+  (all, active, ended) and three sort orders. Hover a bar for the story (from, to, how long, documents, total), click it
+  to open the sender. "New this year" and "Went quiet" list what changed. A sender counts as quiet when its last
+  document is older than about 13 months. Computed in the browser from the slim document index, no server code.
+  New: `js/pf-trail.js`, `css/pf-trail.css`, `tests/frontend/trail.test.js`.
+- **New store pictures.** A headline image that says what Paperflow does at a glance ("Paper in. Order out."), plus
+  fresh screenshots of the life trail and the expiry wallet. Sources in `docs/screenshots/src/`.
+
 ## 0.25.0 - 2026-12-20
 
 - **Sign & return.** The document view gains a Sign button: the page opens on a signing desk, you draw your signature

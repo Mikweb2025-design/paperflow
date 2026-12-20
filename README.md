@@ -91,6 +91,7 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   policies with a countdown to the expiry date printed on the document, a next-12-months strip and a calendar file
   (.ics) per item. Only written dates count - an invoice's payment deadline never becomes an expiry - and an older
   card next to its replacement is marked superseded.
+* **Life trail** (0.26): every sender you ever had paperwork with as a bar from the first to the last document, a river of paper per month, active versus gone quiet, and one click to the sender.
 * **Tax package**: one click per year → ZIP with all tax-relevant documents in category folders (e.g.
   Werbungskosten, Handwerkerleistungen, Spenden, Krankheitskosten, Versicherungen / spese sanitarie, …), a summary
   PDF and a CSV for the accountant. Rules for Germany, Austria, Italy, Switzerland and a generic set.

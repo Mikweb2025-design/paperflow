@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Paperflow store hero</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:900px;overflow:hidden;background:#070b1d;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#eef2ff}
+.stage{position:relative;width:1600px;height:900px;overflow:hidden;background:radial-gradient(1200px 700px at 78% 10%,#1d2a6b 0%,transparent 60%),radial-gradient(900px 600px at 5% 95%,#4a1a63 0%,transparent 60%),#070b1d}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.b1{width:520px;height:520px;left:-120px;top:-140px;background:#5b5bf0}
+.b2{width:460px;height:460px;left:640px;top:360px;background:#14b8a6;opacity:.28}
+.b3{width:520px;height:420px;right:-140px;bottom:-120px;background:#ec4899;opacity:.32}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(70% 70% at 50% 45%,#000,transparent)}
+h1{position:absolute;left:84px;top:62px;font-size:104px;line-height:1;font-weight:850;letter-spacing:-.04em;background:linear-gradient(95deg,#fff 10%,#a5b4fc 55%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{position:absolute;left:88px;top:182px;font-size:30px;font-weight:500;color:#c7d2fe;max-width:900px;line-height:1.35}
+.sub b{color:#fff}
+/* messy pile */
+.sheet{position:absolute;width:190px;height:250px;border-radius:10px;background:#f8fafc;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:18px 16px;overflow:hidden}
+.sheet i{display:block;height:7px;border-radius:4px;background:#cbd5e1;margin-bottom:9px}
+.sheet i.s{width:60%}.sheet i.m{width:82%}.sheet i.h{height:12px;width:48%;background:#94a3b8;margin-bottom:14px}
+.sheet .stamp{position:absolute;right:12px;bottom:14px;padding:3px 8px;border:2px solid #ef4444;color:#ef4444;border-radius:6px;font-weight:800;font-size:13px;transform:rotate(-12deg)}
+.sheet .amt{position:absolute;left:16px;bottom:16px;font-weight:800;color:#0f172a;font-size:20px}
+/* flow */
+svg.flow{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none}
+.lens{position:absolute;left:640px;top:408px;width:300px;height:300px}
+.lens .ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(165,180,252,.65);box-shadow:0 0 60px 8px rgba(99,102,241,.55),inset 0 0 70px rgba(99,102,241,.5);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),rgba(99,102,241,.18) 45%,rgba(7,11,29,.2) 75%)}
+.lens .ring2{position:absolute;inset:34px;border-radius:50%;border:2px dashed rgba(103,232,249,.7)}
+.lens .core{position:absolute;inset:96px;border-radius:50%;background:radial-gradient(circle,#fff,#a5b4fc 55%,#6366f1);box-shadow:0 0 50px 14px rgba(165,180,252,.8);display:grid;place-items:center}
+.lens .core svg{width:56px;height:56px}
+/* organised cards */
+.card{position:absolute;left:1000px;width:520px;height:104px;border-radius:22px;padding:16px 22px;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);box-shadow:0 20px 40px rgba(0,0,0,.35);display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}
+.pill{padding:5px 12px;border-radius:999px;font-size:15px;font-weight:700;color:#fff;white-space:nowrap}
+.card .t{font-size:23px;font-weight:700;line-height:1.2}
+.card .d{font-size:16px;color:#a5b4fc;margin-top:3px}
+.card .r{text-align:right;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.card .r small{display:block;font-size:14px;font-weight:600;color:#fca5a5;margin-top:2px}
+.ringc{width:64px;height:64px}
+.chips{position:absolute;left:84px;right:84px;bottom:46px;display:flex;gap:14px;flex-wrap:wrap}
+.chip{padding:11px 20px;border-radius:999px;font-size:21px;font-weight:650;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#e0e7ff;display:flex;gap:9px;align-items:center}
+.chip i{width:10px;height:10px;border-radius:50%}
+.badge{position:absolute;right:84px;top:70px;display:flex;align-items:center;gap:12px;padding:11px 20px;border-radius:999px;background:rgba(20,184,166,.16);border:1px solid rgba(94,234,212,.5);font-size:20px;font-weight:650;color:#99f6e4}
+.badge svg{width:22px;height:22px}
+</style></head><body>
+<div class="stage">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid"></div>
+
+  <h1>Paper in.<br>Order out.</h1>
+  <div class="sub" style="top:290px"><b>Scan, understand, file and remember</b> every letter, bill and ID you get. Deadlines, subscriptions and expiries - before they cost you.</div>
+  <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-5"/></svg>Private · runs on your own Nextcloud</div>
+
+  <!-- messy pile (left) -->
+  <div style="position:absolute;inset:0;transform:translateY(-70px) scale(.82);transform-origin:0 100%">
+  <div class="sheet" style="left:70px;top:420px;transform:rotate(-14deg)"><i class="h"></i><i class="m"></i><i></i><i class="s"></i><i></i><i class="m"></i><div class="amt">€ 86,35</div></div>
+  <div class="sheet" style="left:190px;top:470px;transform:rotate(9deg)"><i class="h"></i><i></i><i class="m"></i><i class="s"></i><i></i><i></i><i class="m"></i><div class="stamp">DUE</div></div>
+  <div class="sheet" style="left:40px;top:560px;transform:rotate(-4deg)"><i class="h"></i><i class="m"></i><i></i><i class="s"></i><i class="m"></i><i></i><div class="amt">€ 1.250</div></div>
+  <div class="sheet" style="left:300px;top:560px;transform:rotate(17deg);width:170px;height:230px"><i class="h"></i><i></i><i class="m"></i><i class="s"></i><i></i></div>
+  <div class="sheet" style="left:150px;top:610px;transform:rotate(-8deg)"><i class="h"></i><i class="m"></i><i class="s"></i><i></i><i class="m"></i><i></i><div class="stamp" style="border-color:#f59e0b;color:#f59e0b">URGENT</div></div>
+
+  </div>
+  <!-- streams -->
+  <svg class="flow" viewBox="0 0 1600 900">
+    <defs>
+      <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#a5b4fc" stop-opacity="0"/><stop offset=".5" stop-color="#a5b4fc" stop-opacity=".9"/><stop offset="1" stop-color="#67e8f9" stop-opacity=".9"/></linearGradient>
+      <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#67e8f9" stop-opacity=".9"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g fill="none" stroke-linecap="round">
+      <path d="M330 520 C 480 520 520 560 640 556" stroke="url(#g)" stroke-width="5"/>
+      <path d="M420 600 C 520 640 560 600 646 580" stroke="url(#g)" stroke-width="4"/>
+      <path d="M300 700 C 470 760 560 650 650 600" stroke="url(#g)" stroke-width="3"/>
+      <path d="M260 450 C 430 430 540 500 645 530" stroke="url(#g)" stroke-width="3"/>
+      <path d="M940 556 C 980 556 960 250 1000 250" stroke="url(#g2)" stroke-width="5"/>
+      <path d="M940 556 C 990 556 970 400 1000 400" stroke="url(#g2)" stroke-width="4"/>
+      <path d="M940 560 C 990 560 970 548 1000 548" stroke="url(#g2)" stroke-width="4"/>
+      <path d="M940 566 C 980 570 970 700 1000 700" stroke="url(#g2)" stroke-width="4"/>
+    </g>
+    <g fill="#e0e7ff">
+      <circle cx="470" cy="534" r="4"/><circle cx="540" cy="556" r="3.5"/><circle cx="600" cy="560" r="3"/><circle cx="520" cy="628" r="3.5"/><circle cx="580" cy="640" r="3"/>
+      <circle cx="975" cy="470" r="3.5"/><circle cx="982" cy="350" r="3"/><circle cx="975" cy="620" r="3.5"/>
+    </g>
+  </svg>
+
+  <div class="lens"><div class="ring"></div><div class="ring2"></div><div class="core"><svg viewBox="0 0 24 24" fill="none" stroke="#312e81" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div></div>
+
+  <!-- organised -->
+  <div class="card" style="top:198px"><span class="pill" style="background:#3b82f6">Invoice</span><div><div class="t">Stadtwerke Nordhafen</div><div class="d">Due 5 Dec · paid with one QR scan</div></div><div class="r">€86.35<small>in 3 days</small></div></div>
+  <div class="card" style="top:348px"><span class="pill" style="background:#0ea5e9">Insurance</span><div><div class="t">Allianz Liability</div><div class="d">Cancel by 30 Sep · save €84/yr</div></div><div class="r" style="font-size:20px;color:#99f6e4">Renewal ✓</div></div>
+  <div class="card" style="top:498px"><span class="pill" style="background:#ec4899">Passport</span><div><div class="t">Expires 12 Jan 2027</div><div class="d">Calendar reminder 30 + 7 days before</div></div>
+    <svg class="ringc" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="#fb7185" stroke-width="5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="95" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">24d</text></svg></div>
+  <div class="card" style="top:648px"><span class="pill" style="background:#10b981">Warranty</span><div><div class="t">Washing machine</div><div class="d">Guarantee until Oct 2028</div></div><div class="r" style="font-size:20px;color:#a7f3d0">22 months</div></div>
+
+  <div class="chips">
+    <span class="chip"><i style="background:#67e8f9"></i>Scan &amp; OCR</span>
+    <span class="chip"><i style="background:#a5b4fc"></i>Auto-filing</span>
+    <span class="chip"><i style="background:#fb7185"></i>Deadline radar</span>
+    <span class="chip"><i style="background:#fbbf24"></i>Subscriptions</span>
+    <span class="chip"><i style="background:#34d399"></i>Tax package</span>
+    <span class="chip"><i style="background:#f0abfc"></i>Sign &amp; reply</span>
+    <span class="chip"><i style="background:#93c5fd"></i>Life trail</span>
+  </div>
+</div>
+</body></html>
