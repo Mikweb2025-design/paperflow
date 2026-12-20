@@ -117,7 +117,9 @@
     mail: 'M3 6h18v12H3zM3 7l9 6 9-6', medical: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
     keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10', back: 'M19 12H5M12 19l-7-7 7-7', enter: 'M20 4v7a4 4 0 0 1-4 4H4M9 10l-5 5 5 5', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-    download: 'M12 4v12M7 11l5 5 5-5M4 20h16', refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7', paid: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6'
+    download: 'M12 4v12M7 11l5 5 5-5M4 20h16', refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7', paid: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6',
+    listen: 'M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13', stop: 'M7 7h10v10H7z',
+    id: 'M4 5h16v14H4zM8.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 17c.7-1.5 2-2.3 2.5-2.3S11 15.5 11.7 17M15 9.5h3M15 13h3'
   };
   function ico(name, size, cls) {
     var s = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');

@@ -42,6 +42,16 @@ ok(s.overdue === 1 && s.week === 2 && s.month === 2 && s.total === 6, 'summary c
 ok(s.amount === 8635 + 4999 + 125000 && s.currency === 'EUR', 'money within 30 days in the commonest currency: ' + s.amount + ' ' + s.currency);
 ok(R.summary([]).total === 0 && R.summary([]).amount === 0, 'empty summary');
 
+const ex = R.fromExpiries([
+  { id: 101, end: '2027-01-05', category: 'identity', title: 'Comune di Example', correspondent: 'Comune di Example', type: 'letter', amount: null, superseded: false },
+  { id: 105, end: '2026-05-12', category: 'identity', title: 'Comune di Example', superseded: true },
+  { id: 106, category: 'vehicle', title: 'ACI' }
+]);
+ok(ex.length === 1 && ex[0].kind === 'expiry' && ex[0].date === '2027-01-05' && ex[0].correspondent === 'Comune di Example' && ex[0].amount === 0, 'expiries become deadlines; superseded and dateless items stay out');
+ok(R.fromExpiries(null).length === 0 && R.fromExpiries([]).length === 0, 'empty expiries');
+const merged = R.build(list.concat(ex), TODAY);
+ok(merged.some((x) => x.id === 101 && x.kind === 'expiry') && merged.length === 7, 'an expiry blip lands on the radar next to the deadlines');
+
 const en = R.STRINGS.en;
 for (const l of ['de', 'it']) {
   ok(Object.keys(en).every((k) => k in R.STRINGS[l]) && Object.keys(R.STRINGS[l]).every((k) => k in en), l + ' has the same keys');

@@ -60,6 +60,13 @@
     return s;
   };
 
+  /* expiry-wallet items -> radar deadlines: the expiry date is a deadline like any other; superseded copies stay out */
+  RD.fromExpiries = function (items) {
+    return (items || []).filter(function (it) { return it && !it.superseded && it.end; }).map(function (it) {
+      return { id: it.id, date: it.end, kind: 'expiry', category: it.category || 'other', correspondent: it.title || it.correspondent || '', type: it.type || '', amount: it.amount != null ? it.amount : 0, currency: it.currency || 'EUR' };
+    });
+  };
+
   /* ------------------------------------------------------------------ UI */
   var PF = root.PF;
   if (!PF || !PF.views) { if (typeof module !== 'undefined' && module.exports) { module.exports = RD; } return; }
@@ -75,7 +82,10 @@
     box.appendChild(c.section(t('rd_title'), t('rd_sub')));
     var body = h('div', { class: 'pf-rd-body' }, h('div', { class: 'pf-skel pf-skel-card' }));
     box.appendChild(body);
-    PF.api('GET', '/api/overview').then(function (o) { draw(body, c, o.deadlines || []); }).catch(c.fail);
+    PF.api('GET', '/api/overview').then(function (o) {
+      var list = o.deadlines || [];
+      return PF.api('GET', '/api/expiries').then(function (r) { return list.concat(RD.fromExpiries(r.items || [])); }).catch(function () { return list; });
+    }).then(function (list) { draw(body, c, list); }).catch(c.fail);
   };
 
   function draw(body, c, list) {

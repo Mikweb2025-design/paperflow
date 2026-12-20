@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.24.0 - 2026-12-20
+
+- **Listen: hear the document.** The document view gains a Listen button that reads a short spoken brief aloud -
+  kind and sender, date, amount, payment due date, "already paid", and the expiry date when the expiry wallet knows
+  one for this document - followed by the beginning of the extracted text. The voice follows the interface language
+  (German, Italian, English), everything is spoken by the device itself with the browser's speech synthesis; no text
+  leaves your Nextcloud. Long texts are read in pieces so no engine stalls, and Stop halts at once.
+  New: `js/pf-listen.js`, `css/pf-listen.css`, `listen`/`stop`/`id` icons. Tests: `listen.test.js`, browser checks
+  in `tests/e2e/harness_check_new.py` (the utterance itself is not asserted, the button state is).
+- **Deadline radar meets the expiry wallet.** The radar now also fetches `/api/expiries` and shows identity documents,
+  vehicle papers and policies as blips with their expiry date ("Document expiry"), next to payments, cancellations
+  and case tasks; superseded copies stay out. `RD.fromExpiries` is unit tested; the harness radar counts include them.
+- **Expiry wallet hero.** The "next to expire" card is now a hero with a large countdown ring, the renewal hint and
+  both actions (open, calendar file), a soft colour mesh behind it and a confetti burst when nothing is urgent; the
+  12-month strip shows the count on every bar.
+- Not checked: real speech output on a phone (headless Chrome only proves the button and its state), a real Nextcloud
+  with real identity documents.
+
 ## 0.23.0 - 2026-12-20
 
 - **Expiry wallet (Insights > Expiry).** The documents that run out one day - identity card, passport, driving licence,

@@ -97,6 +97,9 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 * **Ask your documents**: "Quanto ho speso di luce nel 2025?", "Wann kann ich meinen Handyvertrag kündigen?",
   "What is due next?" - answered from the extracted data by a deterministic parser in EN/DE/IT, with a mini chart.
   Optionally phrased by the Nextcloud Assistant (admin toggle, off by default, only totals are sent).
+* **Hear your documents** (0.24): a Listen button in the document view reads a spoken brief - kind, sender, date,
+  amount, due date, expiry - and the start of the text aloud, in the voice of your interface language. On the device
+  itself; nothing leaves your Nextcloud. The deadline radar meanwhile also carries the expiry-wallet documents as blips.
 
 **Interface**: an animated sorting machine (cards fly from the inbox tray through a scanner with a scan line,
 fields type in, found values light up on the page, then the page flies into its drawer), interactive SVG charts

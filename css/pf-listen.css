@@ -1,0 +1,8 @@
+/* Paperflow - Listen (hear the document). Scoped to .pf-listen*. */
+.pf-listen-wrap { align-items: center; }
+.pf-listen-ico { display: inline-flex; }
+.pf-listen.on { border-color: color-mix(in srgb, var(--pf-bad) 45%, transparent); }
+.pf-listen-wrap .pf-listen-ico svg { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pf-listen-wrap .pf-listen-ico svg { animation: none; }
+}

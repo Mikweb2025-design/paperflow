@@ -42,6 +42,7 @@ node tests/frontend/expenses.test.js >/dev/null
 node tests/frontend/payrun.test.js >/dev/null
 node tests/frontend/binder.test.js >/dev/null
 node tests/frontend/expiry.test.js >/dev/null
+node tests/frontend/listen.test.js >/dev/null
 node tests/frontend/autopilot.test.js >/dev/null
 node tests/frontend/reset.test.js >/dev/null
 node tests/frontend/guide.test.js >/dev/null

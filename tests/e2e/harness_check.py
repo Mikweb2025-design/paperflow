@@ -168,9 +168,9 @@ with sync_playwright() as p:
 
     # --- deadline radar
     pg = page(); pg.goto(url('insights/radar', '?lang=en')); pg.wait_for_selector('.pf-rd-blip', timeout=8000); pg.wait_for_timeout(900)
-    ok(pg.locator('.pf-rd-blip').count() == 7 and pg.locator('.pf-rd-next li').count() == 7, 'seven deadlines: seven blips and seven list rows')
+    ok(pg.locator('.pf-rd-blip').count() == 11 and pg.locator('.pf-rd-next li').count() == 8, 'seven deadlines + four expiries: eleven blips, eight list rows')
     kp = pg.locator('.pf-rd-kpi b').all_inner_texts()
-    ok(kp[0] == '1' and kp[1] == '2' and kp[2] == '1', f'overdue / week / month counts {kp[:3]}')
+    ok(kp[0] == '1' and kp[1] == '2' and kp[2] == '2', f'overdue / week / month counts {kp[:3]}')
     ok(pg.locator('.pf-rd-pulse').count() >= 2, 'urgent blips pulse')
     ok(pg.evaluate("() => { const r = document.querySelector('.pf-radar').getBoundingClientRect(); return r.width > 400 && Math.abs(r.width - r.height) < 4; }"), 'the radar is a square, large enough')
     pg.screenshot(path=f'{a.out}/radar-1.png')
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape')
     # radar blip of a case to-do
     pg = page(); pg.goto(url('insights/radar', '?lang=en&cases=1')); pg.wait_for_selector('.pf-rd-blip', timeout=8000); pg.wait_for_timeout(700)
-    ok(pg.locator('.pf-rd-blip').count() == 8, 'the case to-do is a blip on the radar')
+    ok(pg.locator('.pf-rd-blip').count() == 12, 'the case to-do is a blip on the radar (7 deadlines + 1 case + 4 expiries)')
     pg.locator('.pf-rd-next li', has_text='Move to Seestrasse').first.click(); pg.wait_for_timeout(600)
     ok('#case/1' in pg.url, 'clicking a case blip opens the case')
     # document view: in cases + add

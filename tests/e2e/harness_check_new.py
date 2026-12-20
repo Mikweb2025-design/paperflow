@@ -54,7 +54,7 @@ with sync_playwright() as p:
     # expiry wallet
     pg=page(); pg.goto(base+'?lang=it#insights/expiry'); pg.wait_for_selector('.pf-exp-card',timeout=20000); pg.wait_for_timeout(1500)
     ok(pg.locator('.pf-exp-card').count()==5,'expiry: 4 live cards + 1 superseded')
-    ok(pg.locator('.pf-exp-next').count()==1,'expiry: next-to-expire hero')
+    ok(pg.locator('.pf-exp-hero').count()==1,'expiry: next-to-expire hero')
     ok(pg.locator('.pf-exp-month').count()==12,'expiry: 12-month strip')
     ok(pg.locator('.pf-exp-card.superseded').count()==1,'expiry: superseded card is dimmed')
     ok(pg.locator('a[href="#insights/expiry"]').count()>=1,'Expiry pill exists in Insights')
@@ -63,6 +63,14 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{out}/expiry-phone-dark.png',full_page=True)
     pg=page(); pg.goto(base+'?lang=en&empty=1#insights/expiry'); pg.wait_for_selector('.pf-empty',timeout=20000); pg.wait_for_timeout(500)
     ok(pg.locator('.pf-exp-card').count()==0,'expiry: empty archive shows the hint')
+    # listen: the document view speaks its brief (headless Chrome has the API; the utterance itself is not asserted)
+    pg=page(); pg.goto(base+'?lang=it#insights/expiry'); pg.wait_for_selector('.pf-exp-card a[href="#doc/101"]',timeout=20000)
+    pg.locator('.pf-exp-card a[href="#doc/101"]').first.click(); pg.wait_for_selector('.pf-listen',timeout=20000); pg.wait_for_timeout(600)
+    pg.locator('.pf-listen').click(); pg.wait_for_timeout(400)
+    ok(pg.get_attribute('.pf-listen','aria-pressed')=='true','listen: button starts speaking (aria-pressed)')
+    pg.locator('.pf-listen').click(); pg.wait_for_timeout(300)
+    ok(pg.get_attribute('.pf-listen','aria-pressed')=='false','listen: button stops again')
+    pg.screenshot(path=f'{out}/listen-doc.png',full_page=True)
     # settings: autopilot toggle + rule editor
     pg=page(); pg.goto(base+'?lang=en#settings/general'); pg.wait_for_timeout(1200)
     ok(pg.get_by_text('Autopilot',exact=True).count()>=1,'autopilot switch in Settings')

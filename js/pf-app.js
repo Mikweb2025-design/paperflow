@@ -1199,6 +1199,7 @@
               PF.api('PUT', '/api/doc/' + id, { paid: true }).then(function () { PF.confetti(null, null, 70); PF.toast(t('paid_done')); return load(); }).then(function () { openDoc(id, true); }).catch(fail);
             }),
             PF.einvoiceBlock ? PF.einvoiceBlock(doc) : null,
+            PF.listenBlock ? PF.listenBlock(doc) : null,
             PF.asnBlock ? PF.asnBlock(doc, function () { S.index = null; load().then(function () { openDoc(id, true); }); }) : null,
             doc.status === 'review' ? h('div', { class: 'pf-note warn' }, PF.icon('review', 16), h('span', { text: t('sheet_review') }), h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-s', onclick: function () { PF.api('POST', '/api/doc/' + id + '/accept', form.values()).then(function (r) { PF.toast(t('filed_to', { path: r.path })); return load(); }).then(function () { openDoc(id, true); }).catch(fail); } }, PF.icon('check', 15), t('accept'))) : null,
             form.el,

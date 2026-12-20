@@ -118,7 +118,8 @@
       e('f_scanner', 'sc_phone', 'gd_x_scanner', '#settings/scanning'), e('f_mail', 'sub_mailin', 'gd_x_mail', '#settings/mailin'), e('f_ocr', 'ocr_settings_title', 'gd_x_ocr', '#settings/scanning'),
       e('f_types', 'ty_title', 'gd_x_types', '#settings'), e('f_asn', 'asn_title', 'gd_x_asn', '#archive'), e('f_views', 'gd_t_views', 'gd_x_views', '#archive'),
       e('f_reminders', 'set_reminders', 'gd_x_reminders', '#settings'), e('f_undo', 'gd_t_undo', 'gd_x_undo', '#review'), e('f_binder', 'sub_binder', 'gd_x_binder', '#insights/binder'),
-      e('f_reset', 'rs_title', 'gd_x_reset', '#settings'), e('f_palette', 'nv_palette', 'gd_x_palette', 'Ctrl/Cmd + K')] },
+      e('f_reset', 'rs_title', 'gd_x_reset', '#settings'), e('f_palette', 'nv_palette', 'gd_x_palette', 'Ctrl/Cmd + K'),
+      e('f_listen', 'gd_t_listen', 'gd_x_listen', '#archive'), e('f_expiry_radar', 'sub_expiry', 'gd_x_expiry_radar', '#insights/radar')] },
     { id: 'settings', title: 'gd_s_settings', items: [
       e('s_inbox', 'set_inbox', 'set_inbox_help', '#settings'), e('s_watch', 'set_watch', 'set_watch_help', '#settings'), e('s_instant', 'set_instant', 'set_instant_help', '#settings'),
       e('s_name', 'set_name', 'set_ph_once', '#settings'), e('s_folder', 'set_folder', null, '#settings'), e('s_autofile', 'set_autofile', 'set_autofile_help', '#settings'),
@@ -134,6 +135,13 @@
   G.STRINGS.en.gd_t_shares = 'Send to accountant'; G.STRINGS.de.gd_t_shares = 'An Steuerberater senden'; G.STRINGS.it.gd_t_shares = 'Invia al commercialista';
   G.STRINGS.en.gd_t_views = 'Saved views and senders'; G.STRINGS.de.gd_t_views = 'Gespeicherte Ansichten und Absender'; G.STRINGS.it.gd_t_views = 'Viste salvate e mittenti';
   G.STRINGS.en.gd_t_undo = 'Undo and history'; G.STRINGS.de.gd_t_undo = 'Rückgängig und Verlauf'; G.STRINGS.it.gd_t_undo = 'Annulla e cronologia';
+  G.STRINGS.en.gd_t_listen = 'Hear a document'; G.STRINGS.de.gd_t_listen = 'Dokument anhören'; G.STRINGS.it.gd_t_listen = 'Ascolta un documento';
+  G.STRINGS.en.gd_x_listen = 'The Listen button in the document view reads a short brief aloud (kind, sender, date, amount, due date, expiry) and the start of the text, in the voice of your interface language - handy when your eyes are tired. It happens on your device; no text leaves your Nextcloud.';
+  G.STRINGS.de.gd_x_listen = 'Der Anhören-Knopf in der Dokumentansicht liest eine kurze Zusammenfassung vor (Art, Absender, Datum, Betrag, Fälligkeit, Ablauf) und den Textanfang - in der Stimme deiner Sprache. Das passiert auf deinem Gerät; kein Text verlässt deine Nextcloud.';
+  G.STRINGS.it.gd_x_listen = 'Il pulsante Ascolta nella vista documento legge ad alta voce un breve riepilogo (tipo, mittente, data, importo, scadenza, scadenza del documento) e l’inizio del testo, nella voce della tua lingua. Succede sul tuo dispositivo; nessun testo lascia la tua Nextcloud.';
+  G.STRINGS.en.gd_x_expiry_radar = 'The deadline radar also shows your expiry-wallet documents (identity card, licence, policies): their expiry dates are blips like any other deadline. Expired ones glow in the red core.';
+  G.STRINGS.de.gd_x_expiry_radar = 'Das Fristen-Radar zeigt auch die Dokumente aus dem Ablauf-Wallet (Ausweis, Führerschein, Policen): Ihre Ablaufdaten sind Punkte wie jede andere Frist. Abgelaufene glühen im roten Kern.';
+  G.STRINGS.it.gd_x_expiry_radar = 'Il radar scadenze mostra anche i documenti del portafoglio scadenze (carta d’identità, patente, polizze): le loro date di scadenza sono punti come ogni altra scadenza. Quelli scaduti brillano nel nucleo rosso.';
 
   /* ------------------------------------------------------------------ pure helpers */
   var S = typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./pf-i18n.js') : root.PFStrings;

@@ -204,12 +204,19 @@
 
       if (r.next) {
         var nx = r.next;
-        host.appendChild(h('section', { class: 'pf-card pf-exp-next s-' + nx.status },
-          h('span', { class: 'pf-exp-next-l' }, PF.icon('clock', 15), ' ', t('ex_next')),
-          h('div', { class: 'pf-exp-next-main' },
-            h('b', { text: (nx.title || nx.correspondent || '') + ' · ' + t('ex_cat_' + (nx.category || 'other')) }),
-            h('strong', { text: daysWord(nx) + ' · ' + t('ex_until', { d: PF.date(nx.end) }) })),
-          nx.id != null ? h('a', { class: 'pf-btn pf-btn-primary pf-btn-s', href: '#doc/' + nx.id }, PF.icon('open', 14), t('ex_open_doc')) : null));
+        var nxBig = h('b', { class: 'pf-ring-n', text: '0' });
+        host.appendChild(h('section', { class: 'pf-card pf-exp-hero s-' + nx.status },
+          h('div', { class: 'pf-ring-wrap pf-exp-heroring' }, ringSvg(nx.remaining, nx.status), h('span', { class: 'pf-ring-c' }, nxBig, h('small', { text: nx.daysLeft < 0 ? t('war_expired') : t('war_days') }))),
+          h('div', { class: 'pf-exp-herotxt' },
+            h('span', { class: 'pf-exp-next-l' }, PF.icon('clock', 15), ' ', t('ex_next')),
+            h('h3', { text: (nx.title || nx.correspondent || '') + ' · ' + t('ex_cat_' + (nx.category || 'other')) }),
+            h('p', { class: 'pf-exp-until' }, t('ex_until', { d: PF.date(nx.end) }), ' · ', h('strong', { text: daysWord(nx) })),
+            h('p', { class: 'pf-exp-renew', text: t('ex_renew_' + (nx.category || 'other')) }),
+            h('div', { class: 'pf-exp-actions' },
+              nx.id != null ? h('a', { class: 'pf-btn pf-btn-primary pf-btn-s', href: '#doc/' + nx.id }, PF.icon('open', 14), t('ex_open_doc')) : null,
+              h('button', { type: 'button', class: 'pf-btn pf-btn-s', onclick: function () { downloadIcs(nx); } }, PF.icon('calendar', 14), t('ex_calendar'))))));
+        PF.countUp(nxBig, Math.abs(nx.daysLeft));
+        if (!(cnt.expired || cnt.critical) && PF.confetti) { PF.confetti(null, null, 50); }
       }
 
       var months = EX.months(r.items || [], r.today || new Date().toISOString().slice(0, 10));
@@ -218,6 +225,7 @@
       months.forEach(function (m, i) {
         var label = new Intl.DateTimeFormat(PF.lang === 'de' ? 'de-DE' : (PF.lang === 'it' ? 'it-IT' : 'en-GB'), { month: 'short' }).format(new Date(m.year, m.month - 1, 1));
         strip.appendChild(h('span', { class: 'pf-exp-month' + (m.count ? ' hot' : '') + (m.urgent ? ' urgent' : ''), title: label + ' ' + m.year + ': ' + m.count, style: { animationDelay: (i * 40) + 'ms' } },
+          h('b', { class: 'pf-exp-month-n', text: m.count ? String(m.count) : '' }),
           h('i', { style: { height: Math.max(8, 100 * m.count / maxN) + '%' } }), h('em', { text: label })));
       });
       host.appendChild(h('section', { class: 'pf-card' }, h('h3', { class: 'pf-exp-h', text: t('ex_months_title') }), strip));
