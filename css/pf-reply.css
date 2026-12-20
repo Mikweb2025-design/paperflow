@@ -1,0 +1,17 @@
+/* Paperflow - Reply wizard (tones). Layout reuses the cancellation wizard (.pf-cx / .pf-letter in paperflow.css). */
+.pf-rp-tones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 14px; }
+.pf-rp-tone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 16px; cursor: pointer;
+  background: var(--pf-card-solid); border: 1px solid var(--pf-border); color: var(--pf-text); font: inherit; font-size: 12.5px; font-weight: 600;
+  transition: transform .2s cubic-bezier(.3,1.3,.5,1), border-color .2s, box-shadow .2s; }
+.pf-rp-tone:hover { transform: translateY(-2px); box-shadow: var(--pf-shadow-lg); }
+.pf-rp-tone.on { border-color: var(--pf-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pf-accent) 25%, transparent); color: var(--pf-accent); }
+.pf-rp-tone:focus-visible { outline: 3px solid var(--pf-accent); outline-offset: 2px; }
+.pf-rp-note { margin-right: auto; font-size: 12px; max-width: 34em; }
+.pf-cx-error { display: grid; gap: 10px; justify-items: start; padding: 8px 4px; }
+@media (max-width: 640px) {
+  .pf-rp-tones { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-rp-tone { transition: none; }
+  .pf-rp-tone:hover { transform: none; }
+}

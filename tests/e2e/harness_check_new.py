@@ -71,6 +71,23 @@ with sync_playwright() as p:
     pg.locator('.pf-listen').click(); pg.wait_for_timeout(300)
     ok(pg.get_attribute('.pf-listen','aria-pressed')=='false','listen: button stops again')
     pg.screenshot(path=f'{out}/listen-doc.png',full_page=True)
+    # sign: the desk opens on a real filed PDF sheet (doc 7); the fake file is not a real PDF, so the load error must show, not a crash
+    pg.goto(base+'?lang=it#doc/7'); pg.wait_for_selector('.pf-listen',timeout=20000); pg.wait_for_timeout(600)
+    pg.get_by_text('Firma',exact=True).click(); pg.wait_for_selector('.pf-sg-tools',timeout=20000); pg.wait_for_timeout(2500)
+    ok(pg.locator('.pf-sg-inkbtn').count()==2 and pg.locator('.pf-sg .pf-btn-primary').count()==1,'sign: desk with ink choices and save button')
+    ok(pg.locator('.pf-sg-scroll').inner_text().strip()!='','sign: a status line is shown for the fake file')
+    pg.screenshot(path=f'{out}/sign-modal.png',full_page=True)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    ok(pg.locator('.pf-sg').count()==0,'sign: Escape closes the desk')
+    # reply: wizard from the same sheet, four tones, live preview changes with the tone
+    pg.get_by_text('Rispondi',exact=True).click(); pg.wait_for_selector('.pf-rp-tones',timeout=20000); pg.wait_for_timeout(600)
+    ok(pg.locator('.pf-rp-tone').count()==4,'reply: four tone cards')
+    ok('Comune di Example' in pg.locator('.pf-letter').inner_text(),'reply: preview addresses the document sender')
+    pg.get_by_text('Contesta',exact=True).click(); pg.wait_for_timeout(900)
+    ok('contesto' in pg.locator('.pf-letter').inner_text(),'reply: dispute tone rewrites the preview')
+    pg.screenshot(path=f'{out}/reply-it.png',full_page=True)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    ok(pg.locator('.pf-rp').count()==0,'reply: Escape closes the wizard')
     # settings: autopilot toggle + rule editor
     pg=page(); pg.goto(base+'?lang=en#settings/general'); pg.wait_for_timeout(1200)
     ok(pg.get_by_text('Autopilot',exact=True).count()>=1,'autopilot switch in Settings')

@@ -119,7 +119,8 @@
       e('f_types', 'ty_title', 'gd_x_types', '#settings'), e('f_asn', 'asn_title', 'gd_x_asn', '#archive'), e('f_views', 'gd_t_views', 'gd_x_views', '#archive'),
       e('f_reminders', 'set_reminders', 'gd_x_reminders', '#settings'), e('f_undo', 'gd_t_undo', 'gd_x_undo', '#review'), e('f_binder', 'sub_binder', 'gd_x_binder', '#insights/binder'),
       e('f_reset', 'rs_title', 'gd_x_reset', '#settings'), e('f_palette', 'nv_palette', 'gd_x_palette', 'Ctrl/Cmd + K'),
-      e('f_listen', 'gd_t_listen', 'gd_x_listen', '#archive'), e('f_expiry_radar', 'sub_expiry', 'gd_x_expiry_radar', '#insights/radar')] },
+      e('f_listen', 'gd_t_listen', 'gd_x_listen', '#archive'), e('f_expiry_radar', 'sub_expiry', 'gd_x_expiry_radar', '#insights/radar'),
+      e('f_sign', 'gd_t_sign', 'gd_x_sign', '#archive'), e('f_reply', 'gd_t_reply', 'gd_x_reply', '#archive')] },
     { id: 'settings', title: 'gd_s_settings', items: [
       e('s_inbox', 'set_inbox', 'set_inbox_help', '#settings'), e('s_watch', 'set_watch', 'set_watch_help', '#settings'), e('s_instant', 'set_instant', 'set_instant_help', '#settings'),
       e('s_name', 'set_name', 'set_ph_once', '#settings'), e('s_folder', 'set_folder', null, '#settings'), e('s_autofile', 'set_autofile', 'set_autofile_help', '#settings'),
@@ -142,6 +143,14 @@
   G.STRINGS.en.gd_x_expiry_radar = 'The deadline radar also shows your expiry-wallet documents (identity card, licence, policies): their expiry dates are blips like any other deadline. Expired ones glow in the red core.';
   G.STRINGS.de.gd_x_expiry_radar = 'Das Fristen-Radar zeigt auch die Dokumente aus dem Ablauf-Wallet (Ausweis, Führerschein, Policen): Ihre Ablaufdaten sind Punkte wie jede andere Frist. Abgelaufene glühen im roten Kern.';
   G.STRINGS.it.gd_x_expiry_radar = 'Il radar scadenze mostra anche i documenti del portafoglio scadenze (carta d’identità, patente, polizze): le loro date di scadenza sono punti come ogni altra scadenza. Quelli scaduti brillano nel nucleo rosso.';
+  G.STRINGS.en.gd_t_sign = 'Sign & return'; G.STRINGS.de.gd_t_sign = 'Signieren & zurücksenden'; G.STRINGS.it.gd_t_sign = 'Firma e restituisci';
+  G.STRINGS.en.gd_x_sign = 'The Sign button in the document view opens the page: draw your signature with mouse or finger, or stamp your typed name, optionally with today’s date underneath. Saving puts a signed copy back into the Inbox - the original is never changed.';
+  G.STRINGS.de.gd_x_sign = 'Der Signieren-Knopf in der Dokumentansicht öffnet die Seite: Zeichne deine Unterschrift mit Maus oder Finger oder stemple deinen getippten Namen, auf Wunsch mit heutigem Datum darunter. Speichern legt eine signierte Kopie in den Posteingang - das Original bleibt unverändert.';
+  G.STRINGS.it.gd_x_sign = 'Il pulsante Firma nella vista documento apre la pagina: disegna la tua firma con mouse o dito, oppure timbra il nome scritto, se vuoi con la data di oggi sotto. Salvare mette una copia firmata nella posta in arrivo: l’originale non viene mai modificato.';
+  G.STRINGS.en.gd_t_reply = 'Reply to a letter'; G.STRINGS.de.gd_t_reply = 'Auf einen Brief antworten'; G.STRINGS.it.gd_t_reply = 'Rispondi a una lettera';
+  G.STRINGS.en.gd_x_reply = 'The Reply button writes the answer for you: four tones (accept, dispute, ask for an extension, ask for information), recipient and references prefilled from the document, your text freely editable, with a live letter preview. The PDF lands in Paperflow/Outbox - sending it stays yours.';
+  G.STRINGS.de.gd_x_reply = 'Der Antworten-Knopf schreibt die Antwort für dich: vier Töne (zustimmen, widersprechen, um Aufschub bitten, Informationen erbitten), Empfänger und Referenzen aus dem Dokument vorausgefüllt, dein Text frei bearbeitbar, mit Live-Vorschau. Die PDF landet in Paperflow/Outbox - das Senden bleibt deins.';
+  G.STRINGS.it.gd_x_reply = 'Il pulsante Rispondi scrive la risposta per te: quattro toni (accetta, contesta, chiedi una proroga, chiedi informazioni), destinatario e riferimenti presi dal documento, testo liberamente modificabile, con anteprima dal vivo. Il PDF finisce in Paperflow/Outbox: l’invio resta tuo.';
 
   /* ------------------------------------------------------------------ pure helpers */
   var S = typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./pf-i18n.js') : root.PFStrings;

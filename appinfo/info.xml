@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.25: **sign & return** - draw your signature on a document page (or stamp your typed name, with today's date) and save a signed copy back into the Inbox; the original is never touched. And **reply to a letter** - a wizard with four tones (accept, dispute, ask for an extension, ask for information), recipient and references prefilled from the document, a live letter preview and the finished PDF in Paperflow/Outbox.
+
 New in 0.24: **hear your documents** - the Listen button in the document view reads a spoken brief (kind, sender, date, amount, due date, expiry) and the start of the text aloud, in the voice of your interface language, on your own device. The **deadline radar** now also shows the expiry-wallet documents as blips, and the expiry wallet opens with a big countdown hero.
 
 New in 0.23: an **expiry wallet** (Insights > Expiry) - identity card, passport, driving licence, health card, vehicle papers, inspection and policies with the countdown to the expiry date printed on them, a 12-month view, calendar files (.ics) and old documents marked superseded. Only dates written on the documents count; a payment due date on an invoice never becomes an expiry.
@@ -41,7 +43,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.24.0</version>
+    <version>0.25.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>

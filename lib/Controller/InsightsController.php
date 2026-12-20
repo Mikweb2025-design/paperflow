@@ -11,6 +11,7 @@ use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Service\Cancellations;
 use OCA\Paperflow\Service\Insights;
+use OCA\Paperflow\Service\Replies;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Settings;
 use OCP\AppFramework\Controller;
@@ -28,7 +29,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -131,6 +132,42 @@ class InsightsController extends Controller {
 	#[NoAdminRequired]
 	public function cancelDelete(string $item): Response {
 		return $this->run(fn (string $uid) => $this->cancellations->update($uid, $item, null, true) ? ['ok' => true] : new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
+	}
+
+	/** a reply to a document of the archive: draft prefilled from the document, preview per form state, PDF on save */
+	#[NoAdminRequired]
+	public function replyDraft(int $docId): Response {
+		return $this->run(fn (string $uid) => $this->replies->draft($uid, $docId) ?? new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
+	}
+
+	#[NoAdminRequired]
+	public function replyPreview(array $sender = [], array $recipient = [], array $refs = [], ?string $tone = null, ?string $subject = null, ?string $lang = null, ?string $place = null, array $body = []): Response {
+		return $this->run(function (string $uid) use ($sender, $recipient, $refs, $tone, $subject, $lang, $place, $body) {
+			$in = ['sender' => $sender, 'recipient' => $recipient, 'refs' => $refs, 'body' => $body];
+			foreach (['tone' => $tone, 'subject' => $subject, 'lang' => $lang, 'place' => $place] as $k => $v) {
+				if ($v !== null) {
+					$in[$k] = $v;
+				}
+			}
+			return $this->replies->preview($uid, $in);
+		});
+	}
+
+	#[NoAdminRequired]
+	public function replyCreate(array $sender = [], array $recipient = [], array $refs = [], ?string $tone = null, ?string $subject = null, ?string $lang = null, ?string $place = null, array $body = []): Response {
+		return $this->run(function (string $uid) use ($sender, $recipient, $refs, $tone, $subject, $lang, $place, $body) {
+			$in = ['sender' => $sender, 'recipient' => $recipient, 'refs' => $refs, 'body' => $body];
+			foreach (['tone' => $tone, 'subject' => $subject, 'lang' => $lang, 'place' => $place] as $k => $v) {
+				if ($v !== null) {
+					$in[$k] = $v;
+				}
+			}
+			try {
+				return $this->replies->create($uid, $in);
+			} catch (\InvalidArgumentException $e) {
+				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			}
+		});
 	}
 
 	#[NoAdminRequired]

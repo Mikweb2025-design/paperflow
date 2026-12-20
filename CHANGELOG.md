@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.25.0 - 2026-12-20
+
+- **Sign & return.** The document view gains a Sign button: the page opens on a signing desk, you draw your signature
+  with mouse or finger (blue or black ink, undo per stroke, clear per page, every page can carry its own signature)
+  or stamp your typed name in script - draggable to the right spot, optionally with today's date printed underneath.
+  Saving renders every page, stamps the signatures and puts the signed copy (`... - signed.pdf`) back into the Inbox
+  through the normal upload, where it is sorted like any other document. The original is never changed. Pages are
+  rendered in the browser with the bundled pdf.js, so it also works on servers without OCR tools, up to 20 pages.
+  New: `js/pf-sign.js`, `css/pf-sign.css` (the unit tests cover the name, box and smoothing helpers; the desk is
+  checked in the browser harness, where the fake file shows the error state instead of a crash).
+- **Reply to a letter.** The Reply button in the document view opens a wizard that writes the answer for you: four
+  tones (accept, dispute, ask for an extension, ask for information) in German, Italian and English, recipient
+  address and references (customer, contract, policy, phone, meter) read from the document itself, your own address
+  from the last letter or your profile, subject and body freely editable, with a live letter preview served by
+  `POST /api/reply/preview`. Saving writes the PDF into `/Paperflow/Outbox` through the same letter machinery as the
+  cancellation assistant - sending it stays yours. New: `lib/Domain/Reply.php`, `lib/Service/Replies.php`,
+  `GET /api/reply/draft/{docId}`, `POST /api/reply/preview`, `POST /api/reply`, `js/pf-reply.js`, `css/pf-reply.css`.
+  Tests: `ReplyTest`, `sign.test.js`, `reply.test.js`, browser checks for both flows.
+- `bin/appstore.sh` (like the other apps): publishes a release to the Nextcloud App Store API with a token from
+  https://apps.nextcloud.com/account/token (`APPSTORE_TOKEN=... bin/appstore.sh`, `verify` only checks).
+- Not checked: signing a real multi-page PDF on a real Nextcloud (the desk is checked against the fake file of the
+  harness; the pdf.js rendering is the same one the PDF text view already uses), a real letter sent by post or mail.
+
 ## 0.24.0 - 2026-12-20
 
 - **Listen: hear the document.** The document view gains a Listen button that reads a short spoken brief aloud -

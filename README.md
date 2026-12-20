@@ -100,6 +100,10 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 * **Hear your documents** (0.24): a Listen button in the document view reads a spoken brief - kind, sender, date,
   amount, due date, expiry - and the start of the text aloud, in the voice of your interface language. On the device
   itself; nothing leaves your Nextcloud. The deadline radar meanwhile also carries the expiry-wallet documents as blips.
+* **Sign & return** (0.25): draw your signature on the document page (or stamp your typed name, with today's date),
+  and a signed copy lands back in the Inbox - the original is never touched. Works in the browser, no server tools.
+* **Reply to a letter** (0.25): four tones (accept, dispute, ask for an extension, ask for information), recipient and
+  references prefilled from the document, your words editable, live preview, finished PDF in `/Paperflow/Outbox`.
 
 **Interface**: an animated sorting machine (cards fly from the inbox tray through a scanner with a scan line,
 fields type in, found values light up on the page, then the page flies into its drawer), interactive SVG charts

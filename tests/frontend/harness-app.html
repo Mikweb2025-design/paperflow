@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="../../css/pf-binder.css">
 <link rel="stylesheet" href="../../css/pf-expiry.css">
 <link rel="stylesheet" href="../../css/pf-listen.css">
+<link rel="stylesheet" href="../../css/pf-sign.css">
+<link rel="stylesheet" href="../../css/pf-reply.css">
 <link rel="stylesheet" href="../../css/pf-autopilot.css">
 <link rel="stylesheet" href="../../css/pf-reset.css">
 <link rel="stylesheet" href="../../css/pf-guide.css">
@@ -107,7 +109,23 @@
     ];
     return { items: items, counts: { ok: 2, soon: 1, critical: 1, expired: 0 }, next: items[0], tracked: 4, superseded: 1, today: today };
   }
+  function replyLetter(b) {
+    b = b || {};
+    var tone = b.tone || 'accept';
+    var subj = { accept: 'La Sua comunicazione', dispute: 'Contestazione', extend: 'Richiesta di proroga', info: 'La Sua richiesta' }[tone] || 'Risposta';
+    var para = { accept: 'Ho preso atto della Sua comunicazione.', dispute: 'Con la presente contesto quanto indicato nella Sua lettera.', extend: 'Le chiedo una proroga di 30 giorni.', info: 'Le chiedo le informazioni mancanti.' }[tone] || '';
+    return { sender: b.sender || { name: 'Lena Fischer', lines: ['Musterweg 1'] }, recipient: b.recipient || { name: 'Comune di Example', lines: ['Via Example 1'] },
+      subject: b.subject || subj, salutation: 'Gentili signore e signori,', paragraphs: (b.body && b.body.length) ? b.body : [para, 'In attesa di Sua conferma.'],
+      closing: 'Cordiali saluti', date: '12 dicembre 2026', refs: [], lang: b.lang || 'it', tone: tone, text: 'letter text', filename: 'x.pdf' };
+  }
+  function replyDraft() {
+    var input = { lang: 'it', today: today, tone: 'accept', subject: '', place: '', sender: { name: 'Lena Fischer', lines: ['Musterweg 1', '10115 Berlin'] }, recipient: { name: 'Comune di Example', lines: ['Via Example 1'] }, refs: { customer: 'KN-1' }, body: [] };
+    return { doc: { id: 101, title: '', correspondent: 'Comune di Example', date: '2016-05-12', type: 'letter' }, input: input, letter: replyLetter(input) };
+  }
   var routes = {
+    'GET /api/reply/draft/7': replyDraft, 'GET /api/reply/draft/101': replyDraft,
+    'POST /api/reply/preview': function (b) { return { letter: replyLetter(b) }; },
+    'POST /api/reply': function (b) { window.LAST_REPLY = b; return { file: { path: '/Paperflow/Outbox/2026-12-12 Risposta Comune.pdf', name: '2026-12-12 Risposta Comune.pdf', fileId: 55 }, letter: replyLetter(b) }; },
     'GET /api/expiries': expiries,
     'GET /api/binder': binder, 'POST /api/binder/notes': function (b) { window.LAST_NOTES = b; return b; },
     'GET /api/reset': function () { var e = /empty=1/.test(location.search); return e ? { docs: 0, files: 0, cases: 0, rules: 0, mailAccounts: 0, links: 0, events: 0, empty: true, token: 'RESET' } : { docs: 148, files: 140, cases: 3, rules: 4, mailAccounts: 1, links: 1, events: 5, empty: false, token: 'RESET' }; },
@@ -143,7 +161,7 @@
     'POST /api/mail/check': function (b) { window.LAST_MAIL_CHECK = b; return { ok: true, results: [{ id: 1, label: 'Privat', ok: true, mails: 2, docs: 3, skipped: 1, reasons: {}, summary: '2 mails, 3 documents, 1 skipped: too small' }], status: mailStatus }; }
   };
   var doc7 = { id: 7, name: '2026-11-03 Stadtwerke Nordhafen Rechnung.pdf', original: 'IMG_0042.pdf', status: 'filed', type: 'invoice', correspondent: 'Stadtwerke Nordhafen GmbH', date: '2026-11-03', amount: 8635, currency: 'EUR', invoiceNo: 'SW-2026-04177',
-    tags: ['Strom'], due: '2026-12-05', paid: false, paidAt: null, paidRef: null, asn: null, pages: 2, size: 120000, engine: 'text', text: 'Rechnung', fields: {}, history: [], deadlines: [], fileId: 99, path: '/Paperflow/Rechnungen', thumbUrl: null, viewUrl: 'data:text/plain,x', fileUrl: '#', davUrl: '#', urgency: null, confidence: 0.95, boxes: [],
+    tags: ['Strom'], due: '2026-12-05', paid: false, paidAt: null, paidRef: null, asn: null, pages: 2, size: 120000, engine: 'text', text: 'Rechnung', fields: {}, history: [], deadlines: [], fileId: 99, path: '/Paperflow/Rechnungen', thumbUrl: null, viewUrl: 'data:text/plain,x', fileUrl: '#', davUrl: '#', urgency: null, confidence: 0.95, boxes: [], mime: 'application/pdf',
     mailSender: 'Stadtwerke Nordhafen', mailDomain: 'stadtwerke.example', mailDate: '2026-11-03', mailSubject: 'Ihre Rechnung November', mailAccount: 1 };
   var mailAccount = { id: 1, label: 'Privat', provider: 'gmail', host: 'imap.gmail.com', port: 993, security: 'tls', username: 'lena@example.org', hasPin: false, pin: '', hasPassword: true, folder: 'INBOX', ruleMode: 'senders', allowedSenders: ['stadtwerke.example'], tagAddress: '', sinceDate: '2026-11-01', unreadOnly: false, maxPerRun: 50, markRead: true, moveFolder: '', deleteAfter: false, textPdf: false, enabled: true, status: 'ok', statusDetail: '', failCount: 0, nextCheck: 0, lastCheck: 1796000000, lastSummary: '2 mails, 3 documents, 1 skipped: too small', created: 1795000000, updated: 1796000000 };
   var mailStatus = { enabled: true, accounts: [mailAccount], activeAccounts: 1, lastCheck: 1796000000, nextCheck: 0, recentRuns: [{ id: 1, accountId: 1, label: 'Privat', ok: true, mails: 2, docs: 3, skipped: 1, summary: '2 mails, 3 documents, 1 skipped: too small', created: 1796000000 }], lastSummary: '2 mails, 3 documents, 1 skipped: too small', limits: { maxAccounts: 3 },
@@ -183,6 +201,9 @@
 <script src="../../js/pf-binder.js"></script>
 <script src="../../js/pf-expiry.js"></script>
 <script src="../../js/pf-listen.js"></script>
+<script src="../../js/pf-pdfbuild.js"></script>
+<script src="../../js/pf-sign.js"></script>
+<script src="../../js/pf-reply.js"></script>
 <script src="../../js/pf-autopilot.js"></script>
 <script src="../../js/pf-reset.js"></script>
 <script src="../../js/pf-guide.js"></script>
