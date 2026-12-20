@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.0 - 2026-12-20
+
+- **Tempo (Insights > Tempo).** How fast paper gets off your desk: for every filed document the time from arrival to filing,
+  the median per month for the last 12 months as a bar chart, the senders whose paper takes longest, and what is still
+  waiting right now (oldest first, click to open). Four key figures (overall median, this month, waiting now, oldest
+  waiting). Computed in the browser from the slim document index; `/api/index` now also carries `createdAt` and `filedAt`.
+  New: `js/pf-tempo.js`, `css/pf-tempo.css`, `tests/frontend/tempo.test.js`.
+
 ## 0.26.1 - 2026-12-20
 
 - **Fix: archive count after "No document" (issue 29).** The number "in archive" on the inbox counted every document that

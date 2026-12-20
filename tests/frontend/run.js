@@ -15,6 +15,7 @@ require(path.join(root, 'js/pf-reset.js')); // merges the factory reset strings 
 require(path.join(root, 'js/pf-binder.js')); // merges the emergency binder strings into S
 require(path.join(root, 'js/pf-expiry.js')); // merges the expiry wallet strings into S
 require(path.join(root, 'js/pf-trail.js')); // merges the life trail strings into S
+require(path.join(root, 'js/pf-tempo.js')); // merges the tempo strings into S
 require(path.join(root, 'js/pf-listen.js')); // merges the listen strings into S
 require(path.join(root, 'js/pf-sign.js')); // merges the sign strings into S
 require(path.join(root, 'js/pf-reply.js')); // merges the reply strings into S
