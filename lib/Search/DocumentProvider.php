@@ -11,6 +11,7 @@ use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Amounts;
 use OCA\Paperflow\Domain\CustomTypes;
 use OCA\Paperflow\Service\Settings;
+use OCA\Paperflow\Service\Spaces;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\Search\IProvider;
@@ -20,7 +21,7 @@ use OCP\Search\SearchResultEntry;
 
 /** Full text of the documents (also OCR text of scans) in the Nextcloud unified search. */
 class DocumentProvider implements IProvider {
-	public function __construct(private Store $store, private Settings $settings, private IURLGenerator $urls) {
+	public function __construct(private Store $store, private Settings $settings, private IURLGenerator $urls, private Spaces $spaces) {
 	}
 
 	public function getId(): string {
@@ -46,8 +47,10 @@ class DocumentProvider implements IProvider {
 		$lang = $this->settings->lang($uid);
 		$custom = $this->settings->customTypes($uid);
 		$entries = [];
-		foreach ($this->store->search($uid, $term, $limit, $offset) as $d) {
-			$text = $this->store->getText($uid, $d['id']);
+		$filter = ['q' => $term, 'status' => ['filed', 'review']];
+		$found = $this->spaces->withShared($uid, $this->store->docs($uid, $filter, $limit + $offset), $filter, $limit + $offset);
+		foreach (array_slice($found, $offset, $limit) as $d) {
+			$text = $this->store->getText(empty($d['shared']) ? $uid : $this->spaces->actor($uid, $d['id']), $d['id']);
 			$sub = array_filter([CustomTypes::label($d['type'], $custom, $lang), $d['correspondent'], $d['date'],
 				$d['amount'] === null ? null : Amounts::format($d['amount'], $lang) . ' ' . $d['currency'], self::snippet($text, $term)]);
 			$thumb = !empty($d['fields']['thumb']) ? $this->urls->linkToRouteAbsolute('paperflow.api.thumb', ['id' => $d['id']]) : $this->urls->getAbsoluteURL($this->urls->imagePath('paperflow', 'app-dark.svg'));

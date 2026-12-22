@@ -64,6 +64,13 @@ class ResetTest extends TestCase {
 		$this->assertSame([], Reset::keys([], false));
 	}
 
+	public function testSharedSpacesSurviveAReset(): void {
+		foreach (Reset::KEPT_TABLES as $t) {
+			$this->assertFalse(Reset::allowedTable($t), $t);
+		}
+		$this->assertSame(['lang'], Reset::keys(['lang', 'space_folders'], false), 'the shared folders stay watched');
+	}
+
 	public function testOnlyTheTablesOfTheResetCanBeEmptied(): void {
 		foreach (array_merge(Reset::DATA_TABLES, Reset::SETTING_TABLES) as $t) {
 			$this->assertTrue(Reset::allowedTable($t), $t);
@@ -92,7 +99,7 @@ class ResetTest extends TestCase {
 		}
 		$this->assertTrue(count($tables) >= 15, 'the migrations were read');
 		foreach (array_unique($tables) as $t) {
-			$this->assertTrue(Reset::allowedTable($t), $t . ' is a table of the app: add it to Domain\\Reset, or the reset leaves data behind');
+			$this->assertTrue(Reset::allowedTable($t) || in_array($t, Reset::KEPT_TABLES, true), $t . ' is a table of the app: add it to Domain\\Reset, or the reset leaves data behind');
 		}
 	}
 }

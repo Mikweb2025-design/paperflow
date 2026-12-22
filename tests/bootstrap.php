@@ -17,6 +17,11 @@ if (!interface_exists('OCP\\Notification\\IManager')) {
 	eval('namespace OCP\\Notification; interface IManager { public function createNotification(); public function markProcessed($n); public function notify($n); }');
 }
 
+if (!interface_exists('OCP\\Files\\Node')) {
+	// marker interfaces: the fakes of the tests implement them, the code under test only checks instanceof
+	eval('namespace OCP\\Files; interface Node {} interface File extends Node {} interface Folder extends Node {} class NotFoundException extends \\Exception {}');
+}
+
 spl_autoload_register(static function (string $class): void {
 	$map = ['OCA\\Paperflow\\Tests\\' => __DIR__ . '/', 'OCA\\Paperflow\\' => dirname(__DIR__) . '/lib/'];
 	foreach ($map as $prefix => $dir) {

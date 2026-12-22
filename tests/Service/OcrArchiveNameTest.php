@@ -90,7 +90,6 @@ class OcrArchiveNameTest extends TestCase {
 	}
 
 	private function process(ArchiveNameFile $file, ?ArchiveNameFile $source = null, ?array $receipt = null, array $rules = []): array {
-		ArchiveNameNextcloud::register();
 		$settings = new class ($file->getId(), $receipt) extends Settings {
 			public function __construct(private int $fileId, private ?array $receipt) {}
 			public function get(string $uid, string $key): string {
@@ -134,22 +133,7 @@ class OcrArchiveNameTest extends TestCase {
 	}
 }
 
-/** File and database boundaries for the standalone PHP runner. */
-final class ArchiveNameNextcloud {
-	public static function register(): void {
-		foreach ([
-			'OCP\\Files\\Node' => ArchiveNameFile::class,
-			'OCP\\Files\\File' => ArchiveNameFile::class,
-			'OCP\\Files\\Folder' => ArchiveNameFolder::class,
-		] as $type => $fake) {
-			if (!class_exists($type, false)) {
-				class_alias($fake, $type);
-			}
-		}
-	}
-}
-
-final class ArchiveNameFile {
+final class ArchiveNameFile implements \OCP\Files\File {
 	public function __construct(private int $id, private string $path, private string $local) {}
 	public function getId(): int { return $this->id; }
 	public function getPath(): string { return '/' . $this->path; }
@@ -162,7 +146,7 @@ final class ArchiveNameFile {
 	public function getLocalFile(string $path): string { return $this->local; }
 }
 
-final class ArchiveNameFolder {
+final class ArchiveNameFolder implements \OCP\Files\Folder {
 	public function __construct(private ?ArchiveNameFile $source) {}
 	public function getRelativePath(string $path): string { return $path; }
 	public function getById(int $id): array { return $this->source?->getId() === $id ? [$this->source] : []; }

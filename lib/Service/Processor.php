@@ -29,6 +29,7 @@ use OCA\Paperflow\Domain\Products;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
 use OCA\Paperflow\Domain\Rules;
+use OCA\Paperflow\Domain\SpaceRules;
 use OCA\Paperflow\Domain\StackSplit;
 use OCA\Paperflow\Domain\UndoPlanner;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -130,6 +131,9 @@ class Processor {
 		$this->adoptLegacyFolders($uid);
 		return $this->ensureFolder($uid, $this->settings->inbox($uid));
 	}
+
+	/** dismissed and retired files: recoverable until the user empties it */
+	public const REMOVED = 'Paperflow/Removed';
 
 	/** where the OCR import keeps its short-lived staging file: hidden, inside the Paperflow folder (issue #23) */
 	public const IMPORTS = 'Paperflow/.imports';
@@ -236,6 +240,7 @@ class Processor {
 	public function processPending(string $uid, int $limit = 20, bool $interactive = false): array {
 		$this->settings->activate($uid);
 		$this->ensureInbox($uid);
+		$this->sweepDismissed($uid);
 		$files = $this->pendingFiles($uid);
 		$docs = [];
 		$deadline = microtime(true) + ($interactive ? 50 : 240);
@@ -309,7 +314,9 @@ class Processor {
 		}
 		try {
 			if ($existing === null) {
-				$id = $this->store->insertDoc($uid, ['fileId' => $fileId, 'name' => $file->getName(), 'original' => $file->getName(), 'path' => $this->rel($uid, $file),
+				$path = $this->rel($uid, $file);
+				$id = $this->store->insertDoc($uid, ['fileId' => $fileId, 'name' => $file->getName(), 'original' => $file->getName(), 'path' => $path,
+					'spaceId' => SpaceRules::spaceOfPath($path, $this->settings->spaceFolders($uid)),
 					'mime' => $file->getMimetype(), 'size' => $file->getSize(), 'status' => 'processing', 'created' => $now, 'updated' => $now]);
 			} else {
 				$id = $existing['id'];
@@ -484,7 +491,7 @@ class Processor {
 			// duplicates: same file, same invoice, same amount+date, or nearly the same text as an earlier document
 			$upd['minhash'] = Duplicates::signature($ex['text']) ?: null;
 			$upd['fileHash'] = @hash_file('sha256', $local) ?: null;
-			$dup = $this->findDuplicate($uid, $id, $upd + ['text' => $ex['text']]);
+			$dup = $this->findDuplicate($uid, $id, $upd + ['text' => $ex['text'], 'spaceId' => $this->store->getDoc($uid, $id)['spaceId'] ?? null]);
 			if ($dup !== null) {
 				$upd['dupOf'] = (int)$dup['id'];
 				$fields['duplicate'] = $dup;
@@ -629,7 +636,8 @@ class Processor {
 	private function findDuplicate(string $uid, int $id, array $doc, ?int $onlyBefore = null): ?array {
 		$others = [];
 		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $o) {
-			if ($o['id'] === $id || ($onlyBefore !== null && $o['id'] > $onlyBefore)) {
+			// shared and personal documents are never compared with each other: a member must not learn about personal ones
+			if ($o['id'] === $id || ($onlyBefore !== null && $o['id'] > $onlyBefore) || ($o['spaceId'] ?? null) !== ($doc['spaceId'] ?? null)) {
 				continue;
 			}
 			$others[] = ['id' => $o['id'], 'created' => $o['created'], 'correspondent' => $o['correspondent'], 'invoiceNo' => $o['invoiceNo'], 'amount' => $o['amount'],
@@ -848,6 +856,10 @@ class Processor {
 		$customTypes = $this->settings->customTypes($uid);
 		$pdoc['typeLabel'] = CustomTypes::label($doc['type'], $customTypes, $lang, false); // the name of one of the user's own types
 		$pdoc['typeFolder'] = CustomTypes::folderName($doc['type'], $customTypes); // its optional folder name (folder patterns only; '' = use the label)
+		$spaceFolder = empty($doc['spaceId']) ? null : ($this->settings->spaceFolders($uid)[$doc['spaceId']] ?? null);
+		if ($spaceFolder !== null) {
+			$folderPattern = SpaceRules::folderPattern($folderPattern, $this->settings->folderPattern($uid), $spaceFolder);
+		}
 		$folderRel = Pattern::folder($folderPattern, $pdoc, $lang);
 		$ext = pathinfo($node->getName(), PATHINFO_EXTENSION);
 		$name = Pattern::fileName($namePattern, $pdoc, $lang, $ext);
@@ -1066,10 +1078,100 @@ class Processor {
 		return $this->file($uid, $id, 'accept');
 	}
 
+	/**
+	 * "No document": Paperflow lets go of it. A file that still waits in an inbox moves to Paperflow/Removed, so the inbox is
+	 * empty afterwards (issue #31); files in the archive or in watched folders stay where they are. Undo brings it back.
+	 */
 	public function ignore(string $uid, int $id): array {
 		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
-		$this->store->updateDoc($uid, $id, ['status' => 'ignored', 'updated' => $this->now()]);
-		$this->store->addLog($uid, $id, 'ignore', [['op' => 'status', 'before' => $doc['status'], 'after' => 'ignored']], $this->now());
+		$logId = $this->dismiss($uid, $doc, $doc['status']);
+		return $this->present($this->store->getDoc($uid, $id)) + ['logId' => $logId];
+	}
+
+	/** dismissed documents that older versions left lying in the inbox are moved out once @return int how many */
+	public function sweepDismissed(string $uid): int {
+		$dirs = $this->ownInboxes($uid);
+		$n = 0;
+		foreach ($this->store->docs($uid, ['status' => ['ignored']], 5000) as $d) {
+			if (!in_array(ltrim(dirname('/' . ltrim($d['path'], '/')), '/'), $dirs, true)) {
+				continue;
+			}
+			try {
+				$this->dismiss($uid, $d, 'review');
+				$n++;
+			} catch (\Throwable $e) {
+				$this->logger->info('Paperflow: a dismissed file stays in the inbox: ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
+		return $n;
+	}
+
+	/** the inboxes that are Paperflow's own (not the user's watched folders) @return list<string> */
+	private function ownInboxes(string $uid): array {
+		return array_merge([$this->settings->inbox($uid)], array_map(fn (string $f) => $f . '/Inbox', array_values($this->settings->spaceFolders($uid))));
+	}
+
+	/** @return int the log id */
+	private function dismiss(string $uid, array $doc, string $before): int {
+		$entries = [];
+		$upd = ['status' => 'ignored', 'updated' => $this->now()];
+		$node = $this->nodeById($uid, $doc['fileId']);
+		if ($node instanceof File && in_array(ltrim(dirname($this->rel($uid, $node)), '/'), $this->ownInboxes($uid), true)) {
+			$created = [];
+			$dir = $this->ensureFolder($uid, self::REMOVED, $created);
+			foreach ($created as $p) {
+				$entries[] = ['op' => 'mkdir', 'path' => $p];
+			}
+			$from = $this->rel($uid, $node);
+			$name = Pattern::unique($node->getName(), fn ($n) => $dir->nodeExists($n));
+			$node = $node->move($dir->getPath() . '/' . $name);
+			$entries[] = ['op' => 'move', 'from' => $from, 'to' => $this->rel($uid, $node), 'fileId' => $doc['fileId']];
+			$upd['name'] = $node->getName();
+			$upd['path'] = $this->rel($uid, $node);
+			$upd['fields'] = $doc['fields'] + ['retiredFrom' => $from];
+			$entries[] = ['op' => 'fields', 'before' => ['fields' => $doc['fields']], 'after' => ['fields' => $upd['fields']]];
+		}
+		$entries[] = ['op' => 'status', 'before' => $before, 'after' => 'ignored'];
+		$this->store->updateDoc($uid, $doc['id'], $upd);
+		return $this->store->addLog($uid, $doc['id'], 'ignore', $entries, $this->now());
+	}
+
+	/**
+	 * Moves an own document into a shared space (or back, with null). The file follows, and the old history goes: it holds
+	 * the old paths and undoing it would take the file out of its new place again.
+	 */
+	public function setSpace(string $uid, int $id, ?int $spaceId): array {
+		$doc = $this->store->getDoc($uid, $id) ?? throw new NotFoundException('doc');
+		$folders = $this->settings->spaceFolders($uid);
+		if ($spaceId !== null && !isset($folders[$spaceId])) {
+			throw new NotFoundException('space');
+		}
+		if ($doc['spaceId'] === $spaceId) {
+			return $this->present($doc);
+		}
+		$node = $this->nodeById($uid, $doc['fileId']);
+		if (!$node instanceof File) {
+			throw new NotFoundException('file');
+		}
+		$fields = $doc['fields'];
+		unset($fields['duplicate']);
+		$this->store->updateDoc($uid, $id, ['spaceId' => $spaceId, 'dupOf' => null, 'fields' => $fields, 'updated' => $this->now()]);
+		try {
+			if ($doc['status'] === 'filed') {
+				$this->file($uid, $id, 'refile');
+			} elseif (in_array($doc['status'], ['review', 'error'], true)) {
+				$dir = $this->ensureFolder($uid, $spaceId === null ? $this->settings->inbox($uid) : $folders[$spaceId] . '/Inbox');
+				if ($node->getParent()->getId() !== $dir->getId()) {
+					$name = Pattern::unique($node->getName(), fn ($n) => $dir->nodeExists($n));
+					$node = $node->move($dir->getPath() . '/' . $name);
+					$this->store->updateDoc($uid, $id, ['name' => $node->getName(), 'path' => $this->rel($uid, $node)]);
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->store->updateDoc($uid, $id, ['spaceId' => $doc['spaceId']]);
+			throw $e;
+		}
+		$this->store->deleteLogs($uid, $id);
 		return $this->present($this->store->getDoc($uid, $id));
 	}
 
@@ -1263,7 +1365,9 @@ class Processor {
 			}
 			$plan = StackSplit::plan(['documents' => $ranges], $node->getName());
 			$files = $this->stacks->cut($local, $ranges);
-			$inbox = $this->ensureInbox($uid);
+			// the parts of a shared scan stay shared
+			$shared = empty($doc['spaceId']) ? null : ($this->settings->spaceFolders($uid)[$doc['spaceId']] ?? null);
+			$inbox = $shared !== null ? $this->ensureFolder($uid, $shared . '/Inbox') : $this->ensureInbox($uid);
 			$entries = [];
 			$ids = [];
 			$names = [];

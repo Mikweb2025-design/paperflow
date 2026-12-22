@@ -36,6 +36,7 @@ class WorkspaceController extends Controller {
 		private Store $store,
 		private Alerts $alerts,
 		private Bulk $bulk,
+		private \OCA\Paperflow\Service\Spaces $spaces,
 		private Shares $shares,
 		private Insights $insights,
 		private Processor $processor,
@@ -114,10 +115,11 @@ class WorkspaceController extends Controller {
 	public function index(): Response {
 		return $this->run(function (string $uid) {
 			$docs = [];
-			foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $d) {
+			$filter = ['status' => ['filed', 'review']];
+			foreach ($this->spaces->withShared($uid, $this->store->docs($uid, $filter, 5000), $filter, 5000) as $d) {
 				$docs[] = ['id' => $d['id'], 'name' => $d['name'], 'type' => $d['type'], 'correspondent' => $d['correspondent'], 'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'],
 					'invoiceNo' => $d['invoiceNo'], 'status' => $d['status'], 'tags' => $d['tags'], 'paid' => $d['paid'], 'due' => $d['due'], 'asn' => $d['asn'],
-					'createdAt' => $d['created'], 'filedAt' => $d['filedAt']];
+					'createdAt' => $d['created'], 'filedAt' => $d['filedAt'], 'spaceId' => $d['spaceId']];
 			}
 			return ['docs' => $docs];
 		});
@@ -127,7 +129,7 @@ class WorkspaceController extends Controller {
 
 	#[NoAdminRequired]
 	public function bulk(): Response {
-		return $this->run(fn (string $uid) => $this->bulk->run($uid, $this->body()));
+		return $this->run(fn (string $uid) => $this->bulk->runShared($uid, $this->body(), $this->spaces));
 	}
 
 	// ---- sharing with the accountant ----------------------------------------------------------------------------

@@ -58,6 +58,38 @@ class Bulk {
 		return ['op' => $short, 'ids' => $ids, 'plan' => $op];
 	}
 
+	/**
+	 * the same for a selection that may contain documents of shared spaces: they are grouped by whose data they are, each
+	 * group runs as its owner. @return array{op:string,results:list<array>,ok:int,failed:int,logId:?int,logIds:list<int>}
+	 */
+	public function runShared(string $me, array $in, Spaces $spaces): array {
+		$o = self::operation($in);
+		$groups = [];
+		$results = [];
+		foreach ($o['ids'] as $id) {
+			try {
+				$groups[$spaces->actor($me, $id, true)][] = $id;
+			} catch (\OCP\Files\NotFoundException) {
+				$results[] = ['id' => $id, 'ok' => false, 'error' => 'not_found'];
+			}
+		}
+		$out = ['op' => $o['op'], 'results' => $results, 'ok' => 0, 'failed' => count($results), 'logId' => null, 'logIds' => [], 'summary' => []];
+		foreach ($groups as $uid => $ids) {
+			$r = $this->run((string)$uid, ['ids' => $ids] + $in);
+			$out['results'] = array_merge($out['results'], $r['results']);
+			$out['ok'] += $r['ok'];
+			$out['failed'] += $r['failed'];
+			if ($r['logId'] !== null) {
+				$out['logIds'][] = $r['logId'];
+			}
+			if ($out['summary'] === [] || $uid === $me) {
+				$out['summary'] = $r['summary'];
+			}
+		}
+		$out['logId'] = $out['logIds'][0] ?? null;
+		return $out;
+	}
+
 	/** @return array{op:string,results:list<array>,ok:int,failed:int,logId:?int} */
 	public function run(string $uid, array $in): array {
 		$o = self::operation($in);

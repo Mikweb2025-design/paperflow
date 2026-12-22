@@ -250,7 +250,19 @@ class Settings {
 
 	/** the inbox first, then the extra watched folders @return list<string> */
 	public function inboxes(string $uid): array {
-		return array_merge([$this->inbox($uid)], $this->watchFolders($uid));
+		return array_merge([$this->inbox($uid)], $this->watchFolders($uid), array_map(static fn (string $f): string => $f . '/Inbox', array_values($this->spaceFolders($uid))));
+	}
+
+	/** the folders of the shared spaces this user owns (space id => path); written by Service\Spaces @return array<int,string> */
+	public function spaceFolders(string $uid): array {
+		$out = [];
+		foreach ($this->json($uid, 'space_folders', []) as $id => $f) {
+			$c = self::cleanPath((string)$f);
+			if ($c !== '') {
+				$out[(int)$id] = $c;
+			}
+		}
+		return $out;
 	}
 
 	/** @param mixed $list array or text with one folder per line @return list<string> unique, clean, never the main inbox, at most 20 */

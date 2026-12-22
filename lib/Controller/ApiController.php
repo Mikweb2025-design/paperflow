@@ -20,6 +20,7 @@ use OCA\Paperflow\Service\Cases;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\ModuleRegistry;
 use OCA\Paperflow\Service\Settings;
+use OCA\Paperflow\Service\Spaces;
 use OCA\Paperflow\Service\ToolBox;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -52,6 +53,7 @@ class ApiController extends Controller {
 		private ModuleRegistry $modules,
 		private IAppManager $apps,
 		private Cases $cases,
+		private Spaces $spaces,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -103,7 +105,9 @@ class ApiController extends Controller {
 		return $this->guard(function (string $uid) {
 			$this->settings->activate($uid);
 			$this->processor->ensureInbox($uid);
-			$all = $this->store->docs($uid, ['status' => ['filed', 'review', 'error', 'processing']], 3000);
+			$filter = ['status' => ['filed', 'review', 'error', 'processing']];
+			$all = $this->spaces->withShared($uid, $this->store->docs($uid, $filter, 3000), $filter, 3000);
+			$mySpaces = $this->spaces->list($uid);
 			$drawers = array_fill_keys($this->settings->typeKeys($uid), 0);
 			$review = [];
 			$recent = [];
@@ -127,6 +131,7 @@ class ApiController extends Controller {
 			usort($recent, fn ($a, $b) => $b['filedAt'] <=> $a['filedAt']);
 			return [
 				'uid' => $uid,
+				'spaces' => $mySpaces,
 				'pending' => $this->processor->pendingInfo($uid),
 				'review' => $review,
 				'errors' => $errors,
@@ -171,14 +176,15 @@ class ApiController extends Controller {
 			if ($max !== '' && is_numeric($max)) {
 				$f['max'] = (int)$max;
 			}
-			$docs = $this->store->docs($uid, $f, 2000);
+			$docs = $this->spaces->withShared($uid, $this->store->docs($uid, $f, 2000), $f, 2000);
 			return ['docs' => array_map([$this->processor, 'present'], $docs), 'q' => $q];
 		});
 	}
 
 	#[NoAdminRequired]
 	public function doc(int $id): Response {
-		return $this->guard(function (string $uid) use ($id) {
+		return $this->guard(function (string $me) use ($id) {
+			$uid = $this->spaces->actor($me, $id);
 			$d = $this->store->getDoc($uid, $id) ?? throw new NotFoundException();
 			$d = CustomTypes::annotate($d, $this->settings->customTypes($uid));
 			$out = $this->processor->present($d);
@@ -200,44 +206,63 @@ class ApiController extends Controller {
 			}
 			if (!empty($d['dupOf'])) {
 				$o = $this->store->getDoc($uid, (int)$d['dupOf']);
+				// never name a document the caller cannot open
+				if ($o !== null && $uid !== $me && $o['spaceId'] !== $d['spaceId']) {
+					$o = null;
+				}
 				$out['duplicate'] = $o === null ? null : ['id' => $o['id'], 'name' => $o['name'], 'path' => $o['path']];
 			}
 			$out['history'] = $this->store->logs($uid, $id, 30);
 			$out['fileUrl'] = $this->urls->linkToRoute('files.View.showFile', ['fileid' => $d['fileId']]);
-			$out['davUrl'] = $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid) . implode('/', array_map('rawurlencode', explode('/', $d['path'])));
+			$path = $d['path'];
+			if ($uid !== $me) {
+				$path = $this->spaces->pathFor($me, (int)$d['fileId']) ?? '';
+				$out['path'] = $path;
+				$out['shared'] = true;
+				$out['history'] = array_map(static fn (array $l): array => ['entries' => []] + $l, $out['history']);
+				unset($out['fields']['duplicate'], $out['fields']['retiredFrom']);
+				try {
+					$this->spaces->actor($me, $id, true);
+				} catch (NotFoundException) {
+					$out['readOnly'] = true;
+					$out['epc'] = null;
+				}
+			}
+			$out['davUrl'] = $path === '' ? null : $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($me) . implode('/', array_map('rawurlencode', explode('/', $path)));
 			return $out;
 		});
 	}
 
 	#[NoAdminRequired]
 	public function update(int $id): Response {
-		return $this->badSubcategory() ?? $this->guard(fn (string $uid) => $this->processor->update($uid, $id, $this->body()));
+		return $this->badSubcategory() ?? $this->guard(fn (string $uid) => $this->processor->update($this->spaces->actor($uid, $id, true), $id, $this->body()));
 	}
 
 	#[NoAdminRequired]
 	public function accept(int $id): Response {
-		return $this->badSubcategory() ?? $this->guard(fn (string $uid) => $this->processor->accept($uid, $id, $this->body()));
+		return $this->badSubcategory() ?? $this->guard(fn (string $uid) => $this->processor->accept($this->spaces->actor($uid, $id, true), $id, $this->body()));
 	}
 
 	#[NoAdminRequired]
 	public function ignore(int $id): Response {
-		return $this->guard(fn (string $uid) => $this->processor->ignore($uid, $id));
+		return $this->guard(fn (string $uid) => $this->processor->ignore($this->spaces->actor($uid, $id, true), $id));
 	}
 
 	#[NoAdminRequired]
 	public function reprocess(int $id): Response {
-		return $this->guard(fn (string $uid) => $this->processor->reprocess($uid, $id));
+		return $this->guard(fn (string $uid) => $this->processor->reprocess($this->spaces->actor($uid, $id, true), $id));
 	}
 
 	#[NoAdminRequired]
 	public function pdfEvidence(int $id, bool $browser = false): Response {
-		return $this->guard(function (string $uid) use ($id, $browser) {
+		return $this->guard(function (string $me) use ($id, $browser) {
+			$uid = $this->spaces->actor($me, $id);
 			$file = $this->processor->documentFile($uid, $id) ?? throw new NotFoundException();
 			if ($file->getMimetype() !== 'application/pdf') {
 				throw new \InvalidArgumentException('pdf');
 			}
 			$revision = Processor::pdfRevision($file);
-			$available = $this->modules->enabled($uid, 'browser_ocr');
+			$available = $this->modules->enabled($me, 'browser_ocr');
 			$data = $browser ? ['revision' => $revision] : $this->processor->pdfEvidence($id, $file, $revision);
 			return new JSONResponse($data + ['browser' => ['available' => $available, 'language' => $this->settings->browserOcrLanguage()] + $this->settings->ocrLimits(true)], 200, ['Cache-Control' => 'no-store']);
 		});
@@ -245,8 +270,9 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function savePdfEvidence(int $id, string $revision = '', array $pages = [], bool $partial = false): Response {
-		return $this->guard(function (string $uid) use ($id, $revision, $pages, $partial) {
-			if (!$this->modules->enabled($uid, 'browser_ocr')) {
+		return $this->guard(function (string $me) use ($id, $revision, $pages, $partial) {
+			$uid = $this->spaces->actor($me, $id, true);
+			if (!$this->modules->enabled($me, 'browser_ocr')) {
 				return new JSONResponse(['error' => 'forbidden'], Http::STATUS_FORBIDDEN);
 			}
 			$file = $this->processor->documentFile($uid, $id) ?? throw new NotFoundException();
@@ -279,7 +305,8 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function notDuplicate(int $id): Response {
-		return $this->guard(function (string $uid) use ($id) {
+		return $this->guard(function (string $me) use ($id) {
+			$uid = $this->spaces->actor($me, $id, true);
 			$d = $this->store->getDoc($uid, $id) ?? throw new NotFoundException();
 			$this->store->updateDoc($uid, $id, ['dupOf' => null]);
 			$this->store->addLog($uid, $id, 'edit', [['op' => 'fields', 'before' => ['dupOf' => $d['dupOf']], 'after' => ['dupOf' => null]]], $this->time->getTime());
@@ -294,7 +321,11 @@ class ApiController extends Controller {
 		if ($uid === '' || !$this->settings->allowed($uid)) {
 			return new Response(Http::STATUS_FORBIDDEN);
 		}
-		$jpeg = $this->processor->thumb($uid, $id);
+		try {
+			$jpeg = $this->processor->thumb($this->spaces->actor($uid, $id), $id);
+		} catch (NotFoundException) {
+			return new Response(Http::STATUS_NOT_FOUND);
+		}
 		if ($jpeg === null) {
 			return new Response(Http::STATUS_NOT_FOUND);
 		}
@@ -311,7 +342,11 @@ class ApiController extends Controller {
 		if ($uid === '' || !$this->settings->allowed($uid)) {
 			return new Response(Http::STATUS_FORBIDDEN);
 		}
-		$f = $this->processor->documentFile($uid, $id);
+		try {
+			$f = $this->processor->documentFile($this->spaces->actor($uid, $id), $id);
+		} catch (NotFoundException) {
+			$f = null;
+		}
 		if ($f === null) {
 			return new Response(Http::STATUS_NOT_FOUND);
 		}
@@ -363,7 +398,7 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function undo(int $logId): Response {
-		return $this->guard(fn (string $uid) => $this->processor->undo($uid, $logId));
+		return $this->guard(fn (string $uid) => $this->processor->undo($this->spaces->logActor($uid, $logId), $logId));
 	}
 
 	#[NoAdminRequired]

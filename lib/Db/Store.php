@@ -15,8 +15,8 @@ class Store {
 	private const COLS = ['file_id', 'name', 'path', 'original', 'mime', 'size', 'status', 'type', 'correspondent', 'doc_date', 'amount', 'currency', 'invoice_no', 'iban',
 		'due_date', 'due_kind', 'paid', 'tags', 'fields', 'learned', 'confidence', 'engine', 'pages', 'created', 'updated', 'filed_at', 'reminded', 'cal_uri', 'error',
 		'warranty_end', 'product', 'tax_cat', 'period', 'dup_of', 'paid_at', 'paid_ref', 'w_reminded', 'paid_tx', 'minhash', 'file_hash', 'asn',
-		'mail_sender', 'mail_domain', 'mail_date', 'mail_subject', 'mail_account'];
-	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded', 'asn', 'mail_account'];
+		'mail_sender', 'mail_domain', 'mail_date', 'mail_subject', 'mail_account', 'space_id'];
+	private const INTS = ['file_id', 'size', 'amount', 'paid', 'confidence', 'pages', 'created', 'updated', 'filed_at', 'dup_of', 'w_reminded', 'asn', 'mail_account', 'space_id'];
 
 	public function __construct(private IDBConnection $db) {
 	}
@@ -25,7 +25,7 @@ class Store {
 	public static function doc(array $r): array {
 		$fields = json_decode((string)($r['fields'] ?? ''), true) ?: [];
 		return [
-			'id' => (int)$r['id'], 'fileId' => (int)$r['file_id'], 'name' => (string)$r['name'], 'path' => (string)$r['path'], 'original' => (string)$r['original'],
+			'id' => (int)$r['id'], 'spaceId' => empty($r['space_id']) ? null : (int)$r['space_id'], 'fileId' => (int)$r['file_id'], 'name' => (string)$r['name'], 'path' => (string)$r['path'], 'original' => (string)$r['original'],
 			'mime' => (string)$r['mime'], 'size' => (int)$r['size'], 'status' => (string)$r['status'], 'type' => (string)$r['type'],
 			'correspondent' => $r['correspondent'] === null ? null : (string)$r['correspondent'], 'date' => $r['doc_date'] === null ? null : (string)$r['doc_date'],
 			'amount' => $r['amount'] === null ? null : (int)$r['amount'], 'currency' => $r['currency'] === null ? null : (string)$r['currency'],
@@ -49,7 +49,7 @@ class Store {
 	public static function row(array $d): array {
 		$map = ['fileId' => 'file_id', 'date' => 'doc_date', 'invoiceNo' => 'invoice_no', 'due' => 'due_date', 'dueKind' => 'due_kind', 'filedAt' => 'filed_at', 'calUri' => 'cal_uri',
 			'warrantyEnd' => 'warranty_end', 'taxCat' => 'tax_cat', 'dupOf' => 'dup_of', 'paidAt' => 'paid_at', 'paidRef' => 'paid_ref', 'wReminded' => 'w_reminded', 'paidTx' => 'paid_tx', 'fileHash' => 'file_hash',
-			'mailSender' => 'mail_sender', 'mailDomain' => 'mail_domain', 'mailDate' => 'mail_date', 'mailSubject' => 'mail_subject', 'mailAccount' => 'mail_account'];
+			'mailSender' => 'mail_sender', 'mailDomain' => 'mail_domain', 'mailDate' => 'mail_date', 'mailSubject' => 'mail_subject', 'mailAccount' => 'mail_account', 'spaceId' => 'space_id'];
 		$out = [];
 		foreach ($d as $k => $v) {
 			$col = $map[$k] ?? $k;
@@ -189,6 +189,47 @@ class Store {
 	public function docs(string $uid, array $f = [], int $limit = 1000): array {
 		$q = $this->db->getQueryBuilder();
 		$q->select('d.*')->from('pf_docs', 'd')->where($q->expr()->eq('d.uid', $q->createNamedParameter($uid)));
+		return $this->filtered($q, $f, $limit);
+	}
+
+	/**
+	 * the documents of other users that lie in shared spaces the caller is a member of. The caller passes the space ids
+	 * from the membership table; nothing else is readable across users. @param list<int> $spaceIds @return list<array>
+	 */
+	public function spaceDocs(string $me, array $spaceIds, array $f = [], int $limit = 1000): array {
+		if ($spaceIds === []) {
+			return [];
+		}
+		$q = $this->db->getQueryBuilder();
+		$q->select('d.*')->from('pf_docs', 'd')->where($q->expr()->in('d.space_id', $q->createNamedParameter(array_map('intval', $spaceIds), IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($q->expr()->neq('d.uid', $q->createNamedParameter($me)));
+		return $this->filtered($q, $f, $limit);
+	}
+
+	/** only who owns a document and which space it is in, to decide access @return array{uid:string,spaceId:?int}|null */
+	public function docOwner(int $id): ?array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('uid', 'space_id')->from('pf_docs')->where($q->expr()->eq('id', $q->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		$r = $q->executeQuery()->fetch();
+		return $r === false ? null : ['uid' => (string)$r['uid'], 'spaceId' => empty($r['space_id']) ? null : (int)$r['space_id']];
+	}
+
+	/** the document a log entry belongs to, to decide access (0 = a batch) */
+	public function logDocId(int $logId): ?int {
+		$q = $this->db->getQueryBuilder();
+		$q->select('doc_id')->from('pf_log')->where($q->expr()->eq('id', $q->createNamedParameter($logId, IQueryBuilder::PARAM_INT)));
+		$r = $q->executeQuery()->fetchOne();
+		return $r === false ? null : (int)$r;
+	}
+
+	/** a document changed between personal and shared: its old history (with the old paths) goes */
+	public function deleteLogs(string $uid, int $docId): void {
+		$q = $this->db->getQueryBuilder();
+		$q->delete('pf_log')->where($q->expr()->eq('doc_id', $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
+	}
+
+	private function filtered(IQueryBuilder $q, array $f, int $limit): array {
 		if (isset($f['status'])) {
 			$st = (array)$f['status'];
 			$q->andWhere($q->expr()->in('d.status', $q->createNamedParameter($st, IQueryBuilder::PARAM_STR_ARRAY)));

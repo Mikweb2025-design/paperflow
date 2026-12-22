@@ -90,7 +90,18 @@ class FileListener implements IEventListener {
 				}
 				[$uid, $rel] = $p;
 				$inboxes = $this->settings->inboxes($uid);
-				if (!in_array(dirname($rel), $inboxes, true) || str_starts_with($node->getName(), '.') || !$this->settings->allowed($uid)) {
+				if (str_starts_with($node->getName(), '.')) {
+					return;
+				}
+				if (!in_array(dirname($rel), $inboxes, true)) {
+					// a member of a shared space wrote into its inbox: the work belongs to the owner of the folder
+					$owner = basename(dirname($rel)) === 'Inbox' ? (string)$node->getOwner()?->getUID() : '';
+					if ($owner === '' || $owner === $uid || $this->settings->spaceFolders($owner) === []) {
+						return;
+					}
+					$uid = $owner;
+				}
+				if (!$this->settings->allowed($uid)) {
 					return;
 				}
 				$this->settings->activate($uid);

@@ -28,6 +28,10 @@ final class Reset {
 	/** tables that belong to the settings: they only go when the settings go too */
 	public const SETTING_TABLES = ['pf_rules', 'pf_mail_accounts', 'pf_mail_cursors', 'pf_mail_seen', 'pf_mail_hashes'];
 
+	/** shared spaces are sharing, not data about documents: a reset leaves them, their members and their folders alone */
+	public const KEPT_TABLES = ['pf_spaces', 'pf_space_members'];
+	public const KEPT_KEYS = ['space_folders'];
+
 	/** user values that are learned or derived from the documents; everything else a user value holds is a setting */
 	public const DATA_KEYS = ['alerts_seen', 'binder_meta', 'cancellations', 'case_undo', 'change_pairs', 'corr_notes', 'expenses', 'holds', 'ocr_receipts', 'payrun_runs', 'savings', 'shares', 'story_year'];
 
@@ -57,7 +61,7 @@ final class Reset {
 	public static function keys(array $present, bool $keepSettings): array {
 		$out = [];
 		foreach ($present as $k) {
-			if (!$keepSettings || in_array($k, self::DATA_KEYS, true)) {
+			if (!in_array($k, self::KEPT_KEYS, true) && (!$keepSettings || in_array($k, self::DATA_KEYS, true))) {
 				$out[] = $k;
 			}
 		}
