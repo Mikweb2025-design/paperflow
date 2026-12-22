@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Source of docs/screenshots/store-changes.png (1600x900). Draws the real two-sheet view of js/pf-changes.js with made-up data; serve the repository root over http. -->
+<html lang="en"><head><meta charset="utf-8"><title>Paperflow store picture: What changed?</title>
+<link rel="stylesheet" href="../../../css/paperflow.css"><link rel="stylesheet" href="../../../css/pf-changes.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#eef2ff;background:#070b1d}
+body{--color-main-background:#12162e;--color-main-text:#eef2ff;--color-text-maxcontrast:#a9b2d6;background:radial-gradient(1100px 700px at 74% 30%,#25306f 0%,transparent 62%),radial-gradient(800px 600px at 0% 100%,#43185c 0%,transparent 60%),#070b1d}
+.pf-root{position:static;height:auto;background:none;overflow:visible;isolation:auto}.pf-root::before{display:none}
+.copy{position:absolute;left:76px;top:86px;width:440px}
+h1{margin:0;font-size:86px;line-height:.98;font-weight:850;letter-spacing:-.04em;color:#fff}
+.copy p{margin:26px 0 0;font-size:25px;line-height:1.42;color:#c9d3fb}
+.year{margin-top:44px}.year b{display:block;font-size:76px;line-height:1;font-weight:850;letter-spacing:-.03em;color:#ff9a62;font-variant-numeric:tabular-nums}
+.year span{display:block;margin-top:8px;font-size:23px;color:#eef2ff}
+.warn{position:absolute;left:76px;bottom:70px;width:430px;display:flex;gap:16px;align-items:center;padding:18px 20px;border-radius:20px;background:rgba(229,72,77,.16);border:1px solid rgba(255,130,134,.5);font-size:20px;line-height:1.35;color:#ffe1e2}
+.warn svg{flex:none;width:34px;height:34px;color:#ff9a9d}
+#hero{position:absolute;left:560px;top:62px;width:616px;transform:scale(1.58);transform-origin:0 0}
+#hero .pf-ch-hero{border:0;background:none;padding:0;grid-template-columns:minmax(0,1fr) 122px minmax(0,1fr)}
+#hero .pf-ch-band{fill-opacity:.62}
+</style></head><body>
+<div class="copy"><h1>What changed?</h1><p>The new letter next to last year’s. Every difference, with the sentence it stands in.</p>
+<div class="year"><b>+€34.30</b><span>per year, because the letter says yearly</span></div></div>
+<div class="warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20zM12 10v4M12 17h.01"/></svg><span>Tells you when a sender you know suddenly names another bank account.</span></div>
+<div class="pf-root"><div class="pf-ch" id="hero"></div></div>
+<script src="../../../js/pf-i18n.js"></script><script src="../../../js/pf-core.js"></script>
+<script>PF.views = PF.views || {}; PF.lang = 'en';</script><script src="../../../js/pf-changes.js"></script>
+<script>
+var f = function (o) { return Object.assign({ delta: null, pct: null, yearly: null, rolled: false }, o); };
+document.getElementById('hero').appendChild(PF.changesHero({
+  prev: { correspondent: 'Northstar Insurance', date: '2025-11-12', type: 'insurance' }, doc: { correspondent: 'Northstar Insurance', date: '2026-11-16', type: 'insurance' },
+  facts: [
+    f({ kind: 'amount', main: true, old: 41280, new: 44710, cur: 'EUR', delta: 3430, pct: 8.3, atOld: .3, atNew: .3 }),
+    f({ kind: 'notice', old: '3m', new: '1m', delta: -60, atOld: .5, atNew: .8 }),
+    f({ kind: 'amount', label: 'Excess per claim', old: 15000, new: 30000, cur: 'EUR', delta: 15000, pct: 100, atOld: .7, atNew: .4 }),
+    f({ kind: 'percent', label: 'Bicycle cover', old: 2000, new: 1000, delta: -1000, atOld: .8, atNew: .6 })
+  ] }));
+</script></body></html>

@@ -44,6 +44,7 @@ node tests/frontend/binder.test.js >/dev/null
 node tests/frontend/expiry.test.js >/dev/null
 node tests/frontend/trail.test.js >/dev/null
 node tests/frontend/tempo.test.js >/dev/null
+node tests/frontend/changes.test.js >/dev/null
 node tests/frontend/listen.test.js >/dev/null
 node tests/frontend/sign.test.js >/dev/null
 node tests/frontend/reply.test.js >/dev/null
@@ -79,7 +80,7 @@ mkdir -p "$DEST" "$OUT"
 for item in appinfo lib l10n js css img templates assets vendor composer.json composer.lock package.json package-lock.json LICENSE LICENSES THIRD_PARTY.md README.md CHANGELOG.md; do
 	[ -e "$item" ] && cp -R "$item" "$DEST/"
 done
-find "$DEST" -name '.DS_Store' -delete
+find "$DEST" \( -name '.DS_Store' -o -name '._*' \) -delete   # an AppleDouble "._X.php" in lib/Controller breaks the routes of the whole server
 
 # hygiene: no personal names, hosts or health exports in the package
 REPO_URL="https://github.com/Mikweb2025-design/paperflow"   # the only allowed public reference
@@ -97,4 +98,5 @@ rm -f "$TGZ"
 TAR_OPTS=""
 if tar --version 2>/dev/null | grep -qi bsdtar; then TAR_OPTS="--no-xattrs --no-mac-metadata"; fi
 (cd "$STAGE" && COPYFILE_DISABLE=1 tar $TAR_OPTS -czf "$TGZ" paperflow)
+if tar -tzf "$TGZ" | grep -qE '(^|/)\._'; then echo "AppleDouble files in $TGZ" >&2; rm -f "$TGZ"; exit 1; fi
 echo "$TGZ"

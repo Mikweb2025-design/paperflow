@@ -35,6 +35,11 @@ final class Recurrence {
 
 	/** "monatlich 19,99" / "premio annuo" / "per year" in a text -> period key */
 	public static function hint(string $text): ?string {
+		return self::hints($text)[0] ?? null;
+	}
+
+	/** every period named in a text, shortest first (more than one means: the text alone does not say which one an amount belongs to) @return list<string> */
+	public static function hints(string $text): array {
 		$t = Text::lower($text);
 		$map = [
 			'weekly' => '/\b(wöchentlich\w*|pro woche|settimanal\w*|a settimana|weekly|per week)\b/u',
@@ -43,12 +48,13 @@ final class Recurrence {
 			'halfyearly' => '/\b(halbjährlich\w*|semestral\w*|half-yearly|semi-annual\w*)\b/u',
 			'yearly' => '/\b(jährlich\w*|jahresbeitrag|jahresprämie|pro jahr|annu[oa]l?\w*|all\'anno|yearly|per year|annual\w*|a year)\b/u',
 		];
+		$out = [];
 		foreach ($map as $p => $re) {
 			if (preg_match($re, $t) === 1) {
-				return $p;
+				$out[] = $p;
 			}
 		}
-		return null;
+		return $out;
 	}
 
 	/** median gap in days -> period key, or null */

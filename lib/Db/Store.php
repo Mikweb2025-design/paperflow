@@ -183,7 +183,7 @@ class Store {
 	}
 
 	/**
-	 * @param array{status?:string|list<string>,type?:string,correspondent?:string,year?:string,min?:int,max?:int,q?:string,ids?:list<int>,tag?:string,dueFrom?:string,dueTo?:string} $f
+	 * @param array{status?:string|list<string>,type?:string,correspondent?:string,correspondents?:list<string>,year?:string,min?:int,max?:int,q?:string,ids?:list<int>,tag?:string,dueFrom?:string,dueTo?:string} $f
 	 * @return list<array>
 	 */
 	public function docs(string $uid, array $f = [], int $limit = 1000): array {
@@ -198,6 +198,9 @@ class Store {
 		}
 		if (!empty($f['correspondent'])) {
 			$q->andWhere($q->expr()->eq('d.correspondent', $q->createNamedParameter($f['correspondent'])));
+		}
+		if (isset($f['correspondents'])) {
+			$q->andWhere($q->expr()->in('d.correspondent', $q->createNamedParameter(array_map('strval', $f['correspondents']) ?: [''], IQueryBuilder::PARAM_STR_ARRAY)));
 		}
 		if (!empty($f['subcategory'])) {
 			// coarse match in SQL (the JSON text), exact (case-insensitive) check below
@@ -242,6 +245,17 @@ class Store {
 			$docs = array_values(array_filter($docs, static fn ($d) => mb_strtolower((string)($d['subcategory'] ?? '')) === $want));
 		}
 		return $docs;
+	}
+
+	/** every spelling of a sender the user's documents carry @return list<string> */
+	public function correspondentNames(string $uid): array {
+		$q = $this->db->getQueryBuilder();
+		$q->selectDistinct('correspondent')->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->andWhere($q->expr()->isNotNull('correspondent'));
+		$out = [];
+		foreach ($q->executeQuery()->fetchAll() as $r) {
+			$out[] = (string)$r['correspondent'];
+		}
+		return $out;
 	}
 
 	/** how many documents of the user have this type */

@@ -93,6 +93,7 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   policies with a countdown to the expiry date printed on the document, a next-12-months strip and a calendar file
   (.ics) per item. Only written dates count - an invoice's payment deadline never becomes an expiry - and an older
   card next to its replacement is marked superseded.
+* **What changed?** (0.28): a new version of a letter you already have, next to the one before it: two sheets with ribbons from old to new, every amount, unit price, percentage and notice period with its sentence, the effect per year where the period is known, a word by word text comparison and a warning when the bank account of a known sender changed.
 * **Tempo** (0.27): how fast paper gets off your desk — median days from arrival to filing per month, the senders that take longest and what is still waiting.
 * **Life trail** (0.26): every sender you ever had paperwork with as a bar from the first to the last document, a river of paper per month, active versus gone quiet, and one click to the sender.
 * **Tax package**: one click per year → ZIP with all tax-relevant documents in category folders (e.g.

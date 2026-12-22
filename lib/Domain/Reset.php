@@ -29,7 +29,7 @@ final class Reset {
 	public const SETTING_TABLES = ['pf_rules', 'pf_mail_accounts', 'pf_mail_cursors', 'pf_mail_seen', 'pf_mail_hashes'];
 
 	/** user values that are learned or derived from the documents; everything else a user value holds is a setting */
-	public const DATA_KEYS = ['alerts_seen', 'binder_meta', 'cancellations', 'case_undo', 'corr_notes', 'expenses', 'holds', 'ocr_receipts', 'payrun_runs', 'savings', 'shares', 'story_year'];
+	public const DATA_KEYS = ['alerts_seen', 'binder_meta', 'cancellations', 'case_undo', 'change_pairs', 'corr_notes', 'expenses', 'holds', 'ocr_receipts', 'payrun_runs', 'savings', 'shares', 'story_year'];
 
 	/** @param array<string,mixed> $in request values @return array{keepSettings:bool,keepFiles:bool,confirmed:bool} */
 	public static function options(array $in): array {

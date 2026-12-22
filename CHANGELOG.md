@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.28.0 - 2026-12-22
+
+- **What changed? (Insights > What changed?, and a block in every document).** When a company sends a new version of a letter
+  you already have, Paperflow puts it next to its predecessor: two sheets of paper with ribbons from old to new.
+  - The predecessor is found by sender, type, contract/policy/meter/customer number and text similarity. When two earlier
+    letters fit equally well there is no pair; you can choose the predecessor yourself, or say that there is none.
+  - Amounts, unit prices (ct/kWh), percentages, notice period, minimum term, dates and bank account: old, new, difference and
+    percent, each with the sentence it was found in on both sides. The effect per year appears only when the letter names the
+    period or at least three regular bills show it.
+  - The text word by word, without line breaks, hyphenation, page numbers, the date of the letter and typical scanning mistakes.
+  - Another bank account of a known sender leads to a calm warning, shown above the payment code of the document.
+- A letter that the duplicate check marks as a copy because its text is alike still counts as a new version here when its date
+  is a different one.
+- `bin/pack.sh` leaves out macOS `._*` files and refuses a package that contains one.
+  No database change. New: `lib/Domain/LetterFacts.php`, `lib/Domain/Predecessor.php`, `lib/Domain/TextDiff.php`,
+  `lib/Service/Changes.php`, `js/pf-changes.js`, `css/pf-changes.css`, `GET /api/changes`, `GET|POST /api/doc/{id}/changes`.
+
 ## 0.27.0 - 2026-12-20
 
 - **Tempo (Insights > Tempo).** How fast paper gets off your desk: for every filed document the time from arrival to filing,

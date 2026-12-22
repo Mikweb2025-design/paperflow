@@ -10,6 +10,7 @@ namespace OCA\Paperflow\Controller;
 use OCA\Paperflow\AppInfo\Application;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Service\Cancellations;
+use OCA\Paperflow\Service\Changes;
 use OCA\Paperflow\Service\Insights;
 use OCA\Paperflow\Service\Replies;
 use OCA\Paperflow\Service\Processor;
@@ -29,7 +30,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private Replies $replies, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -67,6 +68,23 @@ class InsightsController extends Controller {
 	#[NoAdminRequired]
 	public function expiries(): Response {
 		return $this->run(fn (string $uid) => $this->insights->expiries($uid) + ['today' => $this->insights->today()]);
+	}
+
+	/** "What changed?": the newest change of every letter that comes again */
+	#[NoAdminRequired]
+	public function changes(): Response {
+		return $this->run(fn (string $uid) => $this->changes->overview($uid));
+	}
+
+	#[NoAdminRequired]
+	public function docChanges(int $docId, bool $brief = false): Response {
+		return $this->run(fn (string $uid) => $this->changes->forDoc($uid, $docId, $brief) ?? new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
+	}
+
+	/** predecessor picked by hand: a document id, 0 for "none", null for the automatic one */
+	#[NoAdminRequired]
+	public function pickPrevious(int $docId, ?int $prev = null): Response {
+		return $this->run(fn (string $uid) => $this->changes->pick($uid, $docId, $prev) ? $this->changes->forDoc($uid, $docId) : new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND));
 	}
 
 	#[NoAdminRequired]
