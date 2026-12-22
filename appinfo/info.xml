@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.29: **shared spaces** (Settings > Spaces) - an archive you keep together with other Nextcloud users. Create a space, invite your partner, and everything scanned or uploaded into it appears for all of you with the same categories, details and search. One copy of each file, shared through Nextcloud itself; personal documents stay private. Also fixed: files dismissed with "No document" now leave the inbox at once instead of lingering there.
+
 New in 0.28: **What changed?** (Insights > What changed?, and in every document) - when a company sends a new version of a letter you already have, both lie side by side with ribbons from old to new: amounts, unit prices, percentages, notice periods, each with its sentence, the effect per year where the letter names the period, the text word by word, and a calm warning when a known sender suddenly names another bank account.
 
 New in 0.26: the **life trail** (Insights > Life trail) - every sender you ever had paperwork with as a bar from the first to the last document, a river of paper per month on top, a clear line between active senders and those that went quiet, and one click to the sender page.
@@ -47,7 +49,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.28.0</version>
+    <version>0.29.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>

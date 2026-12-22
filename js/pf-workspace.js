@@ -260,7 +260,7 @@
         bar.classList.remove('busy');
         var msg = t('ws_bulk_done', { n: r.ok, label: label });
         if (r.failed) { msg += ' ' + t('ws_bulk_failed', { n: r.failed }); var np = r.results.filter(function (x) { return x.error === 'not_payable'; }).length; if (np) { msg += ' (' + np + ' ' + t('ws_not_payable') + ')'; } }
-        PF.toast(msg, r.logId ? t('undo') : null, r.logId ? function () { PF.api('POST', '/api/undo/' + r.logId).then(function () { PF.toast(t('undo_done')); if (st.opts.refresh) { st.opts.refresh(); } }).catch(st.opts.fail); } : null, r.failed && !r.ok ? 'err' : null);
+        PF.toast(msg, r.logId ? t('undo') : null, r.logId ? function () { (r.logIds || [r.logId]).reduce(function (p, id) { return p.then(function () { return PF.api('POST', '/api/undo/' + id); }); }, Promise.resolve()).then(function () { PF.toast(t('undo_done')); if (st.opts.refresh) { st.opts.refresh(); } }).catch(st.opts.fail); } : null, r.failed && !r.ok ? 'err' : null);
         st.ids = []; st.last = null;
         if (st.opts.refresh) { st.opts.refresh(); }
       }).catch(function (e) { bar.classList.remove('busy'); if (e && e.data && (e.data.fields || [])[0] === 'invalid_folder') { PF.toast(t('ws_folder_invalid'), null, null, 'err'); } else { st.opts.fail(e); } });

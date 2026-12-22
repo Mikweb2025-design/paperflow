@@ -93,6 +93,7 @@ cancellation deadlines, and finds every word again. No external server, no cloud
   policies with a countdown to the expiry date printed on the document, a next-12-months strip and a calendar file
   (.ics) per item. Only written dates count - an invoice's payment deadline never becomes an expiry - and an older
   card next to its replacement is marked superseded.
+* **Shared spaces** (0.29): an archive you keep together with other Nextcloud users (Settings > Spaces) - create a space, invite members as editors or viewers, and documents scanned or uploaded into it show for everyone with the same categories, details and search. One copy of each file in the owner's folder, shared through Nextcloud's own sharing; personal documents stay private.
 * **What changed?** (0.28): a new version of a letter you already have, next to the one before it: two sheets with ribbons from old to new, every amount, unit price, percentage and notice period with its sentence, the effect per year where the period is known, a word by word text comparison and a warning when the bank account of a known sender changed.
 * **Tempo** (0.27): how fast paper gets off your desk — median days from arrival to filing per month, the senders that take longest and what is still waiting.
 * **Life trail** (0.26): every sender you ever had paperwork with as a bar from the first to the last document, a river of paper per month, active versus gone quiet, and one click to the sender.

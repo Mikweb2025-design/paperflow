@@ -55,7 +55,7 @@ function run(ok) {
   ok(N.TABS.filter((x) => x.badge).map((x) => x.id).join() === 'inbox,review', 'badges only on Inbox and Review');
   ok(N.PHONE_TABS.join() === 'inbox,review,archive,insights', 'four phone tabs');
   ok(N.INSIGHTS.join() === 'overview,changes,radar,money,income,flow,payrun,binder,subscriptions,warranties,expiry,trail,tempo,tax,expenses,savings,year,retention', 'insights pills in order');
-  ok(N.SETTINGS.join() === 'general,rules,scanning,mailin,guide,about', 'settings pills');
+  ok(N.SETTINGS.join() === 'general,spaces,rules,scanning,mailin,guide,about', 'settings pills');
 
   /* routes, including the hashes of 0.3.0 */
   const r = (h) => N.resolveHash(h);
@@ -93,6 +93,7 @@ function run(ok) {
   require(path.join(root, 'js/pf-flow.js'));
   require(path.join(root, 'js/pf-income.js'));
   require(path.join(root, 'js/pf-radar.js'));
+  require(path.join(root, 'js/pf-spaces.js'));
   const src = fs.readFileSync(path.join(root, 'js/pf-nav.js'), 'utf8'), used = new Set();
   for (const x of src.matchAll(/\bL\('([a-z0-9_]+)'/g)) { used.add(x[1]); }
   for (const id of N.TABS.map((x) => x.id)) { used.add('nav_' + id); }

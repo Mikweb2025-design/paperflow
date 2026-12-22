@@ -1,0 +1,16 @@
+/* Paperflow - Shared spaces (issue #30) */
+.pf-sp { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.pf-sp-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.pf-sp-field { display: grid; gap: 4px; flex: 1 1 200px; font-size: 13px; font-weight: 600; }
+.pf-sp-members { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.pf-sp-members li { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.pf-sp-who { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pf-sp-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-top: 14px; }
+.pf-sp-danger { color: var(--pf-bad); margin-left: auto; }
+.pf-sp-dest { align-items: center; margin-bottom: 12px; }
+.pf-sp-dest-label { font-size: 13px; font-weight: 600; margin-right: 4px; }
+.pf-sp-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--pf-accent); background: color-mix(in srgb, var(--pf-accent) 14%, transparent); }
+.pf-sp-where { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.pf-sp-where .pf-input { max-width: 260px; }
+.pf-sheet.pf-readonly .pf-form { pointer-events: none; opacity: .75; }
+.pf-sheet.pf-readonly .pf-sheet-actions, .pf-sheet.pf-readonly .pf-sheet-side > .pf-note .pf-btn, .pf-sheet.pf-readonly .pf-sheet-tools button { display: none; }

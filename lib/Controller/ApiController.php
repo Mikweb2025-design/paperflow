@@ -120,7 +120,7 @@ class ApiController extends Controller {
 					if (($d['filedAt'] ?? 0) >= $since) {
 						$recent[] = $d;
 					}
-				} elseif ($d['status'] === 'review') {
+				} elseif ($d['status'] === 'review' && empty($d['readOnly'])) {
 					$review[] = $this->processor->present($d);
 				} elseif ($d['status'] === 'error') {
 					$errors[] = $this->processor->present($d);

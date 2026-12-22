@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.29.0 - 2026-12-22
+
+- **Shared spaces (Settings > Spaces; issue #30, phase 1).** An archive you keep together with other Nextcloud users:
+  create a space (for example "Home"), invite a user as editor or viewer, and documents scanned or uploaded into it
+  appear for all members with the same categories, details, search and archive numbers. There is one copy of each
+  file, in the owner's `Paperflow/Spaces/<name>` folder, shared through Nextcloud's own sharing. Personal documents
+  stay private; the archive gains an All / Personal / Shared filter, documents carry a space badge, and the owner
+  can move an own document into a space or back from the document view. Viewers see shared documents read-only.
+  The upload destination in the inbox and the destination on the phone scanner page can be set per space.
+- **Fix: "No document" no longer leaves files in the inbox (issue #31).** A dismissed file that still waits in an
+  inbox moves to `Paperflow/Removed` at once (with Undo), instead of staying behind as a leftover the inbox page
+  does not show. Files that older versions left behind are swept out of the inbox once when Paperflow next runs.
+- Database change: new tables `pf_spaces` and `pf_space_members`, a `space_id` column on documents, rules and
+  memory. New: `lib/Service/Spaces.php`, `lib/Db/SpaceStore.php`, `lib/Domain/SpaceRules.php`, `js/pf-spaces.js`,
+  `css/pf-spaces.css`, `GET|POST|DELETE /api/spaces...`, `POST /api/doc/{id}/space`.
+
 ## 0.28.0 - 2026-12-22
 
 - **What changed? (Insights > What changed?, and a block in every document).** When a company sends a new version of a letter

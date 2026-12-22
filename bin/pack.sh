@@ -50,6 +50,7 @@ node tests/frontend/sign.test.js >/dev/null
 node tests/frontend/reply.test.js >/dev/null
 node tests/frontend/autopilot.test.js >/dev/null
 node tests/frontend/reset.test.js >/dev/null
+node tests/frontend/spaces.test.js >/dev/null
 node tests/frontend/guide.test.js >/dev/null
 node tests/frontend/asn.test.js >/dev/null
 node tests/frontend/flow.test.js >/dev/null

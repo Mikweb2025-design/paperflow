@@ -37,6 +37,7 @@ $nonce = (string)($_['cspNonce'] ?? '');
 	data-scan-auto="<?php p($_['scanAuto'] ? '1' : '0'); ?>"
 	data-uid="<?php p($_['uid']); ?>"
 	data-inbox="<?php p($_['inbox']); ?>"
+	data-spaces="<?php p($_['spaces']); ?>"
 	data-dav="<?php p($_['dav']); ?>"
 	data-app="<?php p($_['app']); ?>"
 	data-sw="<?php p($_['sw']); ?>"

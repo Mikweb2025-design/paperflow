@@ -52,6 +52,7 @@ class ScanController extends Controller {
 		private IURLGenerator $urls,
 		private IAppManager $apps,
 		private ModuleRegistry $modules,
+		private \OCA\Paperflow\Service\Spaces $spaces,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -75,6 +76,9 @@ class ScanController extends Controller {
 			'title' => self::NAME[$lang] ?? self::NAME['en'],
 			'uid' => $uid,
 			'inbox' => $this->settings->inbox($uid),
+			// other places a scan may go to: shared spaces this user can add to
+			'spaces' => json_encode(array_values(array_map(fn (array $s) => ['id' => $s['id'], 'name' => $s['name'], 'inbox' => $s['inbox']],
+				array_filter($this->spaces->list($uid), fn (array $s) => $s['inbox'] !== null && $s['role'] === 'editor'))), JSON_UNESCAPED_UNICODE),
 			'dav' => $this->urls->linkTo('', 'remote.php') . '/dav/files/' . rawurlencode($uid),
 			'app' => $this->urls->linkToRoute('paperflow.page.index'),
 			'scan' => $scan,

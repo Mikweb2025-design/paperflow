@@ -14,7 +14,7 @@
   ];
   NAV.PHONE_TABS = ['inbox', 'review', 'archive', 'insights'];
   NAV.INSIGHTS = ['overview', 'changes', 'radar', 'money', 'income', 'flow', 'payrun', 'binder', 'subscriptions', 'warranties', 'expiry', 'trail', 'tempo', 'tax', 'expenses', 'savings', 'year', 'retention'];
-  NAV.SETTINGS = ['general', 'rules', 'scanning', 'mailin', 'guide', 'about'];
+  NAV.SETTINGS = ['general', 'spaces', 'rules', 'scanning', 'mailin', 'guide', 'about'];
   /* hashes of earlier versions keep working: they redirect to their new place */
   NAV.LEGACY = { overview: 'insights', cashflow: 'insights/money', subscriptions: 'insights/subscriptions', warranties: 'insights/warranties', tax: 'insights/tax', rules: 'settings/rules' };
 

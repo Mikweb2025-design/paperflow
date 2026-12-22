@@ -55,7 +55,7 @@
       saved_title: 'In your Inbox', saved_text: '{name} has arrived. Paperflow reads and files it in a moment.', open_app: 'Open Paperflow', scan_more: 'Scan another',
       err_denied: 'Camera access is blocked. Allow the camera for this site in the browser settings, then try again.', err_nocam: 'No camera found on this device.', err_insecure: 'The camera only works over a secure (https) connection.',
       err_camera: 'The camera could not be started: {error}', err_upload: 'Upload failed: {error}', retry: 'Try again', pick: 'Choose photos', install: 'Install', install_ios: 'Tap Share, then “Add to Home Screen”.', install_browser: 'Open your browser menu and choose “Install app” or “Add to Home screen”, if available.',
-      empty: 'No pages yet', discard: 'Discard {n} scanned pages?', offline: 'You are offline. Connect and tap “Try again”.', to_inbox: 'Goes to {path}'
+      empty: 'No pages yet', discard: 'Discard {n} scanned pages?', offline: 'You are offline. Connect and tap “Try again”.', to_inbox: 'Goes to {path}', dest: 'Destination', dest_personal: 'Personal'
     },
     de: {
       ocr_enabled: "Text in diesem Browser erkennen",
@@ -103,7 +103,7 @@
       saved_title: 'Im Posteingang', saved_text: '{name} ist angekommen. Paperflow liest und sortiert es gleich ein.', open_app: 'Paperflow öffnen', scan_more: 'Weiteres scannen',
       err_denied: 'Der Kamerazugriff ist blockiert. Erlaube die Kamera für diese Seite in den Browser-Einstellungen und versuche es erneut.', err_nocam: 'Auf diesem Gerät wurde keine Kamera gefunden.', err_insecure: 'Die Kamera funktioniert nur über eine sichere (https) Verbindung.',
       err_camera: 'Die Kamera konnte nicht gestartet werden: {error}', err_upload: 'Hochladen fehlgeschlagen: {error}', retry: 'Erneut versuchen', pick: 'Fotos auswählen', install: 'Installieren', install_ios: 'Tippe auf Teilen und dann „Zum Home-Bildschirm“.', install_browser: 'Öffne das Browsermenü und wähle, falls verfügbar, „App installieren“ oder „Zum Startbildschirm hinzufügen“.',
-      empty: 'Noch keine Seiten', discard: '{n} gescannte Seiten verwerfen?', offline: 'Du bist offline. Verbinde dich und tippe auf „Erneut versuchen“.', to_inbox: 'Landet in {path}'
+      empty: 'Noch keine Seiten', discard: '{n} gescannte Seiten verwerfen?', offline: 'Du bist offline. Verbinde dich und tippe auf „Erneut versuchen“.', to_inbox: 'Landet in {path}', dest: 'Ziel', dest_personal: 'Persönlich'
     },
     it: {
       ocr_enabled: "Riconosci testo nel browser",
@@ -151,7 +151,7 @@
       saved_title: 'Nella posta in arrivo', saved_text: '{name} è arrivato. Paperflow lo legge e lo archivia tra un attimo.', open_app: 'Apri Paperflow', scan_more: 'Scansiona un altro',
       err_denied: 'L’accesso alla fotocamera è bloccato. Consenti la fotocamera per questo sito nelle impostazioni del browser e riprova.', err_nocam: 'Nessuna fotocamera trovata su questo dispositivo.', err_insecure: 'La fotocamera funziona solo con una connessione sicura (https).',
       err_camera: 'Impossibile avviare la fotocamera: {error}', err_upload: 'Caricamento non riuscito: {error}', retry: 'Riprova', pick: 'Scegli foto', install: 'Installa', install_ios: 'Tocca Condividi, poi «Aggiungi a Home».', install_browser: 'Apri il menu del browser e scegli «Installa app» o «Aggiungi alla schermata Home», se disponibile.',
-      empty: 'Ancora nessuna pagina', discard: 'Scartare {n} pagine scansionate?', offline: 'Sei offline. Connettiti e tocca «Riprova».', to_inbox: 'Finisce in {path}'
+      empty: 'Ancora nessuna pagina', discard: 'Scartare {n} pagine scansionate?', offline: 'Sei offline. Connettiti e tocca «Riprova».', to_inbox: 'Finisce in {path}', dest: 'Destinazione', dest_personal: 'Personali'
     }
   };
   V.STRINGS = STR;
@@ -1068,6 +1068,13 @@
     var ds = rootEl.dataset;
     this.root = rootEl;
     this.cfg = { uid: ds.uid || '', inbox: ds.inbox || 'Paperflow/Inbox', dav: ds.dav || '', token: ds.requesttoken || '', app: ds.app || '/', sw: ds.sw || '', scope: ds.scope || '' };
+    /* shared spaces as further destinations; ?space=<id> (from Settings > Spaces) preselects one */
+    this.cfg.personalInbox = this.cfg.inbox;
+    this.cfg.spaces = [];
+    try { this.cfg.spaces = JSON.parse(ds.spaces || '[]'); } catch (e) { /* no spaces */ }
+    var want = /[?&]space=(\d+)/.exec((root.location && root.location.search) || '');
+    var preset = want && this.cfg.spaces.filter(function (x) { return x.id === +want[1]; })[0];
+    if (preset) { this.cfg.inbox = preset.inbox; }
     V.lang = STR[ds.lang] ? ds.lang : ((navigator.language || 'en').slice(0, 2) in STR ? (navigator.language || 'en').slice(0, 2) : 'en');
     document.documentElement.lang = V.lang;
     this.useOcr = ds.browserOcr === '1' && !!root.PFScanOcr && root.PF.browserOcr.support().supported;
@@ -1862,7 +1869,8 @@
     var self = this, rv = this.review;
     var keepName = this.nameInput ? this.nameInput.value : V.defaultName();
     var n = this.pages.length;
-    var available = this.root.dataset.browserOcr === '1' && !!root.PFScanOcr && root.PF.browserOcr.support().supported;
+    /* reading on the phone stores into the personal inbox only; a shared scan is read by the server */
+    var available = this.root.dataset.browserOcr === '1' && !!root.PFScanOcr && root.PF.browserOcr.support().supported && this.cfg.inbox === this.cfg.personalInbox;
     this.nameInput = el('input', { class: 'pfs-input', type: 'text', value: keepName, maxlength: '120', autocomplete: 'off', spellcheck: 'false', 'aria-label': L('filename') });
     var heading = el('h2', { tabindex: '-1', text: L('transfer_title') });
     var language = el('select', { class: 'pfs-input', 'aria-label': L('ocr_language'), onchange: function () { self.ocrLanguage = this.value; } },
@@ -1883,12 +1891,23 @@
       el('div', { class: 'pfs-review-main pfs-transfer' },
         el('strong', { class: 'pfs-transfer-count' }, icon('pages'), n === 1 ? L('page_1') : L('pages_n', { n: n })),
         el('label', { class: 'pfs-field' }, el('span', { class: 'pfs-label', text: L('filename') }), el('div', { class: 'pfs-name' }, this.nameInput, el('span', { class: 'pfs-ext', text: '.pdf' }))),
+        this.destinationField(),
         el('p', { class: 'pfs-dest' }, L('to_inbox', { path: '/' + this.cfg.inbox })),
         el('label', { class: 'pfs-switch' }, ocrToggle, el('span', { class: 'pfs-switch-ui', 'aria-hidden': 'true' }), el('span', { text: L('ocr_enabled') })),
         languageField, el('p', { class: 'pfs-dest', text: L(available ? 'ocr_limits' : 'ocr_blocked') }),
         withText, imageOnly));
     rv.scrollTop = 0;
     heading.focus();
+  };
+  P.destinationField = function () {
+    var self = this;
+    if (!this.cfg.spaces.length) { return document.createTextNode(''); }
+    var select = el('select', { class: 'pfs-input', 'aria-label': L('dest'), onchange: function () {
+      self.cfg.inbox = this.value;
+      self.showTransfer();
+    } }, [el('option', { value: this.cfg.personalInbox, text: L('dest_personal') })].concat(this.cfg.spaces.map(function (x) { return el('option', { value: x.inbox, text: x.name }); })));
+    select.value = this.cfg.inbox;
+    return el('label', { class: 'pfs-field' }, el('span', { class: 'pfs-label', text: L('dest') }), el('div', { class: 'pfs-name' }, select));
   };
   P.setMode = function (m) {
     if (this.mode === m) { return; }
