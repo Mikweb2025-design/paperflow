@@ -14,6 +14,8 @@ use OCA\Paperflow\Service\Changes;
 use OCA\Paperflow\Service\Insights;
 use OCA\Paperflow\Service\Replies;
 use OCA\Paperflow\Service\Processor;
+use OCA\Paperflow\Service\Spaces;
+use OCA\Paperflow\Service\Threads;
 use OCA\Paperflow\Service\Settings;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -30,7 +32,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Spaces $spaces, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -42,6 +44,8 @@ class InsightsController extends Controller {
 		try {
 			$r = $fn($uid);
 			return $r instanceof Response ? $r : new JSONResponse($r);
+		} catch (\OCP\Files\NotFoundException) {
+			return new JSONResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			$this->logger->error('Paperflow insights: ' . $e->getMessage(), ['app' => 'paperflow', 'exception' => $e]);
 			return new JSONResponse(['error' => 'server'], Http::STATUS_INTERNAL_SERVER_ERROR);
@@ -68,6 +72,30 @@ class InsightsController extends Controller {
 	#[NoAdminRequired]
 	public function expiries(): Response {
 		return $this->run(fn (string $uid) => $this->insights->expiries($uid) + ['today' => $this->insights->today()]);
+	}
+
+	/** "Red thread": the correspondences behind the reference numbers, and whose turn it is */
+	#[NoAdminRequired]
+	public function threads(string $q = ''): Response {
+		return $this->run(fn (string $uid) => $this->threads->overview($uid, $q));
+	}
+
+	#[NoAdminRequired]
+	public function docThreads(int $docId): Response {
+		return $this->run(function (string $uid) use ($docId) {
+			$this->spaces->actor($uid, $docId);
+			return $this->threads->forDoc($uid, $docId);
+		});
+	}
+
+	/** "I have answered this": the user's own mark, also on a shared document */
+	#[NoAdminRequired]
+	public function answered(int $docId, bool $on = true): Response {
+		return $this->run(function (string $uid) use ($docId, $on) {
+			$this->spaces->actor($uid, $docId);
+			$this->threads->mark($uid, $docId, $on);
+			return ['ok' => true];
+		});
 	}
 
 	/** "What changed?": the newest change of every letter that comes again */

@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.31: the **red thread** (Insights > Red thread) - a claim, invoice or contract number is followed through every letter that carries it, woven into one story with what arrived on one side and your side on the other, and a ball of yarn that shows whose turn it is: a bill to pay, a letter waiting for your answer, or their silence after your last step.
+
 New in 0.30: shared spaces grow up - Paperflow **learns** per sender whether their documents belong in a space or stay personal, routes the next one there by itself when sure (and suggests it in review when not), **reminds every member** of due dates and warranty ends, rules can belong to one space or move documents into one, cases and expense reports can hold shared documents, and the history shows who changed what. Admins can switch spaces off entirely.
 
 New in 0.29: **shared spaces** (Settings > Spaces) - an archive you keep together with other Nextcloud users. Create a space, invite your partner, and everything scanned or uploaded into it appears for all of you with the same categories, details and search. One copy of each file, shared through Nextcloud itself; personal documents stay private. Also fixed: files dismissed with "No document" now leave the inbox at once instead of lingering there.
@@ -51,7 +53,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.30.0</version>
+    <version>0.31.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -66,11 +68,11 @@ Optional AI refinement uses only the text-generation provider configured in your
     <bugs>https://github.com/Mikweb2025-design/paperflow/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/paperflow.git</repository>
     <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-hero.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-hero.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-thread.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-changes.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-trail.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-expiry.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-review.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/redesign-archive.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>

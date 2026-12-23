@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.31.0 - 2026-12-23
+
+- **Red thread (Insights > Red thread, and a pointer in every document).** A reference number that stands in more than one
+  letter becomes one story, woven between what arrived and your side.
+  - Claim, file, order, invoice, policy, contract, meter and customer numbers. Claim and file numbers join letters of
+    different senders (insurer, garage, lawyer); the others stay with their sender. Bank statements join a thread when they
+    quote its number. Every letter shows the line the number was found in.
+  - Whose turn: an unpaid due date, or a written request with a date ("please reply within 14 days", "entro il ..."),
+    puts the ball with you; your own letter or "I have answered this" puts it with them, with the days since.
+  - Type any number to find it, and copy the whole thread as a few lines for a phone call.
+  - Limits: a request is recognised from fixed phrasings in German, Italian and English, so some are missed; "paid" is the
+    paid mark of the document.
+  No database change (the answered marks are a user value). New: `lib/Domain/Thread.php`, `lib/Service/Threads.php`,
+  `js/pf-thread.js`, `css/pf-thread.css`, `GET /api/threads`, `GET /api/doc/{id}/threads`, `POST /api/doc/{id}/answered`.
+
 ## 0.30.0 - 2026-12-22
 
 - **Shared spaces learn where a document belongs (issue #30, phase 2).** Paperflow counts, per sender (and per type),
