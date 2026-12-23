@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { about: 'sparkle', overview: 'chart', changes: 'copy', thread: 'link', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', binder: 'shield', subscriptions: 'repeat', warranties: 'shield', expiry: 'id', trail: 'clock', tempo: 'clock', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', spaces: 'users', rules: 'rules', scanning: 'camera', mailin: 'mail' };
+  var SUB_ICONS = { about: 'sparkle', overview: 'chart', changes: 'copy', thread: 'link', pieces: 'puzzle', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', binder: 'shield', subscriptions: 'repeat', warranties: 'shield', expiry: 'id', trail: 'clock', tempo: 'clock', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', spaces: 'users', rules: 'rules', scanning: 'camera', mailin: 'mail' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -111,7 +111,7 @@
     }
   }
 
-  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/changes', 'changes'], ['insights/thread', 'thread'], ['insights/money', 'money'], ['insights/radar', 'radar'], ['insights/income', 'income'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/binder', 'binder'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/expiry', 'expiry'], ['insights/trail', 'trail'], ['insights/tempo', 'tempo'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
+  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/changes', 'changes'], ['insights/thread', 'thread'], ['insights/pieces', 'pieces'], ['insights/money', 'money'], ['insights/radar', 'radar'], ['insights/income', 'income'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/binder', 'binder'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/expiry', 'expiry'], ['insights/trail', 'trail'], ['insights/tempo', 'tempo'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
     ['insights/savings', 'savings'], ['insights/year', 'year'], ['insights/retention', 'retention'], ['settings', 'settings'], ['settings/rules', 'rules'], ['settings/scanning', 'scanning']];
   function paletteItems() {
     var items = [];
@@ -992,7 +992,7 @@
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
     var c2 = Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } });
-    var fn = ({ overview: viewOverview, changes: PF.views.changes, thread: PF.views.thread, money: PF.views.cashflow, radar: PF.views.radar, income: PF.views.income, flow: PF.views.flow, payrun: PF.views.payrun, binder: PF.views.binder, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, expiry: PF.views.expiry, trail: PF.views.trail, tempo: PF.views.tempo, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
+    var fn = ({ overview: viewOverview, changes: PF.views.changes, thread: PF.views.thread, pieces: PF.views.pieces, money: PF.views.cashflow, radar: PF.views.radar, income: PF.views.income, flow: PF.views.flow, payrun: PF.views.payrun, binder: PF.views.binder, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, expiry: PF.views.expiry, trail: PF.views.trail, tempo: PF.views.tempo, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
     if (fn) { fn(body, c2); }
   }
 

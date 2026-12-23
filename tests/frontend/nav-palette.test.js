@@ -54,7 +54,7 @@ function run(ok) {
   ok(N.TABS.map((x) => x.id).join() === 'inbox,review,archive,insights,settings', 'five tabs');
   ok(N.TABS.filter((x) => x.badge).map((x) => x.id).join() === 'inbox,review', 'badges only on Inbox and Review');
   ok(N.PHONE_TABS.join() === 'inbox,review,archive,insights', 'four phone tabs');
-  ok(N.INSIGHTS.join() === 'overview,changes,thread,radar,money,income,flow,payrun,binder,subscriptions,warranties,expiry,trail,tempo,tax,expenses,savings,year,retention', 'insights pills in order');
+  ok(N.INSIGHTS.join() === 'overview,changes,thread,pieces,radar,money,income,flow,payrun,binder,subscriptions,warranties,expiry,trail,tempo,tax,expenses,savings,year,retention', 'insights pills in order');
   ok(N.SETTINGS.join() === 'general,spaces,rules,scanning,mailin,guide,about', 'settings pills');
 
   /* routes, including the hashes of 0.3.0 */
@@ -90,6 +90,7 @@ function run(ok) {
   require(path.join(root, 'js/pf-tempo.js'));
   require(path.join(root, 'js/pf-changes.js'));
   require(path.join(root, 'js/pf-thread.js'));
+  require(path.join(root, 'js/pf-pieces.js'));
   require(path.join(root, 'js/pf-guide.js'));
   require(path.join(root, 'js/pf-flow.js'));
   require(path.join(root, 'js/pf-income.js'));

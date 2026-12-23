@@ -16,6 +16,7 @@ use OCA\Paperflow\Service\Replies;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Spaces;
 use OCA\Paperflow\Service\Threads;
+use OCA\Paperflow\Service\Pieces;
 use OCA\Paperflow\Service\Settings;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -32,7 +33,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Spaces $spaces, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private Spaces $spaces, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -96,6 +97,18 @@ class InsightsController extends Controller {
 			$this->threads->mark($uid, $docId, $on);
 			return ['ok' => true];
 		});
+	}
+
+	/** "Missing pieces": regular paperwork and the months that are not there */
+	#[NoAdminRequired]
+	public function pieces(): Response {
+		return $this->run(fn (string $uid) => $this->pieces->overview($uid));
+	}
+
+	/** "I do not need this": the user's own mark, for one month or a whole series */
+	#[NoAdminRequired]
+	public function skipPiece(string $series = '', string $ym = '', bool $on = true): Response {
+		return $this->run(fn (string $uid) => $this->pieces->mark($uid, $series, $ym, $on) ? ['ok' => true] : new JSONResponse(['error' => 'bad_request'], Http::STATUS_BAD_REQUEST));
 	}
 
 	/** "What changed?": the newest change of every letter that comes again */

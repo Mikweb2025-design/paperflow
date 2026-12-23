@@ -9,6 +9,8 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 
 ![The sorting machine at work](docs/screenshots/sorting.gif)
 
+![Missing pieces: a year of paperwork as a puzzle, with the holes](docs/screenshots/store-pieces.png)
+
 ![Red thread: one claim number through every letter, and whose turn it is](docs/screenshots/store-thread.png)
 
 | | |
@@ -25,6 +27,7 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 
 **Inbox → understanding → archive**
 
+* **Missing pieces** (0.32): payslips, bank statements and regular bills as one puzzle per year; the holes are the months that are not in your archive, with proof and a ready request for a copy.
 * **Inbox folder** per user (`/Paperflow/Inbox`, configurable): upload in the app (drag & drop), from the desktop
   client, or point the phone's auto-upload at it. A file listener queues the new file at once, a background job
   checks every 5 minutes, and "Sort now" runs the animated sorting machine live.

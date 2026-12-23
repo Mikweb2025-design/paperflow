@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.0 - 2026-12-23
+
+- **Missing pieces (Insights > Missing pieces).** Paperwork that comes in a rhythm (payslips, bank statements, regular
+  bills, insurance and tax letters) is drawn as one puzzle per year; a hole is a month that should be there and is not.
+  - A sender becomes a series only when its dates show a clear monthly, quarterly, half-yearly or yearly rhythm (four
+    documents for monthly, three otherwise). Payslips and bank statements count for the month they say they are for.
+  - Nothing is assumed before the first document. Holes between two documents are "missing", overdue ones at the end
+    "not arrived yet"; a series with too many of those is taken as ended and reports nothing further.
+  - Every hole links the piece before and after, names the usual amount when it is stable, shows the gap in the printed
+    statement numbers where there is one, and copies a short request for a copy.
+  - "I do not need this" per month, or stop watching a whole series; both can be taken back.
+  - Limits: a change of rhythm (monthly to quarterly) can show false holes until marked; series need the sender to be
+    set; the newest 3000 documents are read.
+  No database change (the marks are a user value). New: `lib/Domain/Gaps.php`, `lib/Service/Pieces.php`,
+  `js/pf-pieces.js`, `css/pf-pieces.css`, `GET /api/pieces`, `POST /api/pieces/skip`.
+
 ## 0.31.0 - 2026-12-23
 
 - **Red thread (Insights > Red thread, and a pointer in every document).** A reference number that stands in more than one

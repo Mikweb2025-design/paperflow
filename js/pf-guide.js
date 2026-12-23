@@ -113,7 +113,7 @@
     { id: 'areas', title: 'gd_s_areas', items: [
       e('inbox', 'nav_inbox', 'nvd_inbox', '#inbox'), e('review', 'nav_review', 'nvd_review', '#review'), e('archive', 'nav_archive', 'nvd_archive', '#archive'),
       e('insights', 'nav_insights', 'nvd_insights', '#insights'), e('settings', 'nav_settings', 'nvd_settings', '#settings')] },
-    { id: 'insights', title: 'gd_s_insights', items: ['changes', 'thread', 'radar', 'money', 'income', 'flow', 'payrun', 'binder', 'subscriptions', 'warranties', 'expiry', 'trail', 'tempo', 'tax', 'expenses', 'savings', 'year', 'retention']
+    { id: 'insights', title: 'gd_s_insights', items: ['changes', 'thread', 'pieces', 'radar', 'money', 'income', 'flow', 'payrun', 'binder', 'subscriptions', 'warranties', 'expiry', 'trail', 'tempo', 'tax', 'expenses', 'savings', 'year', 'retention']
       .map(function (s) { return e('in_' + s, 'sub_' + s, 'nvd_' + s, '#insights/' + s); }) },
     { id: 'features', title: 'gd_s_features', items: [
       e('f_cases', 'cs_title', 'gd_x_cases', '#cases'), e('f_stack', 'sc_stack', 'gd_x_stack', '#settings/scanning'), e('f_rules', 'sub_rules', 'gd_x_rules', '#settings/rules'),

@@ -57,6 +57,8 @@ return [
 		['name' => 'insights#threads', 'url' => '/api/threads', 'verb' => 'GET'],
 		['name' => 'insights#docThreads', 'url' => '/api/doc/{docId}/threads', 'verb' => 'GET', 'requirements' => ['docId' => '\d+']],
 		['name' => 'insights#answered', 'url' => '/api/doc/{docId}/answered', 'verb' => 'POST', 'requirements' => ['docId' => '\d+']],
+		['name' => 'insights#pieces', 'url' => '/api/pieces', 'verb' => 'GET'],
+		['name' => 'insights#skipPiece', 'url' => '/api/pieces/skip', 'verb' => 'POST'],
 		['name' => 'insights#changes', 'url' => '/api/changes', 'verb' => 'GET'],
 		['name' => 'insights#docChanges', 'url' => '/api/doc/{docId}/changes', 'verb' => 'GET', 'requirements' => ['docId' => '\d+']],
 		['name' => 'insights#pickPrevious', 'url' => '/api/doc/{docId}/changes', 'verb' => 'POST', 'requirements' => ['docId' => '\d+']],
