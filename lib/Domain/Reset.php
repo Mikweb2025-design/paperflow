@@ -23,7 +23,7 @@ final class Reset {
 	public const TOKEN = 'RESET';
 
 	/** tables that are always emptied for the user */
-	public const DATA_TABLES = ['pf_docs', 'pf_text', 'pf_log', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases', 'pf_mail_runs'];
+	public const DATA_TABLES = ['pf_docs', 'pf_text', 'pf_log', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases', 'pf_mail_runs', 'pf_reminder_sent', 'pf_space_memory'];
 
 	/** tables that belong to the settings: they only go when the settings go too */
 	public const SETTING_TABLES = ['pf_rules', 'pf_mail_accounts', 'pf_mail_cursors', 'pf_mail_seen', 'pf_mail_hashes'];

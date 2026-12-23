@@ -57,7 +57,7 @@ final class DismissStore extends Store {
 	public function docs(string $uid, array $f = [], int $limit = 1000): array {
 		return array_values(array_filter($this->docs, fn ($d) => in_array($d['status'], (array)$f['status'], true)));
 	}
-	public function addLog(string $uid, int $docId, string $kind, array $entries, int $now): int { $this->logs[] = [$docId, $kind, $entries]; return count($this->logs); }
+	public function addLog(string $uid, int $docId, string $kind, array $entries, int $now, ?string $actor = null): int { $this->logs[] = [$docId, $kind, $entries]; return count($this->logs); }
 }
 
 /** issue #31: a dismissed document must not stay in the inbox */
@@ -67,6 +67,7 @@ class DismissTest extends TestCase {
 			public function __construct() {}
 			public function inbox(string $uid): string { return 'Paperflow/Inbox'; }
 			public function spaceFolders(string $uid): array { return [1 => 'Paperflow/Spaces/Home']; }
+			public function spacesEnabled(): bool { return true; }
 		};
 		return new class($tree, $store, $settings) extends Processor {
 			public function __construct(private DismissTree $tree, Store $store, Settings $settings) {

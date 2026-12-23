@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.30: shared spaces grow up - Paperflow **learns** per sender whether their documents belong in a space or stay personal, routes the next one there by itself when sure (and suggests it in review when not), **reminds every member** of due dates and warranty ends, rules can belong to one space or move documents into one, cases and expense reports can hold shared documents, and the history shows who changed what. Admins can switch spaces off entirely.
+
 New in 0.29: **shared spaces** (Settings > Spaces) - an archive you keep together with other Nextcloud users. Create a space, invite your partner, and everything scanned or uploaded into it appears for all of you with the same categories, details and search. One copy of each file, shared through Nextcloud itself; personal documents stay private. Also fixed: files dismissed with "No document" now leave the inbox at once instead of lingering there.
 
 New in 0.28: **What changed?** (Insights > What changed?, and in every document) - when a company sends a new version of a letter you already have, both lie side by side with ribbons from old to new: amounts, unit prices, percentages, notice periods, each with its sentence, the effect per year where the letter names the period, the text word by word, and a calm warning when a known sender suddenly names another bank account.
@@ -49,7 +51,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.29.0</version>
+    <version>0.30.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\Db\CaseStore;
+use OCA\Paperflow\Db\SpaceStore;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Dates;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -15,7 +16,27 @@ use OCP\Notification\IManager;
 
 /** Sends one notification per document and due date, "remind_days" before the date (also when the date is close already). */
 class Reminders {
-	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time, private Cancellations $cancellations, private CaseStore $caseStore) {
+	public function __construct(private Store $store, private IManager $notifications, private Settings $settings, private ITimeFactory $time, private Cancellations $cancellations, private CaseStore $caseStore, private SpaceStore $spaces) {
+	}
+
+	/** who gets a shared document's reminders: the owner and every member (phase 3); personal documents only their owner @return list<string> */
+	private function recipients(array $d): array {
+		if (empty($d['spaceId']) || !$this->settings->spacesEnabled()) {
+			return [(string)$d['uid']];
+		}
+		$s = $this->spaces->get((int)$d['spaceId']);
+		if ($s === null) {
+			return [(string)$d['uid']];
+		}
+		return array_values(array_unique(array_merge([(string)$s['owner']], array_column($this->spaces->members((int)$d['spaceId']), 'uid'))));
+	}
+
+	private function notify(string $ruid, string $object, string $id, string $subject, array $params): void {
+		$n = $this->notifications->createNotification();
+		$n->setApp('paperflow')->setUser($ruid)->setObject($object, $id);
+		$this->notifications->markProcessed($n);
+		$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject($subject, $params);
+		$this->notifications->notify($n);
 	}
 
 	/** @return int notifications sent */
@@ -24,23 +45,35 @@ class Reminders {
 		$sent = 0;
 		$days = [];
 		foreach ($this->store->dueForReminder($today, Dates::addDays($today, 90)) as $d) {
-			$uid = $d['uid'];
-			if (!isset($days[$uid])) {
-				$days[$uid] = $this->settings->allowed($uid) ? (int)$this->settings->get($uid, 'remind_days') : -1;
-			}
-			if ($days[$uid] < 0 || !empty($d['dupOf']) || $d['reminded'] === $d['due'] || Dates::diffDays($today, $d['due']) > $days[$uid]) {
+			if (!empty($d['dupOf'])) {
 				continue;
 			}
-			$n = $this->notifications->createNotification();
-			$n->setApp('paperflow')->setUser($uid)->setObject('doc', (string)$d['id']);
-			$this->notifications->markProcessed($n);
-			$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('due', [
-				'kind' => $d['dueKind'] ?? 'payment', 'due' => $d['due'], 'correspondent' => $d['correspondent'], 'type' => $d['type'],
-				'amount' => $d['amount'], 'currency' => $d['currency'], 'name' => $d['name'],
-			]);
-			$this->notifications->notify($n);
-			$this->store->updateDoc($uid, $d['id'], ['reminded' => $d['due']]);
-			$sent++;
+			$shared = !empty($d['spaceId']);
+			// personal documents keep the one "reminded" marker; shared ones track who already got theirs (pf_reminder_sent)
+			if (!$shared && $d['reminded'] === $d['due']) {
+				continue;
+			}
+			foreach ($this->recipients($d) as $ruid) {
+				if (!isset($days[$ruid])) {
+					$days[$ruid] = $this->settings->allowed($ruid) ? (int)$this->settings->get($ruid, 'remind_days') : -1;
+				}
+				if ($days[$ruid] < 0 || Dates::diffDays($today, $d['due']) > $days[$ruid]) {
+					continue;
+				}
+				if ($shared && $this->store->reminderSent((int)$d['id'], 'due', $ruid, (string)$d['due'], 0)) {
+					continue;
+				}
+				$this->notify($ruid, 'doc', (string)$d['id'], 'due', [
+					'kind' => $d['dueKind'] ?? 'payment', 'due' => $d['due'], 'correspondent' => $d['correspondent'], 'type' => $d['type'],
+					'amount' => $d['amount'], 'currency' => $d['currency'], 'name' => $d['name'], 'shared' => $shared,
+				]);
+				if ($shared) {
+					$this->store->markReminderSent((int)$d['id'], 'due', $ruid, (string)$d['due'], 0, $this->time->getTime());
+				} else {
+					$this->store->updateDoc($d['uid'], $d['id'], ['reminded' => $d['due']]);
+				}
+				$sent++;
+			}
 		}
 		return $sent + $this->warranties($today) + $this->cancellationFollowUps() + $this->yearStories($today) + $this->caseTodos($today);
 	}
@@ -116,13 +149,10 @@ class Reminders {
 		return $sent;
 	}
 
-	/** warranty ends: one notification 90, 30 and 7 days before (Warranty::REMIND) */
+	/** warranty ends: one notification 90, 30 and 7 days before (Warranty::REMIND); shared documents remind every member */
 	public function warranties(string $today): int {
 		$sent = 0;
 		foreach ($this->store->warrantiesEnding($today, Dates::addDays($today, 90)) as $d) {
-			if (!$this->settings->allowed($d['uid'])) {
-				continue;
-			}
 			$left = Dates::diffDays($today, (string)$d['warrantyEnd']);
 			$bucket = null;
 			foreach ([7, 30, 90] as $b) {
@@ -131,18 +161,30 @@ class Reminders {
 					break;
 				}
 			}
-			if ($bucket === null || ($d['wReminded'] !== null && $d['wReminded'] <= $bucket)) {
+			if ($bucket === null) {
 				continue;
 			}
-			$n = $this->notifications->createNotification();
-			$n->setApp('paperflow')->setUser($d['uid'])->setObject('warranty', (string)$d['id']);
-			$this->notifications->markProcessed($n);
-			$n->setDateTime(new \DateTime('@' . $this->time->getTime()))->setSubject('warranty', [
-				'product' => $d['product'] ?: ($d['correspondent'] ?? ''), 'end' => $d['warrantyEnd'], 'days' => $left, 'name' => $d['name'],
-			]);
-			$this->notifications->notify($n);
-			$this->store->updateDoc($d['uid'], $d['id'], ['wReminded' => $bucket]);
-			$sent++;
+			$shared = !empty($d['spaceId']);
+			if (!$shared && $d['wReminded'] !== null && $d['wReminded'] <= $bucket) {
+				continue;
+			}
+			foreach ($this->recipients($d) as $ruid) {
+				if (!$this->settings->allowed($ruid)) {
+					continue;
+				}
+				if ($shared && $this->store->reminderSent((int)$d['id'], 'warranty', $ruid, (string)$d['warrantyEnd'], $bucket)) {
+					continue;
+				}
+				$this->notify($ruid, 'warranty', (string)$d['id'], 'warranty', [
+					'product' => $d['product'] ?: ($d['correspondent'] ?? ''), 'end' => $d['warrantyEnd'], 'days' => $left, 'name' => $d['name'], 'shared' => $shared,
+				]);
+				if ($shared) {
+					$this->store->markReminderSent((int)$d['id'], 'warranty', $ruid, (string)$d['warrantyEnd'], $bucket, $this->time->getTime());
+				} else {
+					$this->store->updateDoc($d['uid'], $d['id'], ['wReminded' => $bucket]);
+				}
+				$sent++;
+			}
 		}
 		return $sent;
 	}

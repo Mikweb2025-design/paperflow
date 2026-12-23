@@ -37,6 +37,7 @@ class SpacesController extends Controller {
 		if ($uid === '' || !$this->settings->allowed($uid)) {
 			return new JSONResponse(['error' => 'forbidden'], Http::STATUS_FORBIDDEN);
 		}
+		$this->processor->setActor($uid);
 		try {
 			return new JSONResponse($fn($uid));
 		} catch (NotFoundException) {

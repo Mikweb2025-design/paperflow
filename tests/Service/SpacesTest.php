@@ -15,6 +15,17 @@ final class SpFakeSpaces extends SpaceStore {
 	public function __construct() {}
 	public function get(int $id): ?array { return $this->spaces[$id] ?? null; }
 	public function memberships(string $uid): array { return $this->members[$uid] ?? []; }
+	public function members(int $spaceId): array {
+		$out = [];
+		foreach ($this->members as $uid => $spaces) {
+			foreach ($spaces as $id => $role) {
+				if ((int)$id === $spaceId) {
+					$out[] = ['uid' => $uid, 'role' => $role];
+				}
+			}
+		}
+		return $out;
+	}
 }
 final class SpFakeStore extends Store {
 	/** 10 is shared, 11 personal */
@@ -34,12 +45,17 @@ class SpacesTest extends TestCase {
 	private SpFakeStore $store;
 	private SpFakeSpaces $spaces;
 
-	private function service(): Spaces {
+	private function service(bool $enabled = true): Spaces {
 		$this->store = new SpFakeStore();
 		$this->spaces = new SpFakeSpaces();
 		$s = (new \ReflectionClass(Spaces::class))->newInstanceWithoutConstructor();
 		(new \ReflectionProperty(Spaces::class, 'spaces'))->setValue($s, $this->spaces);
 		(new \ReflectionProperty(Spaces::class, 'store'))->setValue($s, $this->store);
+		$settings = new class ($enabled) extends \OCA\Paperflow\Service\Settings {
+			public function __construct(private bool $on) {}
+			public function spacesEnabled(): bool { return $this->on; }
+		};
+		(new \ReflectionProperty(Spaces::class, 'settings'))->setValue($s, $settings);
 		return $s;
 	}
 
@@ -83,5 +99,16 @@ class SpacesTest extends TestCase {
 		$this->assertTrue($s->withShared('vic', [])[0]['readOnly']);
 		$this->assertSame($own, $s->withShared('eve', $own), 'nobody else gets anything');
 		$this->assertSame(['eve', []], end($this->store->asked));
+	}
+
+	public function testAdminSwitchHidesSpacesFromMembers(): void {
+		$s = $this->service(false);
+		$this->assertFalse($s->enabled());
+		$this->assertSame([], $s->list('bob'), 'no spaces listed');
+		$this->assertSame([], $s->sharedDocs('bob'), 'no shared documents');
+		$this->assertTrue($this->denied(fn () => $s->actor('bob', 10, false)), 'a member loses access while spaces are off');
+		$this->assertSame('alice', $s->actor('alice', 10, true), 'the owner keeps her own documents');
+		$this->assertSame(['alice', 'bob', 'vic'], $s->recipients(1), 'reminders still know the circle');
+		$this->assertSame([], $s->recipients(99), 'unknown space has no recipients');
 	}
 }

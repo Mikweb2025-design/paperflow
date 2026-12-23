@@ -51,5 +51,11 @@ for (const l of ['de', 'it']) {
 ok(S.en.sub_spaces === 'Spaces' && S.de.sub_spaces === 'Bereiche' && S.it.sp_title === 'Spazi condivisi', 'strings are merged into the translator');
 ok(S.en.not_doc_moved && S.de.not_doc_moved && S.it.not_doc_moved, 'the "No document" moved note exists in every language');
 
+ok(SP.suggestion({ spaceId: null, fields: { scopeSuggestion: { spaceId: 2 } } }, spaces).name === 'Office', 'suggestion resolves to its space');
+ok(SP.suggestion({ spaceId: 1, fields: { scopeSuggestion: { spaceId: 2 } } }, spaces) === null, 'no suggestion when the document is already shared');
+ok(SP.suggestion({ spaceId: null, fields: {} }, spaces) === null, 'no suggestion without one from the server');
+ok(SP.suggestion(null, spaces) === null && SP.suggestion({ fields: { scopeSuggestion: { spaceId: 9 } } }, spaces) === null, 'unknown or missing suggestion space is null');
+ok(SP.errorKey('disabled') === 'sp_e_disabled', 'the admin switch has its own error text');
+
 console.log((failed ? 'FAILED' : 'OK') + ': ' + checks + ' checks, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

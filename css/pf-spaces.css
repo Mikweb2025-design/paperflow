@@ -14,3 +14,4 @@
 .pf-sp-where .pf-input { max-width: 260px; }
 .pf-sheet.pf-readonly .pf-form { pointer-events: none; opacity: .75; }
 .pf-sheet.pf-readonly .pf-sheet-actions, .pf-sheet.pf-readonly .pf-sheet-side > .pf-note .pf-btn, .pf-sheet.pf-readonly .pf-sheet-tools button { display: none; }
+.pf-sp-applies { margin-top: 12px; flex: 0 0 auto; }

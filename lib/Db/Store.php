@@ -367,18 +367,20 @@ class Store {
 
 	// ---- undo log ----------------------------------------------------------------------------------------------
 
-	public function addLog(string $uid, int $docId, string $kind, array $entries, int $now): int {
+	public function addLog(string $uid, int $docId, string $kind, array $entries, int $now, ?string $actor = null): int {
 		$q = $this->db->getQueryBuilder();
 		$q->insert('pf_log')->values([
 			'uid' => $q->createNamedParameter($uid), 'doc_id' => $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT), 'kind' => $q->createNamedParameter($kind),
 			'entries' => $q->createNamedParameter(json_encode($entries, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'created' => $q->createNamedParameter($now, IQueryBuilder::PARAM_INT),
+			// who acted when it differs from the owner of the data (shared space): null when unknown (jobs, older rows)
+			'actor' => $actor === null ? $q->createNamedParameter(null, IQueryBuilder::PARAM_NULL) : $q->createNamedParameter($actor),
 		])->executeStatement();
 		return $q->getLastInsertId();
 	}
 
 	private static function log(array $r): array {
 		return ['id' => (int)$r['id'], 'docId' => (int)$r['doc_id'], 'kind' => (string)$r['kind'], 'entries' => json_decode((string)$r['entries'], true) ?: [],
-			'created' => (int)$r['created'], 'undone' => $r['undone'] === null ? null : (int)$r['undone']];
+			'created' => (int)$r['created'], 'undone' => $r['undone'] === null ? null : (int)$r['undone'], 'actor' => $r['actor'] ?? null];
 	}
 
 	public function getLog(string $uid, int $id): ?array {
@@ -446,22 +448,53 @@ class Store {
 
 	// ---- learned memory ----------------------------------------------------------------------------------------
 
-	public function memory(string $uid): ?array {
+	/** the learned memory of one scope: $spaceId null/0 = personal, otherwise the memory of that shared space */
+	public function memory(string $uid, ?int $spaceId = null): ?array {
 		$q = $this->db->getQueryBuilder();
-		$q->select('data')->from('pf_memory')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$q->select('data')->from($spaceId ? 'pf_space_memory' : 'pf_memory')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		if ($spaceId) {
+			$q->andWhere($q->expr()->eq('space_id', $q->createNamedParameter($spaceId, IQueryBuilder::PARAM_INT)));
+		}
 		$r = $q->executeQuery()->fetch();
 		return $r === false ? null : (json_decode((string)$r['data'], true) ?: null);
 	}
 
-	public function saveMemory(string $uid, array $mem, int $now): void {
+	public function saveMemory(string $uid, array $mem, int $now, ?int $spaceId = null): void {
+		$table = $spaceId ? 'pf_space_memory' : 'pf_memory';
 		$data = json_encode($mem, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		$q = $this->db->getQueryBuilder();
-		$n = $q->update('pf_memory')->set('data', $q->createNamedParameter($data))->set('updated', $q->createNamedParameter($now, IQueryBuilder::PARAM_INT))
-			->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
-		if ($n === 0) {
-			$q = $this->db->getQueryBuilder();
-			$q->insert('pf_memory')->values(['uid' => $q->createNamedParameter($uid), 'data' => $q->createNamedParameter($data), 'updated' => $q->createNamedParameter($now, IQueryBuilder::PARAM_INT)])->executeStatement();
+		$q->update($table)->set('data', $q->createNamedParameter($data))->set('updated', $q->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+			->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		if ($spaceId) {
+			$q->andWhere($q->expr()->eq('space_id', $q->createNamedParameter($spaceId, IQueryBuilder::PARAM_INT)));
 		}
+		if ($q->executeStatement() === 0) {
+			$row = ['uid' => $uid, 'data' => $data];
+			$q = $this->db->getQueryBuilder();
+			$values = array_map(static fn ($v) => $q->createNamedParameter($v), $row) + ['updated' => $q->createNamedParameter($now, IQueryBuilder::PARAM_INT)];
+			if ($spaceId) {
+				$values['space_id'] = $q->createNamedParameter($spaceId, IQueryBuilder::PARAM_INT);
+			}
+			$q->insert($table)->values($values)->executeStatement();
+		}
+	}
+
+	// ---- reminder recipients (shared documents) -------------------------------------------------------------------
+
+	/** did this user already get the reminder of this kind for this document and date/bucket? */
+	public function reminderSent(int $docId, string $kind, string $uid, string $due, int $bucket = 0): bool {
+		$q = $this->db->getQueryBuilder();
+		$q->select('id')->from('pf_reminder_sent')->where($q->expr()->eq('doc_id', $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('kind', $q->createNamedParameter($kind)))->andWhere($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+			->andWhere($q->expr()->eq('due', $q->createNamedParameter($due)))->andWhere($q->expr()->eq('bucket', $q->createNamedParameter($bucket, IQueryBuilder::PARAM_INT)));
+		return $q->executeQuery()->fetch() !== false;
+	}
+
+	public function markReminderSent(int $docId, string $kind, string $uid, string $due, int $bucket, int $now): void {
+		$q = $this->db->getQueryBuilder();
+		$q->insert('pf_reminder_sent')->values(['doc_id' => $q->createNamedParameter($docId, IQueryBuilder::PARAM_INT), 'kind' => $q->createNamedParameter($kind),
+			'uid' => $q->createNamedParameter($uid), 'due' => $q->createNamedParameter($due), 'bucket' => $q->createNamedParameter($bucket, IQueryBuilder::PARAM_INT),
+			'sent_at' => $q->createNamedParameter($now, IQueryBuilder::PARAM_INT)])->executeStatement();
 	}
 
 	// ---- expense reports ---------------------------------------------------------------------------------------
@@ -566,7 +599,7 @@ class Store {
 		/** removes everything of a user (account deleted) */
 	public function purgeUser(string $uid): void {
 		foreach (['pf_docs', 'pf_text', 'pf_log', 'pf_rules', 'pf_memory', 'pf_reports', 'pf_case_events', 'pf_case_items', 'pf_case_docs', 'pf_cases',
-			'pf_mail_runs', 'pf_mail_seen', 'pf_mail_hashes', 'pf_mail_cursors', 'pf_mail_accounts'] as $t) {
+			'pf_mail_runs', 'pf_mail_seen', 'pf_mail_hashes', 'pf_mail_cursors', 'pf_mail_accounts', 'pf_reminder_sent', 'pf_space_memory'] as $t) {
 			$q = $this->db->getQueryBuilder();
 			$q->delete($t)->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))->executeStatement();
 		}

@@ -68,6 +68,8 @@ class ApiController extends Controller {
 		if ($uid === '' || !$this->settings->allowed($uid)) {
 			return new JSONResponse(['error' => 'forbidden'], Http::STATUS_FORBIDDEN);
 		}
+		// phase 3 audit trail: the log remembers who acted, also on other people's documents
+		$this->processor->setActor($uid);
 		try {
 			$r = $fn($uid);
 			return $r instanceof Response ? $r : new JSONResponse($r);
@@ -79,6 +81,27 @@ class ApiController extends Controller {
 			$this->logger->error('Paperflow API: ' . $e->getMessage(), ['app' => 'paperflow', 'exception' => $e]);
 			return new JSONResponse(['error' => 'server'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	/**
+	 * Phase 3: duplicate detection runs across scopes of the owner, but a member must never learn about a document
+	 * they cannot open (a personal one of the owner, or one of another space): hide the mark there.
+	 * @param list<array> $docs
+	 * @return list<array>
+	 */
+	private function hideForeignDup(array $docs, string $me): array {
+		foreach ($docs as &$d) {
+			if (empty($d['dupOf'])) {
+				continue;
+			}
+			try {
+				$this->spaces->actor($me, (int)$d['dupOf']);
+			} catch (NotFoundException) {
+				$d['dupOf'] = null;
+				unset($d['fields']['duplicate']);
+			}
+		}
+		return $docs;
 	}
 
 	private function body(): array {
@@ -106,7 +129,7 @@ class ApiController extends Controller {
 			$this->settings->activate($uid);
 			$this->processor->ensureInbox($uid);
 			$filter = ['status' => ['filed', 'review', 'error', 'processing']];
-			$all = $this->spaces->withShared($uid, $this->store->docs($uid, $filter, 3000), $filter, 3000);
+			$all = $this->hideForeignDup($this->spaces->withShared($uid, $this->store->docs($uid, $filter, 3000), $filter, 3000), $uid);
 			$mySpaces = $this->spaces->list($uid);
 			$drawers = array_fill_keys($this->settings->typeKeys($uid), 0);
 			$review = [];
@@ -131,6 +154,7 @@ class ApiController extends Controller {
 			usort($recent, fn ($a, $b) => $b['filedAt'] <=> $a['filedAt']);
 			return [
 				'uid' => $uid,
+				'spacesEnabled' => $this->spaces->enabled(),
 				'spaces' => $mySpaces,
 				'pending' => $this->processor->pendingInfo($uid),
 				'review' => $review,
@@ -176,7 +200,7 @@ class ApiController extends Controller {
 			if ($max !== '' && is_numeric($max)) {
 				$f['max'] = (int)$max;
 			}
-			$docs = $this->spaces->withShared($uid, $this->store->docs($uid, $f, 2000), $f, 2000);
+			$docs = $this->hideForeignDup($this->spaces->withShared($uid, $this->store->docs($uid, $f, 2000), $f, 2000), $uid);
 			return ['docs' => array_map([$this->processor, 'present'], $docs), 'q' => $q];
 		});
 	}
@@ -211,6 +235,9 @@ class ApiController extends Controller {
 					$o = null;
 				}
 				$out['duplicate'] = $o === null ? null : ['id' => $o['id'], 'name' => $o['name'], 'path' => $o['path']];
+				if ($o === null) {
+					$out['dupOf'] = null;
+				}
 			}
 			$out['history'] = $this->store->logs($uid, $id, 30);
 			$out['fileUrl'] = $this->urls->linkToRoute('files.View.showFile', ['fileid' => $d['fileId']]);
@@ -432,7 +459,8 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function overview(): Response {
 		return $this->guard(function (string $uid) {
-			$docs = array_values(array_filter($this->store->docs($uid, ['status' => ['filed', 'review']], 5000), fn ($d) => empty($d['dupOf'])));
+			$f = ['status' => ['filed', 'review']];
+			$docs = array_values(array_filter($this->spaces->withShared($uid, $this->store->docs($uid, $f, 5000), $f, 5000), fn ($d) => empty($d['dupOf'])));
 			$s = Stats::overview($docs, $this->today(), 12, CustomTypes::spendingTypes($this->settings->customTypes($uid)));
 			$s['subcategories'] = CustomTypes::suggestions($docs);
 			$tags = [];

@@ -40,12 +40,26 @@ class Spaces {
 
 	// ---- access -------------------------------------------------------------------------------------------------
 
+	/** the administrator switch (Settings, "Shared spaces"): off hides spaces from members and blocks changes */
+	public function enabled(): bool {
+		return $this->settings->spacesEnabled();
+	}
+
 	/** whose data a request for document $docId works on @throws NotFoundException when the user may not */
 	public function actor(string $me, int $docId, bool $write = false): string {
 		$doc = $this->store->docOwner($docId);
 		$space = $doc !== null && $doc['uid'] !== $me && $doc['spaceId'] !== null ? $this->spaces->get($doc['spaceId']) : null;
-		$role = $space === null ? null : ($this->spaces->memberships($me)[$space['id']] ?? null);
+		$role = $space === null || !$this->enabled() ? null : ($this->spaces->memberships($me)[$space['id']] ?? null);
 		return SpaceRules::actor($me, $doc, $space, $role, $write) ?? throw new NotFoundException('doc');
+	}
+
+	/** everyone who may see a space's documents: the owner first, then the members (phase 3: reminders reach all of them) @return list<string> */
+	public function recipients(int $spaceId): array {
+		$s = $this->spaces->get($spaceId);
+		if ($s === null) {
+			return [];
+		}
+		return array_values(array_unique(array_merge([$s['owner']], array_column($this->spaces->members($spaceId), 'uid'))));
 	}
 
 	/** the same for an entry of the history (undo) */
@@ -62,6 +76,9 @@ class Spaces {
 
 	/** documents of other people's spaces the user may see @return list<array> */
 	public function sharedDocs(string $me, array $filter = [], int $limit = 1000): array {
+		if (!$this->enabled()) {
+			return [];
+		}
 		$roles = $this->spaces->memberships($me);
 		$docs = $this->store->spaceDocs($me, array_keys($roles), $filter, $limit);
 		return array_map(static fn (array $d): array => $d + ['shared' => true, 'readOnly' => ($roles[$d['spaceId']] ?? '') !== SpaceRules::EDITOR], $docs);
@@ -88,6 +105,9 @@ class Spaces {
 
 	/** every space the user owns or was invited to @return list<array> */
 	public function list(string $me): array {
+		if (!$this->enabled()) {
+			return [];
+		}
 		$out = [];
 		foreach ($this->spaces->owned($me) as $s) {
 			$out[] = $this->describe($me, $s, SpaceRules::EDITOR);
@@ -133,6 +153,9 @@ class Spaces {
 
 	/** @return int the id of the new space */
 	public function create(string $me, string $name): int {
+		if (!$this->enabled()) {
+			throw new \InvalidArgumentException('disabled');
+		}
 		$name = trim(mb_substr(Pattern::segment($name), 0, 64));
 		if ($name === '') {
 			throw new \InvalidArgumentException('name');
@@ -167,6 +190,9 @@ class Spaces {
 
 	/** invites a user (user name) or changes their role */
 	public function setMember(string $me, int $id, string $user, string $role): void {
+		if (!$this->enabled()) {
+			throw new \InvalidArgumentException('disabled');
+		}
 		$s = $this->mine($me, $id);
 		if (!in_array($role, [SpaceRules::EDITOR, SpaceRules::VIEWER], true)) {
 			throw new \InvalidArgumentException('role');
@@ -196,6 +222,9 @@ class Spaces {
 
 	/** the documents become personal documents of the owner again; files are kept */
 	public function delete(string $me, int $id): void {
+		if (!$this->enabled()) {
+			throw new \InvalidArgumentException('disabled');
+		}
 		$s = $this->mine($me, $id);
 		foreach ($this->store->docs($me, ['status' => ['filed', 'review', 'error', 'ignored', 'processing']], 100000) as $d) {
 			if ($d['spaceId'] !== $id) {

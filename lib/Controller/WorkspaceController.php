@@ -50,6 +50,7 @@ class WorkspaceController extends Controller {
 		if ($uid === '' || !$this->settings->allowed($uid)) {
 			return new JSONResponse(['error' => 'forbidden'], Http::STATUS_FORBIDDEN);
 		}
+		$this->processor->setActor($uid);
 		try {
 			$r = $fn($uid);
 			return $r instanceof Response ? $r : new JSONResponse($r);
@@ -205,9 +206,10 @@ class WorkspaceController extends Controller {
 
 	// ---- correspondents ------------------------------------------------------------------------------------------
 
-	/** @return list<array> documents without copies */
+	/** @return list<array> documents without copies, personal ones plus the shared ones the user may see (phase 3) */
 	private function realDocs(string $uid): array {
-		return array_values(array_filter($this->store->docs($uid, ['status' => ['filed', 'review']], 5000), fn ($d) => empty($d['dupOf'])));
+		$f = ['status' => ['filed', 'review']];
+		return array_values(array_filter($this->spaces->withShared($uid, $this->store->docs($uid, $f, 5000), $f, 5000), fn ($d) => empty($d['dupOf'])));
 	}
 
 	#[NoAdminRequired]

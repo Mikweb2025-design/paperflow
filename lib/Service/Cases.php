@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Paperflow\Service;
 
 use OCA\Paperflow\Db\CaseStore;
+use OCA\Paperflow\Db\SpaceStore;
 use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\CaseDossier;
 use OCA\Paperflow\Domain\CaseRules;
@@ -34,6 +35,7 @@ class Cases {
 	public function __construct(
 		private CaseStore $cases,
 		private Store $store,
+		private SpaceStore $spaceStore,
 		private Settings $settings,
 		private Insights $insights,
 		private Processor $processor,
@@ -78,7 +80,36 @@ class Cases {
 	private function docOut(array $d, string $lang, array $custom): array {
 		$thumb = !empty($d['fields']['thumb']) ? $this->urls->linkToRoute('paperflow.api.thumb', ['id' => $d['id']]) . '?v=' . $d['updated'] : null;
 		return ['id' => $d['id'], 'name' => $d['name'], 'title' => (string)($d['fields']['title'] ?? ''), 'correspondent' => $d['correspondent'], 'type' => $d['type'], 'typeLabel' => CustomTypes::label((string)$d['type'], $custom, $lang),
-			'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'], 'status' => $d['status'], 'thumbUrl' => $thumb, 'pages' => (int)$d['pages']];
+			'date' => $d['date'], 'amount' => $d['amount'], 'currency' => $d['currency'], 'status' => $d['status'], 'thumbUrl' => $thumb, 'pages' => (int)$d['pages'],
+			'spaceId' => $d['spaceId'] ?? null, 'shared' => !empty($d['shared']), 'readOnly' => !empty($d['readOnly'])];
+	}
+
+	/**
+	 * documents by id for this user: their own plus the shared ones of spaces they belong to (phase 3), marked shared/readOnly.
+	 * Ids of documents the user may not see simply do not come back.
+	 * @param list<int> $ids @return array<int,array> id => document row (shared rows carry the owner's uid)
+	 */
+	private function docsByIds(string $uid, array $ids): array {
+		if ($ids === []) {
+			return [];
+		}
+		$byId = [];
+		foreach ($this->store->docs($uid, ['ids' => $ids], count($ids) + 1) as $d) {
+			$byId[(int)$d['id']] = $d;
+		}
+		$missing = array_values(array_diff(array_map('intval', $ids), array_keys($byId)));
+		if ($missing !== []) {
+			$roles = !$this->settings->spacesEnabled() ? [] : $this->spaceStore->memberships($uid);
+			if ($roles !== []) {
+				foreach ($this->store->spaceDocs($uid, array_keys($roles), ['ids' => $missing], count($missing) + 1) as $d) {
+					$d['shared'] = true;
+					$d['readOnly'] = ($roles[$d['spaceId']] ?? '') !== 'editor';
+					$d['uid'] = $this->store->docOwner((int)$d['id'])['uid'] ?? $uid;
+					$byId[(int)$d['id']] = $d;
+				}
+			}
+		}
+		return $byId;
 	}
 
 	private function summary(array $case, array $items, int $docs): array {
@@ -130,7 +161,7 @@ class Cases {
 		$links = $this->cases->caseDocs($uid, $id);
 		$ids = array_values(array_unique(array_merge(array_column($links, 'docId'), array_filter(array_column($items, 'docId')))));
 		$docs = [];
-		foreach ($ids === [] ? [] : $this->store->docs($uid, ['ids' => $ids], 1000) as $d) {
+		foreach ($this->docsByIds($uid, $ids) as $d) {
 			$docs[$d['id']] = $this->docOut($d, $lang, $custom);
 		}
 		$slotOf = [];
@@ -301,15 +332,11 @@ class Cases {
 
 	// ---- documents -----------------------------------------------------------------------------------------------------------
 
-	/** the ids that really are documents of this user; any other id is "not found" (no hint whether it exists for someone else) */
+	/** the ids that really are documents this user may use in a case (own or shared); any other id is "not found" (no hint whether it exists for someone else) */
 	private function ownedDocs(string $uid, array $ids): array {
-		$docs = $this->store->docs($uid, ['ids' => $ids], count($ids) + 1);
-		$byId = [];
-		foreach ($docs as $d) {
-			$byId[$d['id']] = $d;
-		}
+		$byId = $this->docsByIds($uid, array_map('intval', $ids));
 		foreach ($ids as $id) {
-			if (!isset($byId[$id])) {
+			if (!isset($byId[(int)$id])) {
 				throw new NotFoundException('doc');
 			}
 		}
@@ -520,7 +547,7 @@ class Cases {
 		$lang = $this->settings->lang($uid);
 		$custom = $this->settings->customTypes($uid);
 		$docs = [];
-		foreach ($ids === [] ? [] : $this->store->docs($uid, ['ids' => array_keys($ids)], count($ids) + 1) as $d) {
+		foreach ($this->docsByIds($uid, array_keys($ids)) as $d) {
 			$docs[$d['id']] = $this->docOut($d, $lang, $custom);
 		}
 		$proposals = [];
@@ -685,11 +712,11 @@ class Cases {
 		$items = $this->cases->items($uid, $id);
 		$links = $this->cases->caseDocs($uid, $id);
 		$docIds = array_values(array_unique(array_column($links, 'docId')));
-		$docs = $docIds === [] ? [] : $this->store->docs($uid, ['ids' => $docIds], 1000);
+		$docs = array_values($this->docsByIds($uid, $docIds));
 		$nodes = [];
 		$src = [];
 		foreach ($docs as $d) {
-			$node = $this->processor->documentFile($uid, $d['id']);
+			$node = $this->processor->documentFile((string)($d['uid'] ?? $uid), $d['id']);
 			if ($node instanceof File) {
 				$nodes[$d['id']] = $node;
 			}

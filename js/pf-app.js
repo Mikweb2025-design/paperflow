@@ -576,7 +576,7 @@
         var move = (l.entries || []).filter(function (e) { return e.op === 'move'; })[0];
         host.appendChild(h('li', { class: l.undone ? 'undone' : '' },
           h('span', { class: 'pf-h-dot k-' + l.kind }),
-          h('span', { class: 'pf-h-main' }, h('b', { text: historyLabel(l) }), h('small', { text: (move ? move.to.split('/').slice(-2).join('/') + ' · ' : '') + PF.ago(l.created) })),
+          h('span', { class: 'pf-h-main' }, h('b', { text: historyLabel(l) }), h('small', { text: (move ? move.to.split('/').slice(-2).join('/') + ' · ' : '') + PF.ago(l.created) + (l.actor && S.data && l.actor !== S.data.uid ? ' · ' + t('log_by', { name: l.actor }) : '') })),
           l.undone ? h('em', { text: t('undone') }) : (['file', 'accept', 'edit', 'ignore', 'match', 'bulk', 'split', 'remove'].indexOf(l.kind) >= 0 ? h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', title: l.kind === 'split' ? t('sp_undo_title') : null, onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')) : null)));
       });
     }).catch(function () {});
@@ -1195,7 +1195,7 @@
       } }, PF.icon('check', 16), doc.status === 'filed' ? t('save_refile') : t('save'));
       var textBox = h('pre', { class: 'pf-fulltext', text: doc.text || t('no_text') });
       var hist = h('ul', { class: 'pf-history' }, (doc.history || []).filter(function (l) { return l.kind !== 'ocr'; }).map(function (l) {
-        return h('li', { class: l.undone ? 'undone' : '' }, h('span', { class: 'pf-h-dot k-' + l.kind }), h('span', { class: 'pf-h-main' }, h('b', { text: t('log_' + l.kind, { name: '' }).trim() }), h('small', { text: PF.ago(l.created) })),
+        return h('li', { class: l.undone ? 'undone' : '' }, h('span', { class: 'pf-h-dot k-' + l.kind }), h('span', { class: 'pf-h-main' }, h('b', { text: t('log_' + l.kind, { name: '' }).trim() }), h('small', { text: PF.ago(l.created) + (l.actor && S.data && l.actor !== S.data.uid ? ' · ' + t('log_by', { name: l.actor }) : '') })),
           l.undone ? h('em', { text: t('undone') }) : h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-s', onclick: function () { undo(l.id); } }, PF.icon('undo', 15), t('undo')));
       }));
       var deadlines = (doc.deadlines || []).map(function (d) { var u = PF.urgency(d.date, today()); return h('li', { class: 'u-' + u }, h('i', { style: { background: PF.URGENCY[u] } }), h('b', { text: t('kind_' + d.kind) }), h('span', { text: PF.date(d.date) + ' · ' + PF.relDue(d.date, today()) })); });
@@ -1251,7 +1251,7 @@
   /* ------------------------------------------------------------------ rules */
   function ruleSentence(r) {
     var c = r.conditions.map(function (x) { return t('rf_' + x.field) + ' ' + t('op_' + x.op) + ' “' + (x.field === 'type' ? PF.typeLabel(x.value) : x.value) + '”'; }).join(r.match === 'any' ? ' ' + t('or') + ' ' : ' ' + t('and') + ' ');
-    var a = r.actions.map(function (x) { return t('ra_' + x.action, { v: x.action === 'type' ? PF.typeLabel(x.value) : (x.action === 'task' && PF.autopilot ? PF.autopilot.parseTask(x.value).label : x.value) }); }).join(', ');
+    var a = r.actions.map(function (x) { return t('ra_' + x.action, { v: x.action === 'type' ? PF.typeLabel(x.value) : (x.action === 'space' ? (((S.data && S.data.spaces) || []).filter(function (s) { return s.id === +x.value; })[0] || {}).name || x.value : (x.action === 'task' && PF.autopilot ? PF.autopilot.parseTask(x.value).label : x.value)) }); }).join(', ');
     return [c, a];
   }
 
@@ -1271,7 +1271,7 @@
         tog.addEventListener('change', function () { var x = Object.assign({}, rule, { enabled: tog.checked }); PF.api('POST', '/api/rules', x).catch(fail); });
         list.appendChild(h('article', { class: 'pf-rule pf-card' + (rule.enabled === false ? ' off' : ''), style: { animationDelay: i * 50 + 'ms' } },
           h('span', { class: 'pf-rule-n', text: String(i + 1) }),
-          h('div', { class: 'pf-rule-body' }, rule.name ? h('b', { text: rule.name }) : null, h('p', null, h('span', { class: 'pf-if', text: t('if') }), ' ' + s[0]), h('p', null, h('span', { class: 'pf-then', text: t('then') }), ' ' + s[1])),
+          h('div', { class: 'pf-rule-body' }, rule.name ? h('b', { text: rule.name }) : null, rule.spaceId ? h('span', { class: 'pf-sp-badge' }, PF.icon('users', 12), h('span', { text: (((S.data && S.data.spaces) || []).filter(function (sp) { return sp.id === +rule.spaceId; })[0] || {}).name || t('sp_shared') })) : null, h('p', null, h('span', { class: 'pf-if', text: t('if') }), ' ' + s[0]), h('p', null, h('span', { class: 'pf-then', text: t('then') }), ' ' + s[1])),
           h('div', { class: 'pf-rule-actions' }, tog,
             h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('edit'), onclick: function () { editRule(rule); } }, PF.icon('edit', 17)),
             h('button', { type: 'button', class: 'pf-icon-btn', 'aria-label': t('delete'), onclick: function () { if (confirm(t('rule_delete_q'))) { PF.api('DELETE', '/api/rules/' + rule.id).then(function () { render('settings', 'rules'); }).catch(fail); } } }, PF.icon('trash', 17)))));
@@ -1281,7 +1281,8 @@
 
   function editRule(rule) {
     rule = JSON.parse(JSON.stringify(rule));
-    var FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'], OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'], ACTS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory', 'case', 'task'];
+    var FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'], OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'], ACTS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory', 'case', 'task', 'space'];
+    var ownSpaces = function () { return ((S.data && S.data.spaces) || []).filter(function (s) { return s.mine; }); };
     var preview = h('p', { class: 'pf-rule-preview' });
     var test = PF.debounce(function () { PF.api('POST', '/api/rules/test', { conditions: rule.conditions, match: rule.match }).then(function (r) { preview.textContent = t('rule_matches', { n: r.count }) + (r.sample.length ? ': ' + r.sample.slice(0, 3).join(', ') : ''); }).catch(function () {}); }, 300);
     var valueInput = function (obj, isAction) {
@@ -1295,6 +1296,14 @@
       if (key === 'autofile' || key === 'review') { obj.value = ''; return h('span'); }
       if (isAction && key === 'case' && PF.autopilot) { return PF.autopilot.caseSelect(obj, syncHint); }
       if (isAction && key === 'task' && PF.autopilot) { return PF.autopilot.taskInput(obj, syncHint); }
+      if (isAction && key === 'space') {
+        var mine = ownSpaces();
+        if (!mine.length) { obj.value = ''; return h('span', { class: 'pf-muted', text: t('sp_empty') }); }
+        var ss = h('select', { class: 'pf-input' }, mine.map(function (s) { return h('option', { value: String(s.id), selected: String(obj.value) === String(s.id), text: s.name }); }));
+        if (!obj.value) { obj.value = String(mine[0].id); }
+        ss.addEventListener('change', function () { obj.value = ss.value; test(); });
+        return ss;
+      }
       var i = h('input', { type: 'text', class: 'pf-input', value: obj.value || '', list: key === 'correspondent' ? 'pf-corr-list2' : null, placeholder: key === 'folder' ? 'Haus/Strom/{year}' : (key === 'name' ? '{date} {correspondent}' : '') });
       i.addEventListener('input', function () { obj.value = i.value; test(); });
       return i;
@@ -1322,11 +1331,15 @@
     test();
     var name = h('input', { type: 'text', class: 'pf-input', value: rule.name || '', placeholder: t('rule_name_ph'), 'aria-label': t('rule_name') });
     name.addEventListener('input', function () { rule.name = name.value; });
+    var scopeSel = h('select', { class: 'pf-input', 'aria-label': t('rl_applies') },
+      [h('option', { value: '', text: t('sp_personal') })].concat(ownSpaces().map(function (s) { return h('option', { value: String(s.id), selected: +rule.spaceId === s.id, text: s.name }); })));
+    scopeSel.addEventListener('change', function () { rule.spaceId = scopeSel.value ? +scopeSel.value : null; test(); });
     var match = h('select', { class: 'pf-input pf-inline' }, h('option', { value: 'all', selected: rule.match !== 'any', text: t('match_all') }), h('option', { value: 'any', selected: rule.match === 'any', text: t('match_any') }));
     match.addEventListener('change', function () { rule.match = match.value; test(); });
     var corrs = Object.keys((S.overview && S.overview.correspondents) || {});
     var dlg = h('div', { class: 'pf-modal-wrap' }, h('div', { class: 'pf-scrim' }), h('div', { class: 'pf-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('rule_edit') },
       h('h2', { text: rule.id ? t('rule_edit') : t('rule_new') }), name,
+      h('label', { class: 'pf-sp-field pf-sp-applies' }, h('span', { text: t('rl_applies') }), scopeSel),
       h('h3', null, t('if'), ' ', match), condsHost, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.conditions.push({ field: 'text', op: 'contains', value: '' }); drawRows(); } }, '+ ' + t('add_condition')),
       h('h3', { text: t('then') }), actsHost, hintTask, h('button', { type: 'button', class: 'pf-link', onclick: function () { rule.actions.push({ action: 'tag', value: '' }); drawRows(); } }, '+ ' + t('add_action')),
       preview, h('datalist', { id: 'pf-corr-list2' }, corrs.map(function (c) { return h('option', { value: c }); })),

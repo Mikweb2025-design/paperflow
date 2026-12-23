@@ -29,6 +29,7 @@ use OCA\Paperflow\Domain\Products;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
 use OCA\Paperflow\Domain\Rules;
+use OCA\Paperflow\Domain\ScopeLearn;
 use OCA\Paperflow\Domain\SpaceRules;
 use OCA\Paperflow\Domain\StackSplit;
 use OCA\Paperflow\Domain\UndoPlanner;
@@ -224,8 +225,33 @@ class Processor {
 		return array_map(fn (File $f) => ['fileId' => (int)$f->getId(), 'name' => $f->getName(), 'size' => $f->getSize(), 'mtime' => $f->getMTime(), 'mime' => $f->getMimetype()], $this->pendingFiles($uid));
 	}
 
-	public function memory(string $uid): array {
-		return $this->store->memory($uid) ?? Learner::empty();
+	/** the acting user for the audit trail (phase 3): set by the controllers from the session before a change */
+	private ?string $logActor = null;
+
+	public function setActor(?string $uid): void {
+		$this->logActor = $uid;
+	}
+
+	private function addLog(string $uid, int $docId, string $kind, array $entries, int $now): int {
+		return $this->store->addLog($uid, $docId, $kind, $entries, $now, $this->logActor);
+	}
+
+	/** the learned memory of one scope (null = personal; a space's memory is shared by its members through the owner) */
+	public function memory(string $uid, ?int $spaceId = null): array {
+		return $this->store->memory($uid, $spaceId) ?? Learner::empty();
+	}
+
+	/**
+	 * Phase 2 scope learning: keeps the per-sender/type personal-vs-space counts (in the owner's personal memory)
+	 * in step with what was confirmed. Snapshots from before 0.30 carry no spaceId and never counted: skipped.
+	 */
+	private function scopeAdjust(string $uid, ?array $snap, int $sign): void {
+		if ($snap === null || !array_key_exists('spaceId', $snap)) {
+			return;
+		}
+		$mem = $this->memory($uid);
+		$mem['scopeStats'] = ScopeLearn::record($mem['scopeStats'] ?? ScopeLearn::empty(), $snap['correspondent'] ?? null, (string)($snap['type'] ?? ''), $snap['spaceId'] === null ? null : (int)$snap['spaceId'], $sign);
+		$this->store->saveMemory($uid, $mem, $this->now());
 	}
 
 	/** IBANs on the user's own bank statements and payslips: never a sender */
@@ -312,11 +338,13 @@ class Processor {
 		if ($existing === null) {
 			$existing = $this->store->byFileId($uid, $fileId);
 		}
+		$spaceId0 = $existing['spaceId'] ?? null;
 		try {
 			if ($existing === null) {
 				$path = $this->rel($uid, $file);
+				$spaceId0 = SpaceRules::spaceOfPath($path, $this->settings->spaceFolders($uid));
 				$id = $this->store->insertDoc($uid, ['fileId' => $fileId, 'name' => $file->getName(), 'original' => $file->getName(), 'path' => $path,
-					'spaceId' => SpaceRules::spaceOfPath($path, $this->settings->spaceFolders($uid)),
+					'spaceId' => $spaceId0,
 					'mime' => $file->getMimetype(), 'size' => $file->getSize(), 'status' => 'processing', 'created' => $now, 'updated' => $now]);
 			} else {
 				$id = $existing['id'];
@@ -433,7 +461,7 @@ class Processor {
 			if ($ex['thumb'] !== null) {
 				$this->saveThumb($id, $ex['thumb']);
 			}
-			$mem = $this->memory($uid);
+			$mem = $this->memory($uid, $spaceId0);
 			$customTypes = $this->settings->customTypes($uid);
 			$a = Analyzer::analyze($ex['text'], $ocrImport !== null ? $originalName : $file->getName(), $mem + ['today' => $this->today(), 'ownIbans' => $this->ownIbans($mem), 'customTypes' => $customTypes]);
 			if ($inv !== null) {
@@ -458,7 +486,8 @@ class Processor {
 			}
 			$view = ['type' => $a['type'], 'correspondent' => $a['correspondent'], 'date' => $a['date'], 'amount' => $a['amount'], 'currency' => $a['currency'],
 				'invoiceNo' => $a['invoiceNo'], 'iban' => $a['iban'], 'title' => $a['title'], 'original' => $originalName, 'text' => $ex['text'], 'subcategory' => $existing['subcategory'] ?? ''];
-			$rules = Rules::apply($this->store->rules($uid), $view);
+			// rules belong to a scope (phase 2): personal rules never touch a space document and vice versa
+			$rules = Rules::apply(Rules::forScope($this->store->rules($uid), $spaceId0), $view);
 			// the subcategory is the user's data: a rule may set it, a reprocess keeps what is there
 			$sub = $rules['subcategory'] ?? ($existing['subcategory'] ?? null);
 			if ($sub !== null && $sub !== '') {
@@ -481,17 +510,53 @@ class Processor {
 				$own = array_column(Identifiers::ibans($ex['text']), 'iban');
 				if ($own !== []) {
 					$mem['ownIbans'] = array_values(array_unique(array_merge($mem['ownIbans'] ?? [], $own)));
-					$this->store->saveMemory($uid, $mem, $this->now());
+					$this->store->saveMemory($uid, $mem, $this->now(), $spaceId0);
 				}
 				$upd['iban'] = null;
 				if ($upd['type'] === 'bank') {
 					$upd['amount'] = null; // a balance is not something you paid
 				}
 			}
+			// phase 2: where does this document belong? A rule may say so ("move to space"); otherwise the learned
+			// personal-vs-shared counts do: confident walks straight into the space (own spaces only - a member's
+			// personal document cannot change ownership), unsure waits in review with a suggestion on it.
+			$targetSpace = $spaceId0;
+			if ($spaceId0 === null && $this->settings->spacesEnabled()) {
+				$owned = $this->settings->spaceFolders($uid);
+				$want = null;
+				$suggest = null;
+				if (($rules['space'] ?? null) !== null) {
+					if ((int)$rules['space'] > 0 && isset($owned[(int)$rules['space']])) {
+						$want = (int)$rules['space'];
+					}
+				} else {
+					$suggest = ScopeLearn::suggest($this->memory($uid)['scopeStats'] ?? [], $upd['correspondent'], (string)$upd['type']);
+					if (ScopeLearn::routes($suggest) && isset($owned[$suggest['spaceId']])) {
+						$want = $suggest['spaceId'];
+					}
+				}
+				if ($want !== null) {
+					$dir = $this->ensureFolder($uid, $owned[$want] . '/Inbox');
+					$name = Pattern::unique($file->getName(), fn ($n) => $dir->nodeExists($n));
+					if ($file->getParent()->getId() !== $dir->getId() || $name !== $file->getName()) {
+						$from = $this->rel($uid, $file);
+						$file = $file->move($dir->getPath() . '/' . $name);
+						$entries[] = ['op' => 'move', 'from' => $from, 'to' => $this->rel($uid, $file), 'fileId' => $fileId];
+					}
+					$targetSpace = $want;
+					$upd['spaceId'] = $want;
+					$upd['name'] = $file->getName();
+					$upd['path'] = $this->rel($uid, $file);
+					$upd['size'] = $file->getSize();
+				} elseif ($suggest !== null && $suggest['spaceId'] !== null && isset($owned[$suggest['spaceId']])) {
+					$fields['scopeSuggestion'] = ['spaceId' => $suggest['spaceId']];
+					$upd['fields'] = $fields;
+				}
+			}
 			// duplicates: same file, same invoice, same amount+date, or nearly the same text as an earlier document
 			$upd['minhash'] = Duplicates::signature($ex['text']) ?: null;
 			$upd['fileHash'] = @hash_file('sha256', $local) ?: null;
-			$dup = $this->findDuplicate($uid, $id, $upd + ['text' => $ex['text'], 'spaceId' => $this->store->getDoc($uid, $id)['spaceId'] ?? null]);
+			$dup = $this->findDuplicate($uid, $id, $upd + ['text' => $ex['text'], 'spaceId' => $targetSpace]);
 			if ($dup !== null) {
 				$upd['dupOf'] = (int)$dup['id'];
 				$fields['duplicate'] = $dup;
@@ -518,11 +583,11 @@ class Processor {
 					'separators' => $stack['separators'], 'codePages' => array_values(array_map('intval', $stack['codePages'] ?? [])), 'uncertain' => $stack['uncertain'], 'boundaries' => $stack['boundaries'], 'duplex' => $stack['duplex']];
 				$upd['fields'] = $fields;
 			}
-			$autofile = ($dup !== null || $stack !== null || !empty($ex['reviewRequired'])) ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
+			$autofile = ($dup !== null || $stack !== null || !empty($ex['reviewRequired']) || !empty($fields['scopeSuggestion'])) ? false : ($rules['autofile'] ?? ($this->settings->get($uid, 'autofile') === '1' && $a['confidence'] >= $this->settings->threshold($uid) && $upd['type'] !== 'other' && $ex['text'] !== ''));
 			$upd['status'] = 'review';
 			$this->store->updateDoc($uid, $id, $upd);
 			if ($entries !== []) {
-				$this->store->addLog($uid, $id, 'ocr', $entries, $this->now());
+				$this->addLog($uid, $id, 'ocr', $entries, $this->now());
 			}
 			// the user's own rules may assign the document to a case or add a task (and file it): that happens right here, undoable
 			if (($rules['caseId'] !== null || $rules['task'] !== null) && empty($ex['reviewRequired'])) {
@@ -583,6 +648,7 @@ class Processor {
 		$now = $this->now();
 		$logIds = [];
 		$docIds = [];
+		$rulesByScope = [];
 		foreach ($this->store->docs($uid, ['status' => ['review']], 2000) as $d) {
 			$id = (int)$d['id'];
 			if ($onlyIds !== null && !in_array($id, $onlyIds, true)) {
@@ -590,9 +656,21 @@ class Processor {
 			}
 			try {
 				$text = $needText ? $this->store->getText($uid, $id) : '';
-				$res = Rules::apply($rules, $d + ['text' => $text, 'title' => (string)($d['fields']['title'] ?? '')]);
+				// each document is judged by the rules of its own scope only (personal rules stay out of spaces)
+				$scopeKey = (string)($d['spaceId'] ?? 0);
+				$res = Rules::apply($rulesByScope[$scopeKey] ??= Rules::forScope($rules, $d['spaceId'] ?? null), $d + ['text' => $text, 'title' => (string)($d['fields']['title'] ?? '')]);
+				// a rule may send the document to a space (phase 2); the move itself is the owner's setSpace
+				if (($res['space'] ?? null) !== null && (int)$res['space'] > 0 && empty($d['spaceId']) && $this->settings->spacesEnabled() && isset($this->settings->spaceFolders($uid)[(int)$res['space']])) {
+					$this->setSpace($uid, $id, (int)$res['space']);
+					$d = $this->store->getDoc($uid, $id) ?? $d;
+				}
 				$plan = Autopilot::plan($d, $res, $full, $caseIds, $openTasks, $text !== '');
 				$out['skipped'] += count($plan['skipped']);
+				if ($plan['file'] && !empty($d['fields']['scopeSuggestion'])) {
+					// a suggested scope is a human question, not an autopilot moment
+					$plan['file'] = false;
+					$out['skipped']++;
+				}
 				if (!Autopilot::acts($plan)) {
 					continue;
 				}
@@ -612,7 +690,7 @@ class Processor {
 					$out['tasks']++;
 				}
 				if ($entries !== []) {
-					$logIds[] = $this->store->addLog($uid, $id, 'autopilot', $entries, $now);
+					$logIds[] = $this->addLog($uid, $id, 'autopilot', $entries, $now);
 				}
 				if ($plan['file']) {
 					$this->file($uid, $id, 'auto');
@@ -626,7 +704,7 @@ class Processor {
 			}
 		}
 		if ($logIds !== []) {
-			$out['logId'] = $this->store->addLog($uid, 0, 'bulk', [['op' => 'batch', 'what' => 'autopilot', 'value' => null, 'logIds' => array_values(array_filter($logIds)), 'docIds' => $docIds,
+			$out['logId'] = $this->addLog($uid, 0, 'bulk', [['op' => 'batch', 'what' => 'autopilot', 'value' => null, 'logIds' => array_values(array_filter($logIds)), 'docIds' => $docIds,
 				'summary' => ['count' => $out['processed'], 'filed' => $out['filed'], 'cases' => $out['cases'], 'tasks' => $out['tasks']]]], $now);
 		}
 		return $out;
@@ -636,8 +714,10 @@ class Processor {
 	private function findDuplicate(string $uid, int $id, array $doc, ?int $onlyBefore = null): ?array {
 		$others = [];
 		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $o) {
-			// shared and personal documents are never compared with each other: a member must not learn about personal ones
-			if ($o['id'] === $id || ($onlyBefore !== null && $o['id'] > $onlyBefore) || ($o['spaceId'] ?? null) !== ($doc['spaceId'] ?? null)) {
+			// phase 3: a personal document is compared with all of the owner's documents; a shared one only inside its
+			// space, because its members must never learn the name of a document they cannot open
+			if ($o['id'] === $id || ($onlyBefore !== null && $o['id'] > $onlyBefore)
+				|| (($doc['spaceId'] ?? null) !== null && ($o['spaceId'] ?? null) !== $doc['spaceId'])) {
 				continue;
 			}
 			$others[] = ['id' => $o['id'], 'created' => $o['created'], 'correspondent' => $o['correspondent'], 'invoiceNo' => $o['invoiceNo'], 'amount' => $o['amount'],
@@ -671,7 +751,7 @@ class Processor {
 			$fields['duplicate'] = $found;
 		}
 		$this->store->updateDoc($uid, $id, ['dupOf' => $new, 'fields' => $fields]);
-		$this->store->addLog($uid, $id, 'edit', [['op' => 'fields', 'before' => ['dupOf' => $doc['dupOf']], 'after' => ['dupOf' => $new]]], $this->now());
+		$this->addLog($uid, $id, 'edit', [['op' => 'fields', 'before' => ['dupOf' => $doc['dupOf']], 'after' => ['dupOf' => $new]]], $this->now());
 		return true;
 	}
 
@@ -731,7 +811,7 @@ class Processor {
 				'text' => mb_substr((string)($tx['text'] ?? ''), 0, 300), 'statementId' => $statementId], 'reminded' => null];
 		$before = ['paid' => $d['paid'], 'paidAt' => $d['paidAt'], 'paidRef' => $d['paidRef'], 'paidTx' => $d['paidTx']];
 		$this->store->updateDoc($uid, $docId, $set + ['updated' => $this->now()]);
-		$this->store->addLog($uid, $docId, $kind, [['op' => 'fields', 'before' => $before, 'after' => array_intersect_key($set, $before)]], $this->now());
+		$this->addLog($uid, $docId, $kind, [['op' => 'fields', 'before' => $before, 'after' => array_intersect_key($set, $before)]], $this->now());
 		return $this->present($this->store->getDoc($uid, $docId));
 	}
 
@@ -897,22 +977,24 @@ class Processor {
 		}
 		$entries[] = ['op' => 'status', 'before' => $doc['status'], 'after' => 'filed'];
 		$this->store->updateDoc($uid, $id, $upd);
-		// learn from the confirmed document
+		// learn from the confirmed document (into the memory of its scope; the scope counts always live in the personal one)
 		$text = $this->store->getText($uid, $id);
-		$mem = $this->memory($uid);
+		$mem = $this->memory($uid, $doc['spaceId'] ?? null);
 		$train = $kind !== 'auto' || ($doc['learned']['trained'] ?? false) === true;
 		$snap = $before + ['trained' => $train];
 		$after = $snap + ['detectedCorrespondent' => $doc['fields']['suggestion']['correspondent'] ?? null];
 		$mem = Learner::learn($mem, $text, $doc['learned'], $after, $this->ownIbans($mem), $train);
-		$this->store->saveMemory($uid, $mem, $this->now());
+		$this->store->saveMemory($uid, $mem, $this->now(), $doc['spaceId'] ?? null);
+		$this->scopeAdjust($uid, $doc['learned'], -1);
+		$this->scopeAdjust($uid, $snap, 1);
 		$this->store->updateDoc($uid, $id, ['learned' => $snap]);
 		$entries[] = ['op' => 'learn', 'before' => $doc['learned'], 'after' => $snap];
-		$this->store->addLog($uid, $id, $kind === 'auto' ? 'file' : $kind, $entries, $this->now());
+		$this->addLog($uid, $id, $kind === 'auto' ? 'file' : $kind, $entries, $this->now());
 		return $this->present($this->store->getDoc($uid, $id));
 	}
 
 	private function snapshot(array $doc): array {
-		return ['type' => $doc['type'], 'correspondent' => $doc['correspondent'], 'tags' => $doc['tags']];
+		return ['type' => $doc['type'], 'correspondent' => $doc['correspondent'], 'tags' => $doc['tags'], 'spaceId' => $doc['spaceId'] ?? null];
 	}
 
 	public const EDITABLE = ['type', 'correspondent', 'date', 'amount', 'currency', 'invoiceNo', 'iban', 'due', 'dueKind', 'tags', 'paid', 'taxCat', 'product', 'warrantyEnd', 'asn', 'subcategory'];
@@ -1056,7 +1138,7 @@ class Processor {
 				return $this->file($uid, $id, 'edit', $entries);
 			}
 		}
-		$this->store->addLog($uid, $id, 'edit', $entries, $this->now());
+		$this->addLog($uid, $id, 'edit', $entries, $this->now());
 		if ($doc['status'] === 'filed' && $learnKeys !== []) {
 			$this->relearn($uid, $id);
 		}
@@ -1066,8 +1148,10 @@ class Processor {
 	private function relearn(string $uid, int $id): void {
 		$doc = $this->store->getDoc($uid, $id);
 		$snap = $this->snapshot($doc) + ['trained' => true];
-		$mem = Learner::learn($this->memory($uid), $this->store->getText($uid, $id), $doc['learned'], $snap);
-		$this->store->saveMemory($uid, $mem, $this->now());
+		$mem = Learner::learn($this->memory($uid, $doc['spaceId'] ?? null), $this->store->getText($uid, $id), $doc['learned'], $snap);
+		$this->store->saveMemory($uid, $mem, $this->now(), $doc['spaceId'] ?? null);
+		$this->scopeAdjust($uid, $doc['learned'], -1);
+		$this->scopeAdjust($uid, $snap, 1);
 		$this->store->updateDoc($uid, $id, ['learned' => $snap]);
 	}
 
@@ -1133,7 +1217,7 @@ class Processor {
 		}
 		$entries[] = ['op' => 'status', 'before' => $before, 'after' => 'ignored'];
 		$this->store->updateDoc($uid, $doc['id'], $upd);
-		return $this->store->addLog($uid, $doc['id'], 'ignore', $entries, $this->now());
+		return $this->addLog($uid, $doc['id'], 'ignore', $entries, $this->now());
 	}
 
 	/**
@@ -1171,7 +1255,22 @@ class Processor {
 			$this->store->updateDoc($uid, $id, ['spaceId' => $doc['spaceId']]);
 			throw $e;
 		}
+		if ($doc['status'] !== 'filed' && $doc['learned'] !== null) {
+			// a manual move is the strongest signal where a sender belongs; filed documents relearn inside file() above
+			$this->scopeAdjust($uid, $doc['learned'], -1);
+			$learned = $doc['learned'] + ['spaceId' => $spaceId];
+			$this->store->updateDoc($uid, $id, ['learned' => $learned]);
+			$this->scopeAdjust($uid, $learned, 1);
+		}
 		$this->store->deleteLogs($uid, $id);
+		// copies that stayed behind in the old scope must not keep naming a document that left it
+		foreach ($this->store->docs($uid, ['status' => ['filed', 'review']], 5000) as $o) {
+			if (($o['dupOf'] ?? null) === $id && ($o['spaceId'] ?? null) !== null && $o['spaceId'] !== $spaceId) {
+				$fields = $o['fields'];
+				unset($fields['duplicate']);
+				$this->store->updateDoc($uid, $o['id'], ['dupOf' => null, 'fields' => $fields]);
+			}
+		}
 		return $this->present($this->store->getDoc($uid, $id));
 	}
 
@@ -1182,8 +1281,9 @@ class Processor {
 			throw new NotFoundException('file');
 		}
 		if ($doc['learned'] !== null) {
-			$mem = Learner::forget($this->memory($uid), $this->store->getText($uid, $id), $doc['learned']);
-			$this->store->saveMemory($uid, $mem, $this->now());
+			$mem = Learner::forget($this->memory($uid, $doc['spaceId'] ?? null), $this->store->getText($uid, $id), $doc['learned']);
+			$this->store->saveMemory($uid, $mem, $this->now(), $doc['spaceId'] ?? null);
+			$this->scopeAdjust($uid, $doc['learned'], -1);
 			$this->store->updateDoc($uid, $id, ['learned' => null]);
 		}
 		$doc['learned'] = null;
@@ -1290,14 +1390,16 @@ class Processor {
 		foreach ($log['entries'] as $e) {
 			if (($e['op'] ?? '') === 'learn' && $doc !== null) {
 				$text = $this->store->getText($uid, $doc['id']);
-				$mem = $this->memory($uid);
+				$mem = $this->memory($uid, $doc['spaceId'] ?? null);
 				if (!empty($e['after'])) {
 					$mem = Learner::forget($mem, $text, $e['after']);
 				}
 				if (!empty($e['before'])) {
 					$mem = Learner::learn($mem, $text, null, $e['before'], [], ($e['before']['trained'] ?? true) === true);
 				}
-				$this->store->saveMemory($uid, $mem, $this->now());
+				$this->store->saveMemory($uid, $mem, $this->now(), $doc['spaceId'] ?? null);
+				$this->scopeAdjust($uid, $e['after'] ?? null, -1);
+				$this->scopeAdjust($uid, $e['before'] ?? null, 1);
 				$upd['learned'] = $e['before'];
 			}
 		}
@@ -1395,7 +1497,7 @@ class Processor {
 			$new['splitInto'] = $ids;
 			$this->store->updateDoc($uid, $docId, ['status' => 'ignored', 'name' => $node->getName(), 'path' => $this->rel($uid, $node), 'fields' => $new, 'updated' => $this->now()]);
 			$entries[] = ['op' => 'fields', 'before' => ['fields' => $old], 'after' => ['fields' => $new]];
-			$logId = $this->store->addLog($uid, $docId, 'split', $entries, $this->now());
+			$logId = $this->addLog($uid, $docId, 'split', $entries, $this->now());
 			return ['parts' => $names, 'logId' => $logId, 'count' => count($names)];
 		} finally {
 			if ($tmp !== null) {
@@ -1441,7 +1543,7 @@ class Processor {
 		$entries[] = ['op' => 'fields', 'before' => ['fields' => $old], 'after' => ['fields' => $new]];
 		$entries[] = ['op' => 'status', 'before' => $doc['status'], 'after' => 'ignored'];
 		$this->store->updateDoc($uid, $id, ['status' => 'ignored', 'name' => $node->getName(), 'path' => $this->rel($uid, $node), 'fields' => $new, 'updated' => $this->now()]);
-		$logId = $this->store->addLog($uid, $id, 'remove', $entries, $this->now());
+		$logId = $this->addLog($uid, $id, 'remove', $entries, $this->now());
 		return ['id' => $id, 'path' => $this->rel($uid, $node), 'logId' => $logId];
 	}
 

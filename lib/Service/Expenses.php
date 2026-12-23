@@ -32,6 +32,7 @@ class Expenses {
 
 	public function __construct(
 		private Store $store,
+		private \OCA\Paperflow\Db\SpaceStore $spaceStore,
 		private Settings $settings,
 		private Insights $insights,
 		private Processor $processor,
@@ -180,9 +181,25 @@ class Expenses {
 		$ids = array_values(array_filter(array_map(fn ($l) => (int)($l['docId'] ?? 0), (array)($d['lines'] ?? []))));
 		$docs = [];
 		if ($ids !== []) {
-			foreach ($this->store->docs($uid, ['ids' => $ids, 'status' => ['filed', 'review', 'ignored', 'error', 'processing']], 400) as $doc) {
+			$status = ['filed', 'review', 'ignored', 'error', 'processing'];
+			$rows = $this->store->docs($uid, ['ids' => $ids, 'status' => $status], 400);
+			$found = array_column($rows, 'id');
+			$missing = array_values(array_diff($ids, array_map('intval', $found)));
+			if ($missing !== []) {
+				// phase 3: a shared receipt the user may see belongs on a report too (marked shared)
+				$roles = !$this->settings->spacesEnabled() ? [] : $this->spaceStore->memberships($uid);
+				if ($roles !== []) {
+					foreach ($this->store->spaceDocs($uid, array_keys($roles), ['ids' => $missing, 'status' => $status], 400) as $doc) {
+						$doc['shared'] = true;
+						$doc['readOnly'] = ($roles[$doc['spaceId']] ?? '') !== 'editor';
+						$rows[] = $doc;
+					}
+				}
+			}
+			foreach ($rows as $doc) {
 				$p = $this->processor->present($doc);
-				$docs[$doc['id']] = ['id' => $doc['id'], 'name' => $doc['name'], 'type' => $doc['type'], 'thumbUrl' => $p['thumbUrl'], 'viewUrl' => $p['viewUrl'], 'mime' => $doc['mime']];
+				$docs[$doc['id']] = ['id' => $doc['id'], 'name' => $doc['name'], 'type' => $doc['type'], 'thumbUrl' => $p['thumbUrl'], 'viewUrl' => $p['viewUrl'], 'mime' => $doc['mime'],
+					'spaceId' => $doc['spaceId'] ?? null, 'shared' => !empty($doc['shared']), 'readOnly' => !empty($doc['readOnly'])];
 			}
 		}
 		return ['id' => $row['id'], 'number' => $row['number'], 'status' => $row['status'], 'title' => $row['title'], 'currency' => $row['currency'], 'person' => $d['person'] ?? '',

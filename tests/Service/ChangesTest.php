@@ -35,7 +35,7 @@ class ChangesFakeSettings extends Settings {
 }
 class ChangesFakeProcessor extends Processor {
 	public function __construct() {}
-	public function memory(string $uid): array { return []; }
+	public function memory(string $uid, ?int $spaceId = null): array { return []; }
 }
 class ChangesFakeInsights extends Insights {
 	public function __construct() {}

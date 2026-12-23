@@ -47,6 +47,7 @@ class Settings {
 		'default_inbox' => 'Paperflow/Inbox',
 		'default_threshold' => '65',
 		'mail_in' => '1',             // Mail-in feature switch
+		'spaces_enabled' => '1',      // shared spaces (issue #30) feature switch; off hides spaces and their documents from members
 		'mail_allow_local' => '0',    // allow local/private IMAP servers (default off)
 		'mail_allowed_ports' => '993,143',
 		'mail_allowed_hosts' => '',   // comma separated; empty = any public host
@@ -104,7 +105,7 @@ class Settings {
 			}
 			$v = trim((string)$v);
 			$ok = match (true) {
-				in_array($k, ['ocr', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify', 'module_browser_ocr', 'mail_in', 'mail_allow_local'], true) => in_array($v, ['0', '1'], true),
+				in_array($k, ['ocr', 'tp_ocr', 'ai_refine', 'ai_answer', 'ai_classify', 'module_browser_ocr', 'mail_in', 'mail_allow_local', 'spaces_enabled'], true) => in_array($v, ['0', '1'], true),
 				$k === 'mail_allowed_ports' => preg_match('/^\s*\d{1,5}(\s*,\s*\d{1,5})*\s*$/', $v) === 1 && count(HostGuard::parsePorts($v)) > 0,
 				$k === 'mail_allowed_hosts' => mb_strlen($v) < 2000 && preg_match('/^[a-zA-Z0-9.\-,\s*]*$/', $v) === 1,
 				in_array($k, ['mail_max_accounts', 'mail_max_mb', 'mail_max_mails', 'mail_max_bytes_mb', 'mail_run_seconds'], true) => ctype_digit($v) && (int)$v >= 1 && (int)$v <= ($k === 'mail_max_accounts' ? 20 : ($k === 'mail_max_mb' ? 200 : ($k === 'mail_max_mails' ? 500 : ($k === 'mail_max_bytes_mb' ? 1000 : 300)))),
@@ -344,6 +345,11 @@ class Settings {
 
 	public function mailIn(): bool {
 		return $this->admin('mail_in') !== '0';
+	}
+
+	/** shared spaces (issue #30): admins can switch the whole feature off; existing spaces and documents stay untouched */
+	public function spacesEnabled(): bool {
+		return $this->admin('spaces_enabled') !== '0';
 	}
 
 	/** @return array{allowPrivate:bool,allowedHosts:list<string>,allowedPorts:list<int>,maxAccounts:int,maxAttachment:int,maxMails:int,maxBytes:int,seconds:int} */

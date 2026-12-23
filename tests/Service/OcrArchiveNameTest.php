@@ -183,5 +183,5 @@ final class ArchiveNameStore extends Store {
 	public function setText(string $uid, int $docId, string $text): void {}
 	public function rules(string $uid): array { return $this->rules; }
 	public function docs(string $uid, array $f = [], int $limit = 1000): array { return []; }
-	public function memory(string $uid): ?array { return null; }
+	public function memory(string $uid, ?int $spaceId = null): ?array { return null; }
 }

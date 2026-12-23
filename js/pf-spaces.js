@@ -20,7 +20,8 @@
       sp_e_too_many: 'A space can have up to 5 members.', sp_e_too_many_spaces: 'You can have up to 5 spaces.', sp_e_share_failed: 'Nextcloud did not allow sharing the folder with this user. Ask your administrator about the sharing settings.', sp_e_server: 'That did not work. See the Nextcloud log.',
       sp_personal: 'Personal', sp_all: 'All', sp_shared: 'Shared', sp_scope: 'Which documents', sp_upload_into: 'Upload into',
       sp_where: 'Where', sp_move_to: 'Move to', sp_moved: 'Moved to {name}', sp_in: 'Shared in “{name}” by {owner}', sp_read_only: 'You can look at this document but not change it.',
-      sp_uploaded: 'Uploaded into {name}: {n}', sp_dest: 'Destination',
+      sp_uploaded: 'Uploaded into {name}: {n}', sp_dest: 'Destination', sp_suggest: 'Paperflow suggests this belongs in “{name}” — documents from this sender usually end up there. Move it with the selector below.',
+      sp_e_disabled: 'Shared spaces are switched off by the administrator.',
     },
     de: {
       sub_spaces: 'Bereiche', nvd_spaces: 'Gemeinsames Archiv mit anderen',
@@ -36,7 +37,8 @@
       sp_e_too_many: 'Ein Bereich kann bis zu 5 Mitglieder haben.', sp_e_too_many_spaces: 'Du kannst bis zu 5 Bereiche haben.', sp_e_share_failed: 'Nextcloud hat das Teilen des Ordners mit diesem Benutzer nicht erlaubt. Frag deine Administration nach den Freigabe-Einstellungen.', sp_e_server: 'Das hat nicht funktioniert. Siehe Nextcloud-Log.',
       sp_personal: 'Persönlich', sp_all: 'Alle', sp_shared: 'Gemeinsam', sp_scope: 'Welche Dokumente', sp_upload_into: 'Hochladen nach',
       sp_where: 'Wo', sp_move_to: 'Verschieben nach', sp_moved: 'Nach {name} verschoben', sp_in: 'Geteilt in „{name}“ von {owner}', sp_read_only: 'Du darfst dieses Dokument ansehen, aber nicht ändern.',
-      sp_uploaded: 'In {name} hochgeladen: {n}', sp_dest: 'Ziel',
+      sp_uploaded: 'In {name} hochgeladen: {n}', sp_dest: 'Ziel', sp_suggest: 'Paperflow schlägt vor: Dieses Dokument gehört in „{name}“ — Dokumente dieses Absenders landen meist dort. Verschiebe es mit der Auswahl unten.',
+      sp_e_disabled: 'Gemeinsame Bereiche sind von der Administration abgeschaltet.',
     },
     it: {
       sub_spaces: 'Spazi', nvd_spaces: 'Archivio condiviso con altri utenti',
@@ -52,7 +54,8 @@
       sp_e_too_many: 'Uno spazio può avere fino a 5 membri.', sp_e_too_many_spaces: 'Puoi avere fino a 5 spazi.', sp_e_share_failed: 'Nextcloud non ha permesso di condividere la cartella con questo utente. Chiedi all’amministratore le impostazioni di condivisione.', sp_e_server: 'Non ha funzionato. Vedi il log di Nextcloud.',
       sp_personal: 'Personali', sp_all: 'Tutti', sp_shared: 'Condivisi', sp_scope: 'Quali documenti', sp_upload_into: 'Carica in',
       sp_where: 'Dove si trova', sp_move_to: 'Sposta in', sp_moved: 'Spostato in {name}', sp_in: 'Condiviso in “{name}” da {owner}', sp_read_only: 'Puoi guardare questo documento ma non modificarlo.',
-      sp_uploaded: 'Caricati in {name}: {n}', sp_dest: 'Destinazione',
+      sp_uploaded: 'Caricati in {name}: {n}', sp_dest: 'Destinazione', sp_suggest: 'Paperflow suggerisce: questo documento va in «{name}» — i documenti di questo mittente finiscono di solito lì. Spostalo con la selezione qui sotto.',
+      sp_e_disabled: 'Gli spazi condivisi sono disattivati dall’amministratore.',
     }
   };
 
@@ -70,6 +73,11 @@
   /* where the owner may move an own document: personal (0) and every own space */
   SP.moveTargets = function (spaces) { return [{ id: 0 }].concat((spaces || []).filter(function (s) { return s.mine; })); };
   SP.errorKey = function (code) { return SP.STRINGS.en['sp_e_' + code] ? 'sp_e_' + code : 'sp_e_server'; };
+  /* the space Paperflow learned for this document (phase 2), when it is not already there */
+  SP.suggestion = function (doc, spaces) {
+    if (!doc || doc.spaceId || !doc.fields || !doc.fields.scopeSuggestion) { return null; }
+    return SP.byId(spaces, +doc.fields.scopeSuggestion.spaceId);
+  };
 
   var S = typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./pf-i18n.js') : root.PFStrings;
   if (S) { Object.keys(SP.STRINGS).forEach(function (l) { Object.assign(S[l], SP.STRINGS[l]); }); }
@@ -122,11 +130,18 @@
       PF.api('POST', '/api/doc/' + doc.id + '/space', { space: +sel.value || null }).then(function () { PF.toast(t('sp_moved', { name: name })); moved(); })
         .catch(function () { sel.disabled = false; sel.value = String(doc.spaceId || 0); PF.toast(t('sp_e_server'), null, null, 'err'); });
     });
-    return h('label', { class: 'pf-sp-where' }, h('b', { text: t('sp_where') }), sel);
+    var row = h('label', { class: 'pf-sp-where' }, h('b', { text: t('sp_where') }), sel);
+    var sug = SP.suggestion(doc, spaces);
+    if (!sug) { return row; }
+    return h('div', null, h('p', { class: 'pf-note' }, PF.icon('users', 16), h('span', { text: t('sp_suggest', { name: sug.name }) })), row);
   };
 
   /* ------------------------------------------------------------------ Settings > Spaces */
   SP.view = function (host, c) {
+    if (c.S.data && c.S.data.spacesEnabled === false) {
+      host.appendChild(c.section(t('sp_title'), t('sp_e_disabled'), null));
+      return;
+    }
     var wrap = h('div', { class: 'pf-settings pf-sp' });
     host.appendChild(c.section(t('sp_title'), t('sp_sub'), null));
     host.appendChild(wrap);

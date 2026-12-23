@@ -14,7 +14,11 @@ namespace OCA\Paperflow\Domain;
 final class Rules {
 	public const FIELDS = ['correspondent', 'type', 'text', 'filename', 'amount', 'iban', 'title', 'subcategory'];
 	public const OPS = ['is', 'is_not', 'contains', 'not_contains', 'starts', 'gt', 'lt'];
-	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory', 'case', 'task'];
+	public const ACTIONS = ['tag', 'type', 'correspondent', 'folder', 'name', 'autofile', 'review', 'subcategory', 'case', 'task', 'space'];
+	/** a rule applies to one scope: null = personal documents, a space id = that space's documents only */
+	public static function forScope(array $rules, ?int $spaceId): array {
+		return array_values(array_filter($rules, static fn ($r) => (($r['spaceId'] ?? null) === null ? null : (int)$r['spaceId']) === ($spaceId ?: null)));
+	}
 
 	/**
 	 * cleans user input; returns null when nothing usable is left
@@ -58,6 +62,13 @@ final class Rules {
 				}
 				$v = (string)(int)$v;
 			}
+			if ($k === 'space') {
+				// "move to shared space": the value is the space id (0 = back to personal); the service checks the user may edit that space
+				if (!ctype_digit(ltrim($v, '-')) || (int)$v < 0) {
+					continue;
+				}
+				$v = (string)(int)$v;
+			}
 			if ($k === 'task') {
 				$parts = explode('|', $v, 2);
 				$label = trim((string)($parts[0] ?? ''));
@@ -77,6 +88,8 @@ final class Rules {
 			'name' => mb_substr(trim((string)($r['name'] ?? '')), 0, 80),
 			'enabled' => ($r['enabled'] ?? true) !== false,
 			'match' => ($r['match'] ?? 'all') === 'any' ? 'any' : 'all',
+			// the scope this rule applies to (issue #30 phase 2): a space id, or null for personal documents
+			'spaceId' => isset($r['spaceId']) && is_numeric($r['spaceId']) && (int)$r['spaceId'] > 0 ? (int)$r['spaceId'] : null,
 			'conditions' => $conds,
 			'actions' => $acts,
 		];
@@ -134,10 +147,10 @@ final class Rules {
 	}
 
 	/**
-	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,subcategory:?string,autofile:?bool,caseId:?int,task:?array{label:string,due:?string},matched:list<int|string>}
+	 * @return array{tags:list<string>,type:?string,correspondent:?string,folder:?string,name:?string,subcategory:?string,autofile:?bool,caseId:?int,task:?array{label:string,due:?string},space:?int,matched:list<int|string>}
 	 */
 	public static function apply(array $rules, array $doc): array {
-		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'subcategory' => null, 'autofile' => null, 'caseId' => null, 'task' => null, 'matched' => []];
+		$out = ['tags' => [], 'type' => null, 'correspondent' => null, 'folder' => null, 'name' => null, 'subcategory' => null, 'autofile' => null, 'caseId' => null, 'task' => null, 'space' => null, 'matched' => []];
 		foreach ($rules as $i => $r) {
 			// a rule that sets the correspondent can make a later rule on that correspondent match
 			$view = $doc;
@@ -173,6 +186,9 @@ final class Rules {
 					case 'task':
 						[$label, $due] = $a['value'] === '' ? ['', null] : explode('|', $a['value'], 2);
 						$out['task'] = ['label' => (string)$label, 'due' => $due === '' ? null : (string)$due];
+						break;
+					case 'space':
+						$out['space'] = (int)$a['value'];
 						break;
 					default:
 						$out[$a['action']] = $a['value'];

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.30.0 - 2026-12-22
+
+- **Shared spaces learn where a document belongs (issue #30, phase 2).** Paperflow counts, per sender (and per type),
+  whether confirmed documents ended up personal or in a space. When the next document of that sender arrives in the
+  personal inbox and the learned scope is clear (at least 3 documents, 80% one way), it is routed into the space on
+  its own. The type alone never moves a document: a new sender only gets a suggestion. When it is unsure, the document waits in review with a suggestion on it, and the document view offers the
+  move. Manually moving a document teaches the counts too; undoing a filing takes the lesson back.
+- **Rules and memory per scope.** A rule now applies either to personal documents or to one space (Settings > Rules,
+  "Applies to"), and a rule action can move matching documents into a space. The learned memory (senders, classifiers)
+  is kept per scope: a space learns from its own confirmed documents, shared by its members through the owner.
+  Personal rules no longer touch space documents.
+- **Reminders reach every member (issue #30, phase 3).** Due dates and warranty ends of a shared document notify
+  the owner and all members, each after their own reminder setting; who already got which reminder is tracked per
+  user. The calendar entry stays in the owner's calendar.
+- **Cases, expenses, insights and the tax package include shared documents** the user may see (marked as shared,
+  read-only for viewers); the overview statistics count them too.
+- **Duplicates across scopes.** A new personal document is also compared with the shared ones; a shared document is
+  only compared inside its space, so members never learn about documents they cannot open.
+- **Audit trail.** The history records who acted (`actor` on the log), shown as "by …" when a member changed a
+  shared document.
+- **Admin switch.** Administrators can turn shared spaces off entirely (Nextcloud administration, "Allow shared
+  spaces"); members then see neither the spaces nor their documents, and nothing can be created or invited.
+- Database change: `actor` on the log, new tables
+  `pf_space_memory` and `pf_reminder_sent`. Routing by learning only applies to spaces the scanning user owns; dropping a file into a
+  shared inbox always wins over every suggestion.
+
 ## 0.29.0 - 2026-12-22
 
 - **Shared spaces (Settings > Spaces; issue #30, phase 1).** An archive you keep together with other Nextcloud users:
