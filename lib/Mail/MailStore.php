@@ -49,7 +49,7 @@ class MailStore {
 			'folder' => (string)$r['folder'], 'ruleMode' => (string)$r['rule_mode'], 'allowedSenders' => is_array($senders) ? array_values($senders) : [],
 			'tagAddress' => $r['tag_address'] ?? '', 'sinceDate' => $r['since_date'] ?? null, 'unreadOnly' => (int)$r['unread_only'] === 1,
 			'maxPerRun' => (int)$r['max_per_run'], 'markRead' => (int)$r['mark_read'] === 1, 'moveFolder' => $r['move_folder'] ?? '',
-			'deleteAfter' => (int)$r['delete_after'] === 1, 'textPdf' => (int)$r['text_pdf'] === 1, 'enabled' => (int)$r['enabled'] === 1,
+			'deleteAfter' => (int)$r['delete_after'] === 1, 'textPdf' => (int)$r['text_pdf'] === 1, 'subjectFilter' => (string)($r['subject_filter'] ?? ''), 'skipImages' => (int)($r['skip_images'] ?? 0) === 1, 'enabled' => (int)$r['enabled'] === 1,
 			'status' => (string)$r['status'], 'statusDetail' => $r['status_detail'] ?? null, 'failCount' => (int)$r['fail_count'],
 			'nextCheck' => $r['next_check'] === null ? null : (int)$r['next_check'], 'lastCheck' => $r['last_check'] === null ? null : (int)$r['last_check'],
 			'lastSummary' => $r['last_summary'] ?? null, 'created' => (int)$r['created'], 'updated' => (int)$r['updated'],
@@ -88,7 +88,7 @@ class MailStore {
 			'label' => 'label', 'provider' => 'provider', 'host' => 'host', 'port' => 'port', 'security' => 'security', 'username' => 'username',
 			'pin' => 'pin', 'folder' => 'folder', 'ruleMode' => 'rule_mode', 'allowedSenders' => 'allowed_senders', 'tagAddress' => 'tag_address',
 			'sinceDate' => 'since_date', 'unreadOnly' => 'unread_only', 'maxPerRun' => 'max_per_run', 'markRead' => 'mark_read',
-			'moveFolder' => 'move_folder', 'deleteAfter' => 'delete_after', 'textPdf' => 'text_pdf', 'enabled' => 'enabled',
+			'moveFolder' => 'move_folder', 'deleteAfter' => 'delete_after', 'textPdf' => 'text_pdf', 'enabled' => 'enabled', 'subjectFilter' => 'subject_filter', 'skipImages' => 'skip_images',
 		];
 		$out = [];
 		foreach ($map as $in => $col) {
@@ -99,7 +99,7 @@ class MailStore {
 			if (in_array($col, ['allowed_senders'], true)) {
 				$v = is_array($v) ? (string)json_encode(array_values($v), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (string)$v;
 			}
-			if (in_array($col, ['unread_only', 'mark_read', 'delete_after', 'text_pdf', 'enabled'], true)) {
+			if (in_array($col, ['unread_only', 'mark_read', 'delete_after', 'text_pdf', 'enabled', 'skip_images'], true)) {
 				$v = $v ? 1 : 0;
 			}
 			$out[$col] = $v;

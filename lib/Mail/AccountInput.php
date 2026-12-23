@@ -109,6 +109,13 @@ final class AccountInput {
 			$data['ruleMode'] = $mode;
 		}
 
+		$subject = trim((string)($in['subjectFilter'] ?? ($base['subject_filter'] ?? '')));
+		if (mb_strlen($subject) > 500 || preg_match('/[\x00]/', $subject) === 1) {
+			$bad[] = 'subjectFilter';
+		} else {
+			$data['subjectFilter'] = $subject === '' ? null : $subject;
+		}
+
 		$sendersRaw = $in['allowedSenders'] ?? ($base['allowed_senders'] ?? '[]');
 		if (is_string($sendersRaw)) {
 			$decoded = json_decode($sendersRaw, true);
@@ -138,6 +145,7 @@ final class AccountInput {
 		$data['markRead'] = $bool('markRead', 'mark_read', true);
 		$data['deleteAfter'] = $bool('deleteAfter', 'delete_after', false);
 		$data['textPdf'] = $bool('textPdf', 'text_pdf', false);
+		$data['skipImages'] = $bool('skipImages', 'skip_images', false);
 		$data['enabled'] = $bool('enabled', 'enabled', true);
 
 		$max = $in['maxPerRun'] ?? ($base['max_per_run'] ?? 50);

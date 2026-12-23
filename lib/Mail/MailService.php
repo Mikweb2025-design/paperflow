@@ -123,7 +123,7 @@ class MailService {
 		if ($after === null) {
 			return;
 		}
-		foreach (['folder', 'rule_mode', 'allowed_senders', 'tag_address', 'since_date', 'unread_only', 'text_pdf'] as $col) {
+		foreach (['folder', 'rule_mode', 'allowed_senders', 'tag_address', 'since_date', 'unread_only', 'text_pdf', 'subject_filter', 'skip_images'] as $col) {
 			if ((string)($before[$col] ?? '') !== (string)($after[$col] ?? '')) {
 				$cur = $this->mail->cursor($uid, $id);
 				if ($cur !== null && $cur['lastUid'] > 0) {
@@ -316,7 +316,7 @@ class MailService {
 					continue;
 				}
 				$from = $parsed['from'];
-				$mail = ['from' => $from, 'to' => $parsed['to'], 'cc' => $parsed['cc'], 'dateIso' => $parsed['dateIso'], 'messageId' => $parsed['messageId'] ?? ($meta['messageId'] ?? null), 'seen' => $meta !== null && in_array('\\Seen', (array)($meta['flags'] ?? []), true)];
+				$mail = ['subject' => (string)($parsed['subject'] ?? ''), 'from' => $from, 'to' => $parsed['to'], 'cc' => $parsed['cc'], 'dateIso' => $parsed['dateIso'], 'messageId' => $parsed['messageId'] ?? ($meta['messageId'] ?? null), 'seen' => $meta !== null && in_array('\\Seen', (array)($meta['flags'] ?? []), true)];
 				$msgHash = Rules::messageIdKey($mail['messageId']);
 				$atts = $parsed['attachments'];
 				$hashes = [];
@@ -364,7 +364,7 @@ class MailService {
 		return ['ok' => $err === null, 'error' => $err, 'message' => $msg, 'mails' => $mails, 'folder' => $cfg['row']['folder'] ?? ($in['folder'] ?? 'INBOX')];
 	}
 
-	/** @return array{mode:string,allowedSenders:list<string>,tagAddress:string,sinceDate:?string,unreadOnly:bool,textPdf:bool,maxAttachment:int} */
+	/** @return array{mode:string,allowedSenders:list<string>,tagAddress:string,sinceDate:?string,unreadOnly:bool,textPdf:bool,subjectFilter:string,skipImages:bool,maxAttachment:int} */
 	private function rulesFromInput(array $in, ?array $row): array {
 		$mode = (string)($in['ruleMode'] ?? ($row['rule_mode'] ?? Rules::MODE_SENDERS));
 		if (!in_array($mode, Rules::MODES, true)) {
@@ -385,6 +385,8 @@ class MailService {
 			'sinceDate' => $since === null ? null : (string)$since,
 			'unreadOnly' => array_key_exists('unreadOnly', $in) ? (bool)$in['unreadOnly'] : (bool)($row['unread_only'] ?? false),
 			'textPdf' => array_key_exists('textPdf', $in) ? (bool)$in['textPdf'] : (bool)($row['text_pdf'] ?? false),
+			'subjectFilter' => (string)($in['subjectFilter'] ?? ($row['subject_filter'] ?? '')),
+			'skipImages' => array_key_exists('skipImages', $in) ? (bool)$in['skipImages'] : (bool)($row['skip_images'] ?? false),
 			'maxAttachment' => $this->limits()['maxAttachment'],
 		];
 	}
@@ -541,7 +543,7 @@ class MailService {
 				$from = $parsed['from'];
 				$mailDate = $parsed['dateIso'] ?? $metaDate;
 				$mail = [
-					'from' => $from, 'to' => $parsed['to'], 'cc' => $parsed['cc'], 'dateIso' => $mailDate,
+					'subject' => (string)($parsed['subject'] ?? ''), 'from' => $from, 'to' => $parsed['to'], 'cc' => $parsed['cc'], 'dateIso' => $mailDate,
 					'messageId' => $parsed['messageId'] ?? ($meta['messageId'] ?? null), 'seen' => $seen,
 				];
 				if ($msgHash === null) {
@@ -590,10 +592,10 @@ class MailService {
 					}
 				} elseif ($verdict['verdict'] === 'import') {
 					foreach ($adj as $a) {
-						if (($a['skip'] ?? null) === null && in_array((string)($a['mime'] ?? ''), MimeParser::DOC_MIMES, true) && (int)($a['size'] ?? 0) <= $limits['maxAttachment'] && !isset($known[$a['sha256'] ?? ''])) {
+						if (($a['skip'] ?? null) === null && !($rules['skipImages'] && Rules::isImage($a)) && in_array((string)($a['mime'] ?? ''), MimeParser::DOC_MIMES, true) && (int)($a['size'] ?? 0) <= $limits['maxAttachment'] && !isset($known[$a['sha256'] ?? ''])) {
 							$toImport[] = $a;
 						} else {
-							$r = (string)($a['skip'] ?? 'unsupported');
+							$r = (string)($a['skip'] ?? ($rules['skipImages'] && Rules::isImage($a) ? 'image' : 'unsupported'));
 							$counts['reasons'][$r] = ($counts['reasons'][$r] ?? 0) + 1;
 							$counts['skipped']++;
 						}
@@ -765,9 +767,9 @@ class MailService {
 	/** @param array{mails:int,docs:int,skipped:int,reasons:array<string,int>} $c */
 	public function summary(array $c, string $lang = 'en'): string {
 		$labels = [
-			'en' => ['mail' => '%d mail', 'mails' => '%d mails', 'doc' => '%d document', 'docs' => '%d documents', 'skip' => '%d skipped', 'reasons' => ['too_small' => 'too small', 'too_big' => 'too big', 'duplicate' => 'duplicate', 'no_document' => 'no document', 'unsupported' => 'unsupported', 'invite' => 'calendar invite', 'sender' => 'sender not allowed', 'tag' => 'tag missing', 'old' => 'older than setup date', 'read' => 'already read', 'error' => 'error']],
-			'de' => ['mail' => '%d Mail', 'mails' => '%d Mails', 'doc' => '%d Dokument', 'docs' => '%d Dokumente', 'skip' => '%d übersprungen', 'reasons' => ['too_small' => 'zu klein', 'too_big' => 'zu groß', 'duplicate' => 'Duplikat', 'no_document' => 'kein Dokument', 'unsupported' => 'nicht unterstützt', 'invite' => 'Kalendereinladung', 'sender' => 'Absender nicht erlaubt', 'tag' => 'Tag fehlt', 'old' => 'älter als Einrichtungsdatum', 'read' => 'schon gelesen', 'error' => 'Fehler']],
-			'it' => ['mail' => '%d mail', 'mails' => '%d mail', 'doc' => '%d documento', 'docs' => '%d documenti', 'skip' => '%d saltati', 'reasons' => ['too_small' => 'troppo piccolo', 'too_big' => 'troppo grande', 'duplicate' => 'duplicato', 'no_document' => 'nessun documento', 'unsupported' => 'non supportato', 'invite' => 'invito calendario', 'sender' => 'mittente non consentito', 'tag' => 'tag mancante', 'old' => 'precedente alla data di configurazione', 'read' => 'già letto', 'error' => 'errore']],
+			'en' => ['mail' => '%d mail', 'mails' => '%d mails', 'doc' => '%d document', 'docs' => '%d documents', 'skip' => '%d skipped', 'reasons' => ['too_small' => 'too small', 'too_big' => 'too big', 'duplicate' => 'duplicate', 'subject' => 'subject does not match', 'image' => 'image ignored', 'no_document' => 'no document', 'unsupported' => 'unsupported', 'invite' => 'calendar invite', 'sender' => 'sender not allowed', 'tag' => 'tag missing', 'old' => 'older than setup date', 'read' => 'already read', 'error' => 'error']],
+			'de' => ['mail' => '%d Mail', 'mails' => '%d Mails', 'doc' => '%d Dokument', 'docs' => '%d Dokumente', 'skip' => '%d übersprungen', 'reasons' => ['too_small' => 'zu klein', 'too_big' => 'zu groß', 'duplicate' => 'Duplikat', 'subject' => 'Betreff passt nicht', 'image' => 'Bild ignoriert', 'no_document' => 'kein Dokument', 'unsupported' => 'nicht unterstützt', 'invite' => 'Kalendereinladung', 'sender' => 'Absender nicht erlaubt', 'tag' => 'Tag fehlt', 'old' => 'älter als Einrichtungsdatum', 'read' => 'schon gelesen', 'error' => 'Fehler']],
+			'it' => ['mail' => '%d mail', 'mails' => '%d mail', 'doc' => '%d documento', 'docs' => '%d documenti', 'skip' => '%d saltati', 'reasons' => ['too_small' => 'troppo piccolo', 'too_big' => 'troppo grande', 'duplicate' => 'duplicato', 'subject' => 'oggetto non corrispondente', 'image' => 'immagine ignorata', 'no_document' => 'nessun documento', 'unsupported' => 'non supportato', 'invite' => 'invito calendario', 'sender' => 'mittente non consentito', 'tag' => 'tag mancante', 'old' => 'precedente alla data di configurazione', 'read' => 'già letto', 'error' => 'errore']],
 		];
 		$l = $labels[$lang] ?? $labels['en'];
 		$parts = [

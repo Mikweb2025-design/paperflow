@@ -608,7 +608,8 @@ final class ImapClient {
 	}
 
 	private static function str(mixed $v): ?string {
-		if ($v === null) {
+		// NIL is IMAP for "no value"; a quoted "NIL" arrives as ['q' => ...] and stays text
+		if ($v === null || $v === 'NIL') {
 			return null;
 		}
 		if (is_array($v)) {

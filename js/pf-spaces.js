@@ -127,7 +127,7 @@
     sel.addEventListener('change', function () {
       sel.disabled = true;
       var name = sel.options[sel.selectedIndex].text;
-      PF.api('POST', '/api/doc/' + doc.id + '/space', { space: +sel.value || null }).then(function () { PF.toast(t('sp_moved', { name: name })); moved(); })
+      PF.api('POST', '/api/doc/' + doc.id + '/space', { space: +sel.value || null }).then(function () { PF.toast(t('sp_moved', { name: name })); moved(+sel.value || null); })
         .catch(function () { sel.disabled = false; sel.value = String(doc.spaceId || 0); PF.toast(t('sp_e_server'), null, null, 'err'); });
     });
     var row = h('label', { class: 'pf-sp-where' }, h('b', { text: t('sp_where') }), sel);

@@ -110,6 +110,7 @@ class MegaController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[NoCSRFRequired]
 	public function asnLabels(): Response {
 		return $this->run(function (string $uid) {
 			$p = $this->request->getParams();

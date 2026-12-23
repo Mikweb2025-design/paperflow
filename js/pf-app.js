@@ -868,6 +868,22 @@
     timer = setTimeout(close, 60000);
   }
 
+  /* review can put the document into a space before it is filed: the card stays, so typed corrections are kept */
+  function spaceRow(doc, changed) {
+    if (!PF.spaces) { return null; }
+    var box = h('div', { class: 'pf-sp-review' });
+    var paint = function () {
+      var block = PF.spaces.docBlock(doc, S.data && S.data.spaces, function (spaceId) {
+        doc.spaceId = spaceId; S.docs = null; S.index = null; paint(); changed();
+      });
+      box.textContent = '';
+      box.hidden = !block;
+      if (block) { box.appendChild(block); }
+    };
+    paint();
+    return box;
+  }
+
   function reviewCard(doc) {
     if (doc.fields && doc.fields.stack && root.PFSplit) { return stackCard(doc); }
     var dest = h('code', { class: 'pf-dest' });
@@ -886,6 +902,7 @@
           doc.error ? h('p', { class: 'pf-err', text: doc.error }) : null,
           doc.dupOf ? h('div', { class: 'pf-note warn pf-dup-note' }, PF.icon('link', 16), h('span', { text: t('dup_review', { n: Math.round(((doc.fields.duplicate || {}).score || 0.9) * 100) }) })) : null,
           PF.mail && PF.mail.provChip ? PF.mail.provChip(doc) : null),
+        spaceRow(doc, function () { dest.textContent = targetPath(doc, form.values()); }),
         form.el,
         h('div', { class: 'pf-dest-row' }, PF.icon('archive', 15), dest),
         textDetails(doc),

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.0 - 2026-12-23
+
+- **Review: choose the space before filing (#34).** A document waiting in review shows where it is (personal or one of
+  your shared spaces) and can be moved there before you accept it. What you already typed stays.
+- **Archive labels can be created again (#33).** The label PDF link answered "Access denied (CSRF check failed)".
+- **Mail import: subject filter and no images (#32).** Optionally import only mails whose subject contains one of your
+  words (for example invoice, receipt), and ignore image attachments such as logos and photos.
+- **Mail import: mails without a Message-ID.** After the first one, further mails without this header were wrongly
+  skipped as duplicates.
+
 ## 0.32.0 - 2026-12-23
 
 - **Missing pieces (Insights > Missing pieces).** Paperwork that comes in a rhythm (payslips, bank statements, regular
