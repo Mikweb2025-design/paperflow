@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.34.0 - 2026-12-26
+
+- **Promised money (Insights > Promised money, and a block in every letter that promises something).** Refunds, credit
+  balances and credit notes that letters announce are followed to the bank statements in the archive: a jar with what is
+  still owed to you, and one card per promise with the way of the money from the letter to your account.
+  - A promise needs a sentence with an amount and a currency (German, Italian, English). Conditions ("if", "falls", "se")
+    and negations do not count.
+  - "Arrived" needs a booking of exactly this amount from this sender, or quoting a number of the letter. An equal amount
+    from someone else is only asked about ("Is this it?").
+  - "Not found" is said only when the statements reach past the expected date (the date in the letter, else 6 weeks);
+    otherwise "Cannot check yet". Then a reminder text can be copied.
+  - Amounts that are set off against a later bill are looked for in the sender's later bills.
+  - "It arrived", "Not money for me" and "No, another booking" can be set by hand (user value; taken back any time,
+    except "another booking").
+  - Limits: fixed phrasings, so some promises are missed; only filed statements are checked (newest 36), a missing
+    month in between is not noticed; newest 3000 documents; partial payments are not added up.
+  No database change. New: `lib/Domain/Promises.php`, `lib/Service/PromisedMoney.php`, `js/pf-promises.js`,
+  `css/pf-promises.css`, `GET /api/promises`, `GET /api/doc/{id}/promises`, `POST /api/doc/{id}/promise`.
+
 ## 0.33.0 - 2026-12-23
 
 - **Review: choose the space before filing (#34).** A document waiting in review shows where it is (personal or one of

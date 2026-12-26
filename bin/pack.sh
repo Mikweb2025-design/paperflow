@@ -47,6 +47,7 @@ node tests/frontend/tempo.test.js >/dev/null
 node tests/frontend/changes.test.js >/dev/null
 node tests/frontend/thread.test.js >/dev/null
 node tests/frontend/pieces.test.js >/dev/null
+node tests/frontend/promises.test.js >/dev/null
 node tests/frontend/listen.test.js >/dev/null
 node tests/frontend/sign.test.js >/dev/null
 node tests/frontend/reply.test.js >/dev/null

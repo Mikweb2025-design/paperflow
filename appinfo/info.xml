@@ -19,6 +19,8 @@ Drop invoices, receipts, contracts, tax notices, bank statements, payslips or le
 
 A calm **five-tab navigation** with a Ctrl/Cmd+K **command palette**, **saved views**, **bulk actions** with one undo, a page per **sender** and **send to your accountant** as an expiring Nextcloud link round it off.
 
+New in 0.34: **promised money** (Insights > Promised money) - every refund and credit your letters announce is followed to your bank statements; what arrived is proven with the booking, what never came stays listed with the sentence that promised it and a ready reminder.
+
 New in 0.32: **missing pieces** (Insights > Missing pieces) - payslips, bank statements and regular bills as one puzzle per year; every hole is a month that should be there and is not, with the letter before and after it, the statement numbers that prove it and a ready request for a copy.
 
 New in 0.31: the **red thread** (Insights > Red thread) - a claim, invoice or contract number is followed through every letter that carries it, woven into one story with what arrived on one side and your side on the other, and a ball of yarn that shows whose turn it is: a bill to pay, a letter waiting for your answer, or their silence after your last step.
@@ -55,7 +57,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.33.0</version>
+    <version>0.34.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -70,11 +72,11 @@ Optional AI refinement uses only the text-generation provider configured in your
     <bugs>https://github.com/Mikweb2025-design/paperflow/issues</bugs>
     <repository type="git">https://github.com/Mikweb2025-design/paperflow.git</repository>
     <screenshot small-thumbnail="https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-hero.png">https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-hero.png</screenshot>
+    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-promises.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-pieces.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-thread.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-changes.png</screenshot>
     <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-trail.png</screenshot>
-    <screenshot>https://github.com/Mikweb2025-design/paperflow/raw/main/docs/screenshots/store-expiry.png</screenshot>
     <dependencies>
         <php min-version="8.1"/>
         <nextcloud min-version="31" max-version="35"/>

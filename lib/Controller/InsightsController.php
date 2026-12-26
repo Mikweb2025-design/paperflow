@@ -17,6 +17,7 @@ use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Spaces;
 use OCA\Paperflow\Service\Threads;
 use OCA\Paperflow\Service\Pieces;
+use OCA\Paperflow\Service\PromisedMoney;
 use OCA\Paperflow\Service\Settings;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -33,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private Spaces $spaces, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private PromisedMoney $promised, private Spaces $spaces, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -109,6 +110,29 @@ class InsightsController extends Controller {
 	#[NoAdminRequired]
 	public function skipPiece(string $series = '', string $ym = '', bool $on = true): Response {
 		return $this->run(fn (string $uid) => $this->pieces->mark($uid, $series, $ym, $on) ? ['ok' => true] : new JSONResponse(['error' => 'bad_request'], Http::STATUS_BAD_REQUEST));
+	}
+
+	/** "Promised money": refunds and credits announced in letters, checked against the bank statements */
+	#[NoAdminRequired]
+	public function promises(): Response {
+		return $this->run(fn (string $uid) => $this->promised->overview($uid));
+	}
+
+	#[NoAdminRequired]
+	public function docPromises(int $docId): Response {
+		return $this->run(function (string $uid) use ($docId) {
+			$this->spaces->actor($uid, $docId);
+			return $this->promised->forDoc($uid, $docId);
+		});
+	}
+
+	/** "it arrived", "not money for me", "not that booking": the user's own mark, also on a shared document */
+	#[NoAdminRequired]
+	public function markPromise(int $docId, int $cents = 0, string $mark = ''): Response {
+		return $this->run(function (string $uid) use ($docId, $cents, $mark) {
+			$this->spaces->actor($uid, $docId);
+			return $this->promised->mark($uid, $docId, $cents, $mark) ? ['ok' => true] : new JSONResponse(['error' => 'bad_request'], Http::STATUS_BAD_REQUEST);
+		});
 	}
 
 	/** "What changed?": the newest change of every letter that comes again */
