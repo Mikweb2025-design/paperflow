@@ -277,7 +277,7 @@ final class CustomTypes {
 		return $c !== null ? $c['label'] : DocTypes::label($type, $lang, $plural);
 	}
 
-	/** the name {type} gets in a FOLDER pattern: the optional folder name of the user's type, else its label ('' for a built-in type: Pattern uses the built-in plural) */
+	/** the name {type} gets in a FOLDER pattern: the optional folder name of the user's type, else its label ('' for a built-in type: Pattern uses its localized name) */
 	public static function folderName(string $type, array $list): string {
 		$c = self::find($list, $type);
 		if ($c === null) {

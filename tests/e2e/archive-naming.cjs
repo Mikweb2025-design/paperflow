@@ -146,7 +146,7 @@ test('Archive naming on an isolated Nextcloud', async t => {
     const preview = await reviewPreview(document);
     const archived = await file(document);
     await t.test('archive name contains the extracted fields and title-rule tag', () => {
-      assert.equal(archived.path, '/' + archive + '/2026/Invoices/2026-11-03 Musterwerk GmbH Invoice 186.35 EUR RR-2026-0417 Rahmenbestellung November TitleRule.pdf');
+      assert.equal(archived.path, '/' + archive + '/2026/Invoice/2026-11-03 Musterwerk GmbH Invoice 186.35 EUR RR-2026-0417 Rahmenbestellung November TitleRule.pdf');
     });
     await t.test('review preview agrees with the archive path', () => assert.equal(preview, archived.path));
   });

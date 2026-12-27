@@ -44,12 +44,12 @@ final class Pattern {
 		];
 	}
 
-	/** {type}: a user's own type gives its name (typeLabel) and, in folder patterns, its optional folder name (typeFolder); a built-in type its localized name (plural in folders) */
+	/** {type}: a user's own type gives its name (typeLabel) and, in folder patterns, its optional folder name (typeFolder); a built-in type its localized name. The preview in js/pf-core.js (PF.typeFolder) must say the same (issue #36) */
 	private static function typeName(array $doc, string $type, string $lang, bool $folder): string {
 		if ($folder && (string)($doc['typeFolder'] ?? '') !== '') {
 			return (string)$doc['typeFolder'];
 		}
-		return (string)($doc['typeLabel'] ?? '') !== '' ? (string)$doc['typeLabel'] : DocTypes::label($type, $lang, $folder);
+		return (string)($doc['typeLabel'] ?? '') !== '' ? (string)$doc['typeLabel'] : DocTypes::label($type, $lang);
 	}
 
 	/** one path segment: no slashes, no control or reserved characters, no leading dots, max 120 chars */

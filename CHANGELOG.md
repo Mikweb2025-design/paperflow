@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.1 - 2026-12-27
+
+- **Review shows the folder a document really goes to (#36).** The path in Review said "Rechnungen" (or "Invoices"), while
+  the file was put into "Rechnung" ("Invoice"). Documents are filed as before since 0.12.0; only the preview changes, so an
+  existing archive is not split in two.
+- **Starting over removes the empty folders too (#35).** With "keep the files" switched off, the folders Paperflow made for
+  its archive go to the trash as well when nothing is left in them. Inboxes, watched folders, shared spaces and folders you
+  made yourself stay.
+
 ## 0.34.0 - 2026-12-26
 
 - **Promised money (Insights > Promised money, and a block in every letter that promises something).** Refunds, credit

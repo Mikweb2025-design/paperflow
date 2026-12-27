@@ -68,6 +68,54 @@ final class Reset {
 		return $out;
 	}
 
+	/**
+	 * The folders below the fixed part of the archive pattern ("Paperflow/Archive/{year}/{type}": below Paperflow/Archive) that hold these
+	 * documents. For documents filed before an earlier reset: their log, and so the "mkdir" entries, are gone.
+	 * A pattern without a fixed part gives none: those folders lie next to the user's own.
+	 * @param list<string> $paths @return list<string>
+	 */
+	public static function archiveFolders(array $paths, string $pattern): array {
+		$fixed = [];
+		foreach (explode('/', trim($pattern, '/')) as $seg) {
+			if (str_contains($seg, '{')) {
+				break;
+			}
+			$fixed[] = $seg;
+		}
+		$root = trim(implode('/', $fixed), '/');
+		$out = [];
+		foreach ($root === '' ? [] : $paths as $p) {
+			for ($d = dirname(trim($p, '/')); str_starts_with($d, $root . '/'); $d = dirname($d)) {
+				$out[$d] = true;
+			}
+		}
+		return array_map('strval', array_keys($out));
+	}
+
+	/**
+	 * The folders the reset may clear away when the files go too (issue #35): only ones Paperflow made itself (the "mkdir" entries of
+	 * its log, and archiveFolders()), the deepest first, never an inbox, a watched folder or anything in a shared space. The caller removes them only when empty.
+	 * @param list<string> $made @param list<string> $inboxes @param list<string> $spaces @return list<string> without a leading slash
+	 */
+	public static function folders(array $made, array $inboxes, array $spaces): array {
+		$out = [];
+		foreach ($made as $p) {
+			$p = trim($p, '/');
+			if ($p === '' || in_array('..', explode('/', $p), true) || in_array($p, $inboxes, true)) {
+				continue;
+			}
+			foreach ($spaces as $s) {
+				if ($p === $s || str_starts_with($p, $s . '/')) {
+					continue 2;
+				}
+			}
+			$out[$p] = true;
+		}
+		$out = array_map('strval', array_keys($out));
+		usort($out, static fn (string $a, string $b): int => [substr_count($b, '/'), $a] <=> [substr_count($a, '/'), $b]);
+		return $out;
+	}
+
 	/** a table name that may be emptied by the reset (the Store checks it before it builds a query) */
 	public static function allowedTable(string $t): bool {
 		return in_array($t, self::DATA_TABLES, true) || in_array($t, self::SETTING_TABLES, true);

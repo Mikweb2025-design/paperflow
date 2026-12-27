@@ -300,8 +300,8 @@ class CustomTypesTest extends TestCase {
 		$this->assertSame('Paperflow/Archive/2026/Anleitungen', Pattern::folder(Pattern::DEFAULT_FOLDER, $with, 'en'));
 		$evil = ['typeFolder' => '../../etc', 'typeLabel' => 'X'] + $base;
 		$this->assertSame('Archiv/2026/etc', Pattern::folder('Archiv/{year}/{type}', $evil, 'de'), 'a folder name can never climb out');
-		// the built-in types are not touched
-		$this->assertSame('Archiv/2026/Rechnungen', Pattern::folder('Archiv/{year}/{type}', ['type' => 'invoice', 'date' => '2026-03-04'], 'de'));
+		// a built-in type has one name, in folders too (issue #36)
+		$this->assertSame('Archiv/2026/Rechnung', Pattern::folder('Archiv/{year}/{type}', ['type' => 'invoice', 'date' => '2026-03-04'], 'de'));
 	}
 
 	public function testChangingTheFolderNameBreaksNothing(): void {
@@ -321,7 +321,7 @@ class CustomTypesTest extends TestCase {
 		$evil = ['type' => 'c1', 'typeLabel' => '../../etc/passwd', 'date' => '2026-03-04'];
 		$this->assertSame('Paperflow/Archive/2026/etc passwd', Pattern::folder(Pattern::DEFAULT_FOLDER, $evil, 'it'), 'the label can never leave the archive');
 		$orphan = ['type' => 'c1', 'date' => '2026-03-04'];
-		$this->assertSame('Paperflow/Archive/2026/Altro', Pattern::folder(Pattern::DEFAULT_FOLDER, $orphan, 'it'), 'a type without a label is other');
+		$this->assertSame('Paperflow/Archive/2026/Documento', Pattern::folder(Pattern::DEFAULT_FOLDER, $orphan, 'it'), 'a type without a label is other');
 	}
 
 	public function testDocumentFieldsAcceptOwnTypesAndSubcategory(): void {

@@ -25,6 +25,9 @@ class ResetFakeStore extends Store {
 	public bool $fail = false;
 	public function __construct(public array $refs = [], public array $ruleList = []) {}
 	public function fileRefs(string $uid): array { return $this->refs; }
+	/** like the real one: the log of a document is gone as soon as its file is */
+	public ?ResetFakeProcessor $files = null;
+	public function madeFolders(string $uid): array { return array_filter($this->files->nodes, static fn ($n) => $n->deleted) === [] ? ['/Paperflow/Archive/2026'] : []; }
 	public function rules(string $uid): array { return $this->ruleList; }
 	public function wipe(string $uid, array $tables): void {
 		if ($this->fail) { throw new \RuntimeException('db down'); }
@@ -46,6 +49,8 @@ class ResetFakeFile {
 }
 class ResetFakeProcessor extends Processor {
 	public array $thumbs = [];
+	public array $cleared = [];
+	public function clearFolders(string $uid, array $made, array $paths = []): int { $this->cleared[] = $made; return count($made); }
 	public function __construct(public array $nodes = []) {}
 	public function trashFile(string $uid, int $fileId): string {
 		$n = $this->nodes[$fileId] ?? null;
@@ -106,6 +111,7 @@ class ResetsTest extends TestCase {
 			'config' => new ResetFakeConfig($o['keys'] ?? ['lang', 'inbox', 'savings', 'shares']),
 			'db' => new ResetFakeDb(),
 		];
+		$this->f['store']->files = $this->f['processor'];
 		return new Resets($this->f['store'], $this->f['cases'], $this->f['mail'], $this->f['processor'], $this->f['calendar'], $this->f['shares'], $this->f['config'], $this->f['db'], new ResetFakeLogger());
 	}
 
@@ -146,6 +152,7 @@ class ResetsTest extends TestCase {
 		$this->assertSame(3, $r['docs']);
 		$this->assertSame(['trashed' => 0, 'missing' => 0, 'failed' => 0], $r['files']);
 		$this->assertFalse($this->f['processor']->nodes[101]->deleted, 'files stay');
+		$this->assertSame([], $this->f['processor']->cleared, 'and so do the folders');
 		$this->assertFalse($this->f['processor']->nodes[102]->deleted);
 		$this->assertSame([['alice', \OCA\Paperflow\Domain\Reset::tables(true)]], $this->f['store']->wiped);
 		$this->assertSame(['savings', 'shares'], $this->f['config']->deleted, 'only learned values go, lang and inbox stay');
@@ -164,6 +171,8 @@ class ResetsTest extends TestCase {
 		$this->assertTrue($this->f['processor']->nodes[101]->deleted);
 		$this->assertFalse($locked->deleted);
 		$this->assertSame(['trashed' => 1, 'missing' => 0, 'failed' => 1], $r['files'], 'a file that cannot be removed is reported, the reset goes on');
+		$this->assertSame([['/Paperflow/Archive/2026']], $this->f['processor']->cleared, 'read before the files and their log go (issue #35)');
+		$this->assertSame(1, $r['folders']);
 		$this->assertSame(1, count($this->f['store']->wiped));
 	}
 

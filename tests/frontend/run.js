@@ -113,13 +113,24 @@ PF.lang = 'de';
 const doc = { date: '2026-11-03', correspondent: 'Stadtwerke Nordhafen GmbH', type: 'invoice', amount: 8635, currency: 'EUR', original: 'IMG_20261103_scan.pdf', tags: ['Strom'] };
 // same result as lib/Domain/Pattern.php (tests/Domain/FilingTest)
 ok(PF.pattern('{date} {correspondent} {type} {amount}', doc, false) === '2026-11-03 Stadtwerke Nordhafen GmbH Rechnung 86,35 EUR.pdf', 'pattern name: ' + PF.pattern('{date} {correspondent} {type} {amount}', doc, false));
-ok(PF.pattern('Paperflow/Archive/{year}/{type}', doc, true) === 'Paperflow/Archive/2026/Rechnungen', 'pattern folder');
+ok(PF.pattern('Paperflow/Archive/{year}/{type}', doc, true) === 'Paperflow/Archive/2026/Rechnung', 'pattern folder');
 ok(PF.pattern('{date} {amount}', { type: 'letter', correspondent: 'ACME', original: 'scan.pdf' }, false) === 'scan.pdf', 'empty pattern -> original');
 ok(PF.pattern('{day} {currency} {title}', { ...doc, title: 'Rechnung Strom' }, false) === '03 EUR Rechnung Strom.pdf', 'day, currency, and document title in the filename pattern');
 const repeatedSeparators = PF.pattern('{date} {original}', { date: '2026-11-03', original: 'Konto__2026.pdf' }, false);
 ok(repeatedSeparators === '2026-11-03 Konto__2026.pdf', 'original name keeps its separators in the preview: ' + repeatedSeparators);
 ok(PF.pattern('{original}', { name: 'Aufnahme-ocr.pdf', original: 'Aufnahme.png' }, false) === 'Aufnahme.pdf', 'the preview uses the processed file extension');
-ok(PF.pattern('Archive/{year}/{type}', { type: 'other', fallbackYear: '2025' }, true) === 'Archive/2025/Sonstiges', 'undated folder preview uses the server filing year');
+{ // the preview names every built-in type like the server files it (issue #36)
+  const php = fs.readFileSync(path.join(root, 'lib/Domain/DocTypes.php'), 'utf8').split('LABELS = [')[1], was = PF.lang;
+  for (const l of ['en', 'de', 'it']) {
+    const part = php.split("'" + l + "' => [")[1]; PF.lang = l;
+    for (const ty of PF.TYPES) {
+      const want = new RegExp("'" + ty + "' => \\['([^']+)'").exec(part)[1];
+      ok(PF.typeFolder(ty) === want && PF.typeFile(ty) === want, 'preview = server for ' + ty + ' in ' + l);
+    }
+  }
+  PF.lang = was;
+}
+ok(PF.pattern('Archive/{year}/{type}', { type: 'other', fallbackYear: '2025' }, true) === 'Archive/2025/Dokument', 'undated folder preview uses the server filing year');
 ok(PF.esc('<a href="x">') === '&lt;a href=&quot;x&quot;&gt;', 'escape');
 PF.lang = 'en';
 

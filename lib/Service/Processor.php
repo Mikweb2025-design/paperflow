@@ -26,6 +26,7 @@ use OCA\Paperflow\Domain\Learner;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\PdfEvidence;
 use OCA\Paperflow\Domain\Products;
+use OCA\Paperflow\Domain\Reset;
 use OCA\Paperflow\Domain\TaxPackage;
 use OCA\Paperflow\Domain\Warranty;
 use OCA\Paperflow\Domain\Rules;
@@ -1715,6 +1716,26 @@ class Processor {
 			$this->logger->warning('Paperflow: a file could not be removed: ' . $e->getMessage(), ['app' => 'paperflow']);
 			return 'failed';
 		}
+	}
+
+	/** removes the folders Paperflow made that are empty now (factory reset, issue #35) @param list<string> $made from the log @param list<string> $paths of the documents @return int how many */
+	public function clearFolders(string $uid, array $made, array $paths = []): int {
+		$home = $this->userFolder($uid);
+		$n = 0;
+		foreach (Reset::folders(array_merge($made, Reset::archiveFolders($paths, $this->settings->folderPattern($uid))), $this->settings->inboxes($uid), array_values($this->settings->spaceFolders($uid))) as $path) {
+			try {
+				$dir = $home->get($path);
+				if ($dir instanceof Folder && $dir->getDirectoryListing() === []) {
+					$dir->delete();
+					$n++;
+				}
+			} catch (NotFoundException) {
+				// already gone
+			} catch (\Throwable $e) {
+				$this->logger->warning('Paperflow: an empty folder could not be removed: ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
+		return $n;
 	}
 
 	public function deleteThumb(int $id): void {

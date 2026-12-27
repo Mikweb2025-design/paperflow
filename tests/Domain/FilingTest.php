@@ -47,11 +47,11 @@ class FilingTest extends TestCase {
 	public function testUnsafeCharactersAndTraversal(): void {
 		$doc = ['correspondent' => 'A/B: "C" <D>|E*?', 'type' => 'other', 'date' => '2026-01-01'];
 		$this->assertSame('A B C D E.pdf', Pattern::fileName('{correspondent}', $doc, 'en', 'pdf'));
-		$this->assertSame('Paperflow/Archive/2026/Other', Pattern::folder(Pattern::DEFAULT_FOLDER, ['type' => 'other', 'date' => '2026-01-01'], 'en'));
-		$this->assertSame('Archiv/2026/Rechnungen/Stadtwerke Nordhafen GmbH', Pattern::folder('/Archiv/{year}/{type}/{correspondent}/', self::DOC, 'de'));
+		$this->assertSame('Paperflow/Archive/2026/Document', Pattern::folder(Pattern::DEFAULT_FOLDER, ['type' => 'other', 'date' => '2026-01-01'], 'en'));
+		$this->assertSame('Archiv/2026/Rechnung/Stadtwerke Nordhafen GmbH', Pattern::folder('/Archiv/{year}/{type}/{correspondent}/', self::DOC, 'de'));
 		$this->assertSame('x/2026', Pattern::folder('x/../{year}', self::DOC, 'de'), 'no parent directory');
-		$this->assertSame('Paperflow/Archive/Other', Pattern::folder(Pattern::DEFAULT_FOLDER, ['type' => 'other'], 'en'), 'no date: year segment dropped');
-		$this->assertSame('Paperflow/Archive/2025/Other', Pattern::folder(Pattern::DEFAULT_FOLDER, ['type' => 'other', 'fallbackYear' => '2025'], 'en'));
+		$this->assertSame('Paperflow/Archive/Document', Pattern::folder(Pattern::DEFAULT_FOLDER, ['type' => 'other'], 'en'), 'no date: year segment dropped');
+		$this->assertSame('Paperflow/Archive/2025/Document', Pattern::folder(Pattern::DEFAULT_FOLDER, ['type' => 'other', 'fallbackYear' => '2025'], 'en'));
 		$this->assertSame(['nope'], Pattern::unknown('{date} {nope}'));
 	}
 

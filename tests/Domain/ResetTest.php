@@ -102,4 +102,18 @@ class ResetTest extends TestCase {
 			$this->assertTrue(Reset::allowedTable($t) || in_array($t, Reset::KEPT_TABLES, true), $t . ' is a table of the app: add it to Domain\\Reset, or the reset leaves data behind');
 		}
 	}
+
+	/** issue #35: only folders Paperflow made, deepest first, never inboxes or shared spaces */
+	public function testFoldersThatMayGo(): void {
+		$made = ['/Paperflow/Archive', '/Paperflow/Archive/2026', '/Paperflow/Archive/2026/Rechnung', '/Paperflow/Inbox', '/Scans', '/Familie/Archiv', '/Familie2/x', '/', '/a/../b', '/Paperflow/Archive/2026'];
+		$this->assertSame(['Paperflow/Archive/2026/Rechnung', 'Paperflow/Archive/2026', 'Familie2/x', 'Paperflow/Archive'], Reset::folders($made, ['Paperflow/Inbox', 'Scans', 'Familie/Inbox'], ['Familie']));
+		$this->assertSame([], Reset::folders([], [], []));
+	}
+
+	public function testArchiveFoldersOfTheDocuments(): void {
+		$p = ['/Paperflow/Archive/2026/Rechnung/a.pdf', '/Paperflow/Archive/b.pdf', '/Paperflow/Inbox/c.pdf', '/Paperflow/Archive2/x/d.pdf', ''];
+		$this->assertSame(['Paperflow/Archive/2026/Rechnung', 'Paperflow/Archive/2026'], Reset::archiveFolders($p, 'Paperflow/Archive/{year}/{type}'));
+		$this->assertSame([], Reset::archiveFolders($p, '{year}/{type}'), 'no fixed part: too close to the own folders of the user');
+		$this->assertSame([], Reset::archiveFolders($p, 'Paperflow/Archive/2026/Rechnung'));
+	}
 }

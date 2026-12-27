@@ -39,10 +39,16 @@
     if (Object.prototype.hasOwnProperty.call(PF.custom, type)) { return PF.custom[type].label; }
     return PF.t((plural ? 'types_' : 'type_') + (PF.TYPES.indexOf(type) >= 0 ? type : 'other'));
   };
-  /* the name {type} gets in a folder pattern: the optional folder name of an own type (else its name), the plural of a built-in type */
+  /* the name {type} gets in a file name; "other" is called a document there, like Domain/DocTypes on the server */
+  PF.OTHER_FILE = { en: 'Document', de: 'Dokument', it: 'Documento' };
+  PF.typeFile = function (type) {
+    if (PF.isType(type) && type !== 'other') { return PF.typeLabel(type, false); }
+    return PF.OTHER_FILE[PF.lang] || PF.OTHER_FILE.en;
+  };
+  /* the name {type} gets in a folder pattern: the optional folder name of an own type (else its name), the name of a built-in type: the same as Pattern::typeName on the server (issue #36) */
   PF.typeFolder = function (type) {
     if (Object.prototype.hasOwnProperty.call(PF.custom, type) && PF.custom[type].folder) { return PF.custom[type].folder; }
-    return PF.typeLabel(type, true);
+    return PF.typeFile(type);
   };
   PF.typeColor = function (type) { return Object.prototype.hasOwnProperty.call(PF.custom, type) ? PF.custom[type].color : (PF.COLORS[type] || PF.COLORS.other); };
   PF.typeIcon = function (type) {
@@ -220,7 +226,7 @@
   PF.pattern = function (pattern, doc, folder) {
     var v = {
       date: doc.date || '', year: doc.date ? doc.date.slice(0, 4) : (folder ? doc.fallbackYear || '' : ''), month: doc.date ? doc.date.slice(5, 7) : '', day: doc.date ? doc.date.slice(8, 10) : '',
-      correspondent: doc.correspondent || '', type: folder ? PF.typeFolder(doc.type || 'other') : PF.typeLabel(doc.type || 'other', false), amount: doc.amount == null ? '' : PF.amountInput(doc.amount) + (doc.currency ? ' ' + doc.currency : ''),
+      correspondent: doc.correspondent || '', type: folder ? PF.typeFolder(doc.type || 'other') : PF.typeFile(doc.type || 'other'), amount: doc.amount == null ? '' : PF.amountInput(doc.amount) + (doc.currency ? ' ' + doc.currency : ''),
       currency: doc.currency || '', invoice: doc.invoiceNo || '', title: doc.title || '', original: String(doc.original || '').replace(/\.[A-Za-z0-9]{1,5}$/, ''), tag: (doc.tags || [])[0] || '',
       subject: String(String(doc.subject || '').trim() || String(doc.title || '').trim()).slice(0, 60), status: doc.paid ? (PF.STATUS_DONE[PF.lang] || PF.STATUS_DONE.en) : '', subcategory: String(doc.subcategory || '').trim()
     };

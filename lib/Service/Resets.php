@@ -64,7 +64,7 @@ class Resets {
 			throw new \InvalidArgumentException('confirm');
 		}
 		$refs = $this->store->fileRefs($uid);
-		$out = ['docs' => count($refs), 'cases' => $this->cases->countCases($uid), 'events' => 0, 'links' => 0, 'files' => ['trashed' => 0, 'missing' => 0, 'failed' => 0],
+		$out = ['docs' => count($refs), 'cases' => $this->cases->countCases($uid), 'events' => 0, 'links' => 0, 'files' => ['trashed' => 0, 'missing' => 0, 'failed' => 0], 'folders' => 0,
 			'keepSettings' => $o['keepSettings'], 'keepFiles' => $o['keepFiles']];
 
 		foreach ($this->calendarUris($uid, $refs) as $uri) {
@@ -78,9 +78,11 @@ class Resets {
 			}
 		}
 		if (!$o['keepFiles']) {
+			$made = $this->store->madeFolders($uid); // first: a file that goes takes its log entries with it (FileListener)
 			foreach ($refs as $r) {
 				$this->trashFile($uid, $r['fileId'], $out['files']);
 			}
+			$out['folders'] = $this->processor->clearFolders($uid, $made, array_map(static fn (array $r): string => (string)($r['path'] ?? ''), $refs));
 		}
 		foreach ($refs as $r) {
 			$this->processor->deleteThumb($r['id']);

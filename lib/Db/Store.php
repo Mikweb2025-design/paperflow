@@ -574,15 +574,33 @@ class Store {
 		return $ids;
 	}
 
-	/** every document of a user with what lies outside the database (file, calendar entry), without the usual limit (factory reset) @return list<array{id:int,fileId:int,calUri:?string}> */
+	/** every document of a user with what lies outside the database (file, calendar entry), without the usual limit (factory reset) @return list<array{id:int,fileId:int,calUri:?string,path:string}> */
 	public function fileRefs(string $uid): array {
 		$q = $this->db->getQueryBuilder();
-		$q->select('id', 'file_id', 'cal_uri')->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
+		$q->select('id', 'file_id', 'cal_uri', 'path')->from('pf_docs')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)));
 		$out = [];
 		foreach ($q->executeQuery()->fetchAll() as $r) {
-			$out[] = ['id' => (int)$r['id'], 'fileId' => (int)$r['file_id'], 'calUri' => ($r['cal_uri'] ?? '') !== '' ? (string)$r['cal_uri'] : null];
+			$out[] = ['id' => (int)$r['id'], 'fileId' => (int)$r['file_id'], 'calUri' => ($r['cal_uri'] ?? '') !== '' ? (string)$r['cal_uri'] : null, 'path' => (string)($r['path'] ?? '')];
 		}
 		return $out;
+	}
+
+	/** every folder Paperflow made for a user, from its log (factory reset) @return list<string> */
+	public function madeFolders(string $uid): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('entries')->from('pf_log')->where($q->expr()->eq('uid', $q->createNamedParameter($uid)))
+			->andWhere($q->expr()->like('entries', $q->createNamedParameter('%"op":"mkdir"%')));
+		$out = [];
+		$r = $q->executeQuery();
+		while ($row = $r->fetch()) {
+			foreach (json_decode((string)$row['entries'], true) ?: [] as $e) {
+				if (($e['op'] ?? '') === 'mkdir' && is_string($e['path'] ?? null)) {
+					$out[$e['path']] = true;
+				}
+			}
+		}
+		$r->closeCursor();
+		return array_map('strval', array_keys($out));
 	}
 
 	/** empties the named tables for one user; only the tables of the factory reset are accepted @param list<string> $tables */

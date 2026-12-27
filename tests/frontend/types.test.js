@@ -66,8 +66,8 @@ function setup(lang) {
   ok(FP.pattern('{date} {correspondent} {type}', { ...dd, type: 'c2' }, false) === '2026-03-04 Youtube Anleitung.pdf', 'file names keep the singular name');
   ok(FP.pattern('Paperflow/Archive/{year}/{type}', { ...dd, type: 'c2' }, true) === 'Paperflow/Archive/2026/Anleitungen', 'default folder pattern');
   ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'c3' }, true) === 'Archiv/2026/etc', 'a folder name can never climb out');
-  ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'invoice' }, true) === 'Archiv/2026/Rechnungen', 'built-in types unchanged');
-  ok(FP.typeFolder('c2') === 'Anleitungen' && FP.typeFolder('c1') === 'Anleitung' && FP.typeFolder('tax') === 'Steuern', 'FP.typeFolder');
+  ok(FP.pattern('Archiv/{year}/{type}', { ...dd, type: 'invoice' }, true) === 'Archiv/2026/Rechnung', 'built-in types: the name the server files under (issue #36)');
+  ok(FP.typeFolder('c2') === 'Anleitungen' && FP.typeFolder('c1') === 'Anleitung' && FP.typeFolder('tax') === 'Steuer', 'FP.typeFolder');
   fx.dom.window.close();
 
   // ---- labels and colours in the whole app
