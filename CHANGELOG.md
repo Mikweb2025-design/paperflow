@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.1 - 2026-12-28
+
+- **Shared spaces sit in the same place for everybody (#39).** Invited members now find a space under
+  `Paperflow/Spaces/<name>`, like its owner, instead of in the root of Files. Existing spaces are moved once during the
+  update; a space a member has moved somewhere else stays where it is.
+
 ## 0.35.0 - 2026-12-28
 
 - **Move filed documents into a changed folder structure (#37).** Settings > General now has "Move filed documents into this

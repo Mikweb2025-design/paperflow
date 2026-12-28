@@ -26,6 +26,13 @@ class SpaceStore {
 		return $r === false ? null : self::space($r);
 	}
 
+	/** @return list<array> every space of the instance (repair steps) */
+	public function all(): array {
+		$q = $this->db->getQueryBuilder();
+		$q->select('*')->from('pf_spaces')->orderBy('id');
+		return array_map([self::class, 'space'], $q->executeQuery()->fetchAll());
+	}
+
 	/** @return list<array> the spaces this user owns */
 	public function owned(string $uid): array {
 		$q = $this->db->getQueryBuilder();

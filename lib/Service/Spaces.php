@@ -12,6 +12,7 @@ use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Domain\Pattern;
 use OCA\Paperflow\Domain\SpaceRules;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IConfig;
 use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
@@ -35,6 +36,7 @@ class Spaces {
 		private IManager $shares,
 		private IUserManager $users,
 		private ITimeFactory $time,
+		private IConfig $config,
 	) {
 	}
 
@@ -290,16 +292,52 @@ class Spaces {
 			if ($existing !== []) {
 				$existing[0]->setPermissions($rights);
 				$this->shares->updateShare($existing[0]);
+				$this->place($existing[0], $member);
 				return;
 			}
 			$node = $this->processor->ensureFolder($space['owner'], $space['folder']);
 			$share = $this->shares->newShare();
 			$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith($member)->setSharedBy($space['owner'])->setShareOwner($space['owner'])->setPermissions($rights);
-			$this->shares->createShare($share);
+			$share = $this->shares->createShare($share);
 		} catch (\Throwable $e) {
 			// e.g. the administrator limits sharing to groups: say so instead of adding a member who sees no files
 			throw new \InvalidArgumentException('share_failed', 0, $e);
 		}
+		$this->place($share, $member);
+	}
+
+	/**
+	 * Issue #39: Nextcloud puts a received share into the member's root (or their share folder). A space belongs to the same
+	 * place for everybody, so it is moved to "Paperflow/Spaces" there too. A share the member has already moved stays.
+	 */
+	private function place(IShare $share, string $member): bool {
+		try {
+			$target = (string)$share->getTarget();
+			$default = (string)$this->config->getUserValue($member, 'files_sharing', 'share_folder', $this->config->getSystemValueString('share_folder', '/'));
+			if ($target === '' || trim(dirname($target), '/.') !== trim($default, '/.')) {
+				return false;
+			}
+			$parent = $this->processor->ensureFolder($member, self::FOLDER);
+			$name = Pattern::unique(basename($target), fn ($n) => $parent->nodeExists($n));
+			$share->setTarget('/' . self::FOLDER . '/' . $name);
+			$this->shares->moveShare($share, $member);
+			return true;
+		} catch (\Throwable) {
+			return false; // the share works where it is; only the place differs
+		}
+	}
+
+	/** moves the shares of every existing membership that still sit in the default place (run once after the update) @return int how many */
+	public function placeAll(): int {
+		$n = 0;
+		foreach ($this->spaces->all() as $space) {
+			foreach ($this->spaces->members($space['id']) as $m) {
+				foreach ($this->sharesTo($space, $m['uid']) as $share) {
+					$n += $this->place($share, $m['uid']) ? 1 : 0;
+				}
+			}
+		}
+		return $n;
 	}
 
 	private function unshare(array $space, string $member): void {
