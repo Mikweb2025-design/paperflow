@@ -930,18 +930,9 @@ class Processor {
 		$lang = $this->settings->lang($uid);
 		$before = $this->snapshot($doc);
 		$f = $doc['fields'];
-		$folderPattern = !empty($f['ruleFolder']) ? $f['ruleFolder'] : $this->settings->folderPattern($uid);
 		$namePattern = !empty($f['ruleName']) ? $f['ruleName'] : $this->settings->namePattern($uid);
-		// subject: shortened subject line found at analysis; paid: marked paid/done right now (the name is computed once, at filing); subcategory: set by the user or the type settings
-		$pdoc = $doc + ['title' => $f['title'] ?? null, 'subject' => $f['subject'] ?? null, 'subcategory' => $doc['subcategory'] ?? ($f['subcategory'] ?? ''), 'fallbackYear' => $this->filingYear($doc)];
+		[$folderRel, $pdoc] = $this->filingFolder($uid, $doc, $lang);
 		$customTypes = $this->settings->customTypes($uid);
-		$pdoc['typeLabel'] = CustomTypes::label($doc['type'], $customTypes, $lang, false); // the name of one of the user's own types
-		$pdoc['typeFolder'] = CustomTypes::folderName($doc['type'], $customTypes); // its optional folder name (folder patterns only; '' = use the label)
-		$spaceFolder = empty($doc['spaceId']) ? null : ($this->settings->spaceFolders($uid)[$doc['spaceId']] ?? null);
-		if ($spaceFolder !== null) {
-			$folderPattern = SpaceRules::folderPattern($folderPattern, $this->settings->folderPattern($uid), $spaceFolder);
-		}
-		$folderRel = Pattern::folder($folderPattern, $pdoc, $lang);
 		$ext = pathinfo($node->getName(), PATHINFO_EXTENSION);
 		$name = Pattern::fileName($namePattern, $pdoc, $lang, $ext);
 		$created = [];
@@ -992,6 +983,112 @@ class Processor {
 		$entries[] = ['op' => 'learn', 'before' => $doc['learned'], 'after' => $snap];
 		$this->addLog($uid, $id, $kind === 'auto' ? 'file' : $kind, $entries, $this->now());
 		return $this->present($this->store->getDoc($uid, $id));
+	}
+
+	/** @return array{0:string,1:array} the folder a document belongs to today, and the values the patterns are filled with */
+	private function filingFolder(string $uid, array $doc, string $lang): array {
+		$f = $doc['fields'];
+		$folderPattern = !empty($f['ruleFolder']) ? $f['ruleFolder'] : $this->settings->folderPattern($uid);
+		// subject: shortened subject line found at analysis; paid: marked paid/done right now (the name is computed once, at filing); subcategory: set by the user or the type settings
+		$pdoc = $doc + ['title' => $f['title'] ?? null, 'subject' => $f['subject'] ?? null, 'subcategory' => $doc['subcategory'] ?? ($f['subcategory'] ?? ''), 'fallbackYear' => $this->filingYear($doc)];
+		$customTypes = $this->settings->customTypes($uid);
+		$pdoc['typeLabel'] = CustomTypes::label($doc['type'], $customTypes, $lang, false); // the name of one of the user's own types
+		$pdoc['typeFolder'] = CustomTypes::folderName($doc['type'], $customTypes); // its optional folder name (folder patterns only; '' = use the label)
+		$spaceFolder = empty($doc['spaceId']) ? null : ($this->settings->spaceFolders($uid)[$doc['spaceId']] ?? null);
+		if ($spaceFolder !== null) {
+			$folderPattern = SpaceRules::folderPattern($folderPattern, $this->settings->folderPattern($uid), $spaceFolder);
+		}
+		return [Pattern::folder($folderPattern, $pdoc, $lang), $pdoc];
+	}
+
+	/**
+	 * Issue #37: the folder pattern was changed, the documents already filed still lie in the old structure. Lists the filed
+	 * documents whose file is not in the folder the pattern gives today. Only the folder changes, never the file name.
+	 * @return list<array{id:int,from:string,to:string,node:File,doc:array}>
+	 */
+	private function misplaced(string $uid): array {
+		$lang = $this->settings->lang($uid);
+		$out = [];
+		foreach ($this->store->docs($uid, ['status' => ['filed']], 20000) as $doc) {
+			$node = $this->nodeById($uid, $doc['fileId']);
+			if (!$node instanceof File) {
+				continue;
+			}
+			$from = $this->rel($uid, $node);
+			[$folder] = $this->filingFolder($uid, $doc, $lang);
+			$to = '/' . trim($folder, '/');
+			if ($to !== '/' && dirname($from) !== $to) {
+				$out[] = ['id' => $doc['id'], 'from' => $from, 'to' => $to . '/' . basename($from), 'node' => $node, 'doc' => $doc];
+			}
+		}
+		return $out;
+	}
+
+	/** @return array{count:int,sample:list<array{from:string,to:string}>} */
+	public function relocatePreview(string $uid): array {
+		$all = $this->misplaced($uid);
+		return ['count' => count($all), 'sample' => array_map(fn ($m) => ['from' => $m['from'], 'to' => $m['to']], array_slice($all, 0, 6))];
+	}
+
+	/**
+	 * moves up to $limit of them, removes the folders that became empty, one undo entry for the batch
+	 * @return array{moved:int,failed:int,left:int,logId:?int}
+	 */
+	public function relocate(string $uid, int $limit = 200): array {
+		$all = $this->misplaced($uid);
+		$batch = array_slice($all, 0, max(1, $limit));
+		$logIds = [];
+		$docIds = [];
+		$old = [];
+		$failed = 0;
+		foreach ($batch as $m) {
+			try {
+				$entries = [];
+				$created = [];
+				$target = $this->ensureFolder($uid, ltrim(dirname($m['to']), '/'), $created);
+				foreach ($created as $p) {
+					$entries[] = ['op' => 'mkdir', 'path' => $p];
+				}
+				$name = Pattern::unique(basename($m['from']), fn ($n) => $target->nodeExists($n));
+				$node = $m['node']->move($target->getPath() . '/' . $name);
+				$path = $this->rel($uid, $node);
+				$entries[] = ['op' => 'move', 'from' => $m['from'], 'to' => $path, 'fileId' => $m['doc']['fileId']];
+				$this->store->updateDoc($uid, $m['id'], ['name' => $node->getName(), 'path' => $path, 'updated' => $this->now()]);
+				$logIds[] = $this->addLog($uid, $m['id'], 'refile', $entries, $this->now());
+				$docIds[] = $m['id'];
+				$old[dirname($m['from'])] = true;
+			} catch (\Throwable $e) {
+				$failed++;
+				$this->logger->warning('Paperflow: document ' . $m['id'] . ' could not be moved: ' . $e->getMessage(), ['app' => 'paperflow']);
+			}
+		}
+		$this->removeEmptied($uid, array_keys($old));
+		$logId = $logIds === [] ? null : $this->addLog($uid, 0, 'bulk', [['op' => 'batch', 'what' => 'relocate', 'logIds' => $logIds, 'docIds' => $docIds]], $this->now());
+		return ['moved' => count($logIds), 'failed' => $failed, 'left' => count($all) - count($batch), 'logId' => $logId];
+	}
+
+	/** the old folders of the moved files, and their parents, as far as they are empty now; a top-level folder or an inbox stays */
+	private function removeEmptied(string $uid, array $paths): void {
+		$home = $this->userFolder($uid);
+		$keep = array_map(fn ($p) => trim((string)$p, '/'), array_merge($this->settings->inboxes($uid), array_values($this->settings->spaceFolders($uid))));
+		foreach ($paths as $path) {
+			$path = trim((string)$path, '/');
+			while (str_contains($path, '/') && !in_array($path, $keep, true)) {
+				try {
+					$dir = $home->get($path);
+					if (!$dir instanceof Folder || $dir->getDirectoryListing() !== []) {
+						break;
+					}
+					$dir->delete();
+				} catch (NotFoundException) {
+					// already gone, its parent may be empty too
+				} catch (\Throwable $e) {
+					$this->logger->warning('Paperflow: an empty folder could not be removed: ' . $e->getMessage(), ['app' => 'paperflow']);
+					break;
+				}
+				$path = dirname($path);
+			}
+		}
 	}
 
 	private function snapshot(array $doc): array {

@@ -45,11 +45,17 @@ final class DismissFolder implements Folder {
 	public function get(string $n): Node {
 		$p = $this->child($n);
 		if (isset($this->tree->folders[$p])) { return new self($this->tree, $p); }
+		foreach ($this->tree->files as $f) { if ($f->path === $p) { return $f; } }
 		throw new \OCP\Files\NotFoundException($p);
 	}
+	public function getDirectoryListing(): array {
+		$in = fn (string $p) => $p !== $this->path && $p !== '' && dirname($p) === ($this->path === '' ? '.' : $this->path);
+		return array_merge(array_values(array_filter(array_keys($this->tree->folders), $in)), array_values(array_filter($this->tree->files, fn ($f) => $in($f->path))));
+	}
+	public function delete(): void { unset($this->tree->folders[$this->path]); }
 	public function newFolder(string $n): self { $this->tree->folders[$this->child($n)] = true; return new self($this->tree, $this->child($n)); }
 }
-final class DismissStore extends Store {
+class DismissStore extends Store {
 	public array $logs = [];
 	public function __construct(public array $docs) {}
 	public function getDoc(string $uid, int $id): ?array { return $this->docs[$id] ?? null; }

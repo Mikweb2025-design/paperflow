@@ -133,6 +133,18 @@ class WorkspaceController extends Controller {
 		return $this->run(fn (string $uid) => $this->bulk->runShared($uid, $this->body(), $this->spaces));
 	}
 
+	// ---- moving filed documents into a changed folder structure --------------------------------------------------
+
+	#[NoAdminRequired]
+	public function relocatePreview(): Response {
+		return $this->run(fn (string $uid) => $this->processor->relocatePreview($uid));
+	}
+
+	#[NoAdminRequired]
+	public function relocate(): Response {
+		return $this->run(fn (string $uid) => $this->processor->relocate($uid));
+	}
+
 	// ---- sharing with the accountant ----------------------------------------------------------------------------
 
 	#[NoAdminRequired]

@@ -1370,6 +1370,10 @@ html[data-pf-density="compact"] .pf-doc { padding: 6px; gap: 5px; }
 .pf-ph-desc { min-height: 1.3em; overflow-wrap: anywhere; }
 .pf-ph-note { overflow-wrap: anywhere; }
 .pf-ph-note:empty { display: none; }
+.pf-relocate > .pf-btn, .pf-relocate-out .pf-btn { justify-self: start; align-self: flex-start; }
+.pf-relocate-out:not(:empty) { display: grid; gap: 8px; }
+.pf-relocate-list { margin: 0; padding: 10px 12px; list-style: none; border-radius: 10px; background: var(--pf-soft); display: grid; gap: 6px; }
+.pf-relocate-list code { font-size: 12px; overflow-wrap: anywhere; }
 .pf-ph-note.warn { color: var(--pf-warn-text, #b4570b); font-weight: 600; }
 .pf-doc-pages { position: absolute; right: 6px; top: 10px; z-index: 3; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; line-height: 1.5; color: #fff; background: rgba(20, 22, 35, .82); border: 1px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); white-space: nowrap; }
 .pf-page-of { margin: 6px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--pf-muted, #6b7085); }

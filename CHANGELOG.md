@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0 - 2026-12-28
+
+- **Move filed documents into a changed folder structure (#37).** Settings > General now has "Move filed documents into this
+  structure": it shows what would move, moves it on your click, keeps the file names, never overwrites, removes the folders
+  that became empty and can be undone in one step. Folders set by a rule or with "move to folder" are respected. For big
+  archives there is also `occ paperflow:relocate <user> --yes`.
+
 ## 0.34.1 - 2026-12-27
 
 - **Review shows the folder a document really goes to (#36).** The path in Review said "Rechnungen" (or "Invoices"), while

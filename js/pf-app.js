@@ -555,6 +555,8 @@
 
   function historyLabel(l) {
     var name = l.doc ? (l.doc.correspondent || l.doc.name) : '#' + l.docId;
+    var batch = l.kind === 'bulk' && (l.entries || [])[0];
+    if (batch && batch.what === 'relocate') { return t('mv_log', { n: (batch.docIds || []).length }); }
     if (l.kind === 'split') {
       var sp = (l.entries || []).filter(function (e) { return e.op === 'split_parts'; })[0];
       if (sp && sp.names) { return t('sp_log_split', { name: l.doc && l.doc.name ? l.doc.name : name, n: sp.names.length }); }
@@ -1440,7 +1442,8 @@
         toggle('instant', t('set_instant'), t('set_instant_help')),
         patternField('namePattern', t('set_name'), true),
         patternField('folderPattern', t('set_folder'), false),
-        h('div', { class: 'pf-set pf-set-preview' }, h('b', { text: t('set_preview') }), prev))),
+        h('div', { class: 'pf-set pf-set-preview' }, h('b', { text: t('set_preview') }), prev),
+        relocateBlock(st))),
       h('div', { class: 'pf-set-col' },
       PF.typesCard ? PF.typesCard({ onChange: function (list) { S.data.settings.customTypes = list; }, onDeleted: function () { S.docs = null; S.overview = null; S.index = null; load().then(function () { loadOverview().catch(function () {}); }); } }) : null,
       h('section', { class: 'pf-card' }, h('h3', { text: t('set_auto') }),
@@ -1459,6 +1462,34 @@
       } }, PF.icon('check', 16), t('save'))),
       PF.reset ? PF.reset.card() : null));
     upd();
+  }
+
+  /* issue #37: move what is already filed into the structure that is set now (preview first, undo in the history) */
+  function relocateBlock(st) {
+    var out = h('div', { class: 'pf-relocate-out', role: 'status' });
+    var say = function (text, cls) { out.innerHTML = ''; out.appendChild(h('small', { class: cls || 'pf-muted', text: text })); };
+    var run = function (btn, total, moved) {
+      btn.disabled = true;
+      say(t('mv_working', { n: moved, total: total }));
+      PF.api('POST', '/api/relocate').then(function (r) {
+        moved += r.moved;
+        if (r.left > 0 && r.moved > 0) { run(btn, total, moved); return; }
+        S.docs = null; S.index = null;
+        say(t('mv_done', { n: moved }) + (r.failed ? ' ' + t('mv_failed', { n: r.failed }) : ''));
+      }).catch(function (e) { btn.disabled = false; fail(e); });
+    };
+    var check = h('button', { type: 'button', class: 'pf-btn', onclick: function () {
+      if ((st.folderPattern || '') !== (S.data.settings.folderPattern || '')) { say(t('mv_save_first'), 'pf-muted warn'); return; }
+      PF.api('GET', '/api/relocate').then(function (p) {
+        if (!p.count) { say(t('mv_none')); return; }
+        out.innerHTML = '';
+        out.appendChild(h('ul', { class: 'pf-relocate-list' }, p.sample.map(function (m) { return h('li', null, h('code', { text: m.from }), h('span', { text: ' → ' }), h('code', { text: m.to })); })));
+        if (p.count > p.sample.length) { out.appendChild(h('small', { class: 'pf-muted', text: t('mv_more', { n: p.count - p.sample.length }) })); }
+        var go = h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () { run(go, p.count, 0); } }, t('mv_go', { n: p.count }));
+        out.appendChild(go);
+      }).catch(fail);
+    } }, t('mv_check'));
+    return h('div', { class: 'pf-set pf-relocate' }, h('b', { text: t('mv_title') }), h('small', { class: 'pf-muted', text: t('mv_help') }), check, out);
   }
 
   /* appearance (theme and density used to sit in the bar): remembered per user */

@@ -83,6 +83,8 @@ return [
 		['name' => 'workspace#alerts', 'url' => '/api/alerts', 'verb' => 'GET'],
 		['name' => 'workspace#alertsSeen', 'url' => '/api/alerts/seen', 'verb' => 'POST'],
 		['name' => 'workspace#index', 'url' => '/api/index', 'verb' => 'GET'],
+		['name' => 'workspace#relocatePreview', 'url' => '/api/relocate', 'verb' => 'GET'],
+		['name' => 'workspace#relocate', 'url' => '/api/relocate', 'verb' => 'POST'],
 		['name' => 'workspace#bulk', 'url' => '/api/bulk', 'verb' => 'POST'],
 		['name' => 'workspace#views', 'url' => '/api/views', 'verb' => 'GET'],
 		['name' => 'workspace#saveView', 'url' => '/api/views', 'verb' => 'POST'],

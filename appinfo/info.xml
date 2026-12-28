@@ -57,7 +57,7 @@ Uncertain documents wait in a **review queue** (swipe or use the keyboard). Rule
 The interface comes with an animated sorting machine, interactive charts (spending per month, documents per type, deadlines timeline) and an archive with a timeline scrubber.
 
 Optional AI refinement uses only the text-generation provider configured in your own Nextcloud (off by default).]]></description>
-    <version>0.34.1</version>
+    <version>0.35.0</version>
     <licence>agpl</licence>
     <author>Paperflow contributors</author>
     <namespace>Paperflow</namespace>
@@ -91,6 +91,7 @@ Optional AI refinement uses only the text-generation provider configured in your
         <command>OCA\Paperflow\Command\Process</command>
         <command>OCA\Paperflow\Command\Redate</command>
         <command>OCA\Paperflow\Command\Reset</command>
+		<command>OCA\Paperflow\Command\Relocate</command>
         <command>OCA\Paperflow\Command\Status</command>
     </commands>
     <settings>

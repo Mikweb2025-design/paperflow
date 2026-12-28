@@ -126,7 +126,7 @@
       e('f_sign', 'gd_t_sign', 'gd_x_sign', '#archive'), e('f_reply', 'gd_t_reply', 'gd_x_reply', '#archive')] },
     { id: 'settings', title: 'gd_s_settings', items: [
       e('s_inbox', 'set_inbox', 'set_inbox_help', '#settings'), e('s_watch', 'set_watch', 'set_watch_help', '#settings'), e('s_instant', 'set_instant', 'set_instant_help', '#settings'),
-      e('s_name', 'set_name', 'set_ph_once', '#settings'), e('s_folder', 'set_folder', null, '#settings'), e('s_autofile', 'set_autofile', 'set_autofile_help', '#settings'),
+      e('s_name', 'set_name', 'set_ph_once', '#settings'), e('s_folder', 'set_folder', null, '#settings'), e('s_relocate', 'mv_title', 'mv_help', '#settings'), e('s_autofile', 'set_autofile', 'set_autofile_help', '#settings'),
       e('s_autopilot', 'set_autopilot', 'set_autopilot_help', '#settings'), e('s_threshold', 'set_threshold', 'set_threshold_help', '#settings'), e('s_typetag', 'set_typetag', 'set_typetag_help', '#settings'),
       e('s_notify_review', 'set_notify_review', null, '#settings'), e('s_notify_year', 'set_notify_year', null, '#settings'), e('s_days', 'set_days', 'gd_x_reminders', '#settings'),
       e('s_calendar', 'set_calendar', 'set_calendar_help', '#settings'), e('s_theme', 'gd_t_theme', 'gd_x_theme', '#settings'),
