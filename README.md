@@ -13,6 +13,8 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 
 ![The sorting machine at work](docs/screenshots/sorting.gif)
 
+![Safe copy: private details blacked out, every copy carries its recipient](docs/screenshots/store-safecopy.png)
+
 ![Promised money: refunds from your letters, checked against your bank statements](docs/screenshots/store-promises.png)
 
 ![Missing pieces: a year of paperwork as a puzzle, with the holes](docs/screenshots/store-pieces.png)
@@ -33,6 +35,7 @@ cancellation deadlines, and finds every word again. No external server, no cloud
 
 **Inbox → understanding → archive**
 
+* **Safe copy** (0.36): pass a document on with the private details blacked out and the recipient stamped across every page; a register tells you who got which copy.
 * **Promised money** (0.34): every refund and credit your letters announce, followed to your bank statements; what never arrived stays listed, with proof and a ready reminder.
 * **Missing pieces** (0.32): payslips, bank statements and regular bills as one puzzle per year; the holes are the months that are not in your archive, with proof and a ready request for a copy.
 * **Inbox folder** per user (`/Paperflow/Inbox`, configurable): upload in the app (drag & drop), from the desktop

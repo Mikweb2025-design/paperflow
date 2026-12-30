@@ -22,6 +22,7 @@ require(path.join(root, 'js/pf-thread.js')); // merges the red thread strings in
 require(path.join(root, 'js/pf-pieces.js')); // merges the missing pieces strings into S
 require(path.join(root, 'js/pf-promises.js')); // merges the promised money strings into S
 require(path.join(root, 'js/pf-listen.js')); // merges the listen strings into S
+require(path.join(root, 'js/pf-safecopy.js')); // merges the safe copy strings into S
 require(path.join(root, 'js/pf-sign.js')); // merges the sign strings into S
 require(path.join(root, 'js/pf-reply.js')); // merges the reply strings into S
 require(path.join(root, 'js/pf-flow.js')); // merges the money flow strings into S

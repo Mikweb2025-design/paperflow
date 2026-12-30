@@ -13,6 +13,7 @@ use OCA\Paperflow\Service\Cancellations;
 use OCA\Paperflow\Service\Changes;
 use OCA\Paperflow\Service\Insights;
 use OCA\Paperflow\Service\Replies;
+use OCA\Paperflow\Service\SafeCopies;
 use OCA\Paperflow\Service\Processor;
 use OCA\Paperflow\Service\Spaces;
 use OCA\Paperflow\Service\Threads;
@@ -34,7 +35,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private PromisedMoney $promised, private Spaces $spaces, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private PromisedMoney $promised, private Spaces $spaces, private SafeCopies $safe, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -52,6 +53,36 @@ class InsightsController extends Controller {
 			$this->logger->error('Paperflow insights: ' . $e->getMessage(), ['app' => 'paperflow', 'exception' => $e]);
 			return new JSONResponse(['error' => 'server'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	/** "Safe copy": the register of handed out copies */
+	#[NoAdminRequired]
+	public function safeCopies(int $docId = 0): Response {
+		return $this->run(fn (string $uid) => $this->safe->all($uid, $docId) + ['today' => $this->insights->today()]);
+	}
+
+	/** stores one finished safe copy (multipart: "file" is the PDF made in the browser) */
+	#[NoAdminRequired]
+	public function safeCopyCreate(int $docId = 0, string $code = '', string $recipient = '', string $purpose = '', int $pages = 0, string $hidden = '{}'): Response {
+		return $this->run(function (string $uid) use ($docId, $code, $recipient, $purpose, $pages, $hidden) {
+			$f = $this->request->getUploadedFile('file');
+			if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'] ?? '')) {
+				return new JSONResponse(['error' => 'upload'], Http::STATUS_BAD_REQUEST);
+			}
+			if ((int)filesize($f['tmp_name']) > (int)$this->settings->admin('max_mb') * 1024 * 1024) {
+				return new JSONResponse(['error' => 'size'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE);
+			}
+			try {
+				return $this->safe->create($uid, $docId, ['code' => $code, 'recipient' => $recipient, 'purpose' => $purpose, 'pages' => $pages, 'hidden' => json_decode($hidden, true)], (string)file_get_contents($f['tmp_name']));
+			} catch (\InvalidArgumentException $e) {
+				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			}
+		});
+	}
+
+	#[NoAdminRequired]
+	public function safeCopyForget(string $code = ''): Response {
+		return $this->run(fn (string $uid) => $this->safe->forget($uid, $code));
 	}
 
 	#[NoAdminRequired]

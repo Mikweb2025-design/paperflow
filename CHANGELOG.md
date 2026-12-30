@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.36.0 - 2026-12-30
+
+- **Safe copy (button in every PDF or photo document, and Insights > Safe copy).** Pass a document on without passing on
+  everything in it: a copy with the private details blacked out and the recipient's name, the date and a code stamped
+  across every page.
+  - Proposed by itself from the text of the page: bank account (IBAN) and card number (checksum), German tax id and
+    Italian codice fiscale (checksum), social security number, date of birth, phone and e-mail, customer and staff numbers,
+    and amounts. What is hidden to begin with depends on the purpose (flat application, warranty, office or insurer,
+    someone else). Switch any bar, add a word of your own, or draw bars by hand.
+  - The copy is rebuilt from page pictures, so nothing can be copied out from under a bar; Paperflow opens the finished
+    file again and counts the selectable characters (0) before it is saved to `Paperflow/Outbox` and offered for download.
+    The original is never changed.
+  - **Who got what:** a register of every copy with recipient, purpose, date, code and what was hidden. Found a copy
+    somewhere? Type its code.
+  - Limits: names, addresses, photos and handwriting are not searched, and typical patterns can be missed, so every page
+    has to be looked at before the copy can be made. Pages without readable text (photos, scans without recognised text)
+    are blacked out by hand. Up to 20 pages and the 300 newest copies.
+  No database change (the register is a user value, forgotten by "Start over"). New: `lib/Domain/SafeCopy.php`,
+  `lib/Service/SafeCopies.php`, `js/pf-safecopy.js`, `css/pf-safecopy.css`, `GET /api/safecopies`, `POST /api/safecopy`,
+  `POST /api/safecopy/forget`.
+
 ## 0.35.1 - 2026-12-28
 
 - **Shared spaces sit in the same place for everybody (#39).** Invited members now find a space under

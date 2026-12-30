@@ -50,6 +50,7 @@ node tests/frontend/pieces.test.js >/dev/null
 node tests/frontend/promises.test.js >/dev/null
 node tests/frontend/listen.test.js >/dev/null
 node tests/frontend/sign.test.js >/dev/null
+node tests/frontend/safecopy.test.js >/dev/null
 node tests/frontend/reply.test.js >/dev/null
 node tests/frontend/autopilot.test.js >/dev/null
 node tests/frontend/reset.test.js >/dev/null
