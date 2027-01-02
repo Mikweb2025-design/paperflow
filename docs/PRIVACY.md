@@ -16,6 +16,9 @@
   entirely (Settings in the Nextcloud administration).
 * Duplicate detection compares the owner's personal and shared documents with each other; a member is never told
   about a document they cannot open (the duplicate mark is hidden from them).
+* **Paid?** reads a bank export in the browser. The file, the names and the purposes in it are never sent to the server,
+  stored or logged. When you save, the bill keeps date, amount and direction of its payments (and the total when one
+  payment covered several bills).
 * The payment QR codes (EPC/GiroCode) are generated in the browser; no external service is used. The app loads no
   scripts, fonts or images from the internet.
 * Thumbnails are kept in the app data folder; deleting a document's file removes it from Paperflow.

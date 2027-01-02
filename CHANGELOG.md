@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.37.0 - 2027-01-02
+
+- **Paid? (Insights > Paid?, and a block in every bill).** Drop the export of your online banking and every payment is
+  tied to the bill it belongs to: bills on the left, bank on the right, threads between. The loose ends are the point:
+  bills without a payment, payments without a bill, paid twice, wrong amount, paid late, debits that came back.
+  - Reads CSV of common German and Italian banks (separator, encoding, decimal style and columns are recognised),
+    CAMT.052/053/054 and MT940, also several files at once; bookings that two exports share count once.
+  - Every pair says why and how sure it is: bill or customer number in the purpose, exact amount, account, name, date.
+    Also one payment for several bills, part payments, the cash discount printed on the bill, and refunds. What is not
+    proven is a proposal: it counts only after "Belongs together", and "Cut" takes any pair apart.
+  - No payment is only said when one account covers the time from the bill to five days after the due date (or 35 days
+    after the bill). Older and newer bills, and bills that say they were paid another way, are listed as not judged.
+  - **Private:** the file is read and compared in your browser. It is not uploaded, stored or logged. Saving keeps date,
+    amount and, for a payment of several bills, its total on the bill; "Untie" or the history takes that back.
+  - Shared spaces: members see the bills of their spaces, only editors can save results on them.
+  - Limits: 12 MB and 20,000 bookings per file, the 3000 newest documents. Files without a known heading are read by
+    their content and marked, so please check the amounts. Payments in another currency than the bill are not matched.
+  No database change. New: `lib/Domain/PaidCheck.php`, `lib/Service/PaidChecks.php`, `js/pf-paid-engine.js`,
+  `js/pf-paid.js`, `css/pf-paid.css`, `GET /api/paid`, `POST /api/paid`, `POST /api/doc/{id}/paid/forget`.
+
 ## 0.36.0 - 2026-12-30
 
 - **Safe copy (button in every PDF or photo document, and Insights > Safe copy).** Pass a document on without passing on

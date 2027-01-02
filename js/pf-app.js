@@ -14,7 +14,7 @@
   var S = { data: null, view: 'inbox', sub: null, docs: null, overview: null, rules: null, filters: {}, reviewIdx: 0, sheet: null, history: [] };
   var PAGES = ['inbox', 'review', 'archive', 'insights', 'settings'];
   var VIEW_ICONS = { inbox: 'inbox', review: 'review', archive: 'archive', insights: 'chart', settings: 'settings' };
-  var SUB_ICONS = { about: 'sparkle', overview: 'chart', changes: 'copy', thread: 'link', pieces: 'puzzle', promises: 'coins', safecopy: 'lock', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', binder: 'shield', subscriptions: 'repeat', warranties: 'shield', expiry: 'id', trail: 'clock', tempo: 'clock', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', spaces: 'users', rules: 'rules', scanning: 'camera', mailin: 'mail' };
+  var SUB_ICONS = { about: 'sparkle', overview: 'chart', changes: 'copy', thread: 'link', pieces: 'puzzle', promises: 'coins', paid: 'bank', safecopy: 'lock', radar: 'clock', money: 'wallet', income: 'wallet', flow: 'chart', payrun: 'bank', binder: 'shield', subscriptions: 'repeat', warranties: 'shield', expiry: 'id', trail: 'clock', tempo: 'clock', tax: 'briefcase', expenses: 'receipt', savings: 'sparkle', year: 'star', retention: 'clock', general: 'settings', spaces: 'users', rules: 'rules', scanning: 'camera', mailin: 'mail' };
   var app, main, sheetHost;
 
   function today() { return (S.data && S.data.today) || new Date().toISOString().slice(0, 10); }
@@ -111,7 +111,7 @@
     }
   }
 
-  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/changes', 'changes'], ['insights/thread', 'thread'], ['insights/pieces', 'pieces'], ['insights/promises', 'promises'], ['insights/safecopy', 'safecopy'], ['insights/money', 'money'], ['insights/radar', 'radar'], ['insights/income', 'income'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/binder', 'binder'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/expiry', 'expiry'], ['insights/trail', 'trail'], ['insights/tempo', 'tempo'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
+  var NAV_ITEMS = [['inbox', 'inbox'], ['review', 'review'], ['archive', 'archive'], ['insights', 'insights'], ['insights/changes', 'changes'], ['insights/thread', 'thread'], ['insights/pieces', 'pieces'], ['insights/promises', 'promises'], ['insights/paid', 'paid'], ['insights/safecopy', 'safecopy'], ['insights/money', 'money'], ['insights/radar', 'radar'], ['insights/income', 'income'], ['insights/flow', 'flow'], ['insights/payrun', 'payrun'], ['insights/binder', 'binder'], ['insights/subscriptions', 'subscriptions'], ['insights/warranties', 'warranties'], ['insights/expiry', 'expiry'], ['insights/trail', 'trail'], ['insights/tempo', 'tempo'], ['insights/tax', 'tax'], ['insights/expenses', 'expenses'],
     ['insights/savings', 'savings'], ['insights/year', 'year'], ['insights/retention', 'retention'], ['settings', 'settings'], ['settings/rules', 'rules'], ['settings/scanning', 'scanning']];
   function paletteItems() {
     var items = [];
@@ -365,10 +365,12 @@
     var over = h('div', { class: 'pf-dropover', 'aria-hidden': 'true' }, h('div', { class: 'pf-drop-card' }, PF.icon('upload', 40), h('b', { text: t('drop_here') }), h('span', { text: t('drop_sub') })));
     app.appendChild(over);
     var depth = 0;
-    app.addEventListener('dragenter', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { depth++; over.classList.add('on'); e.preventDefault(); } });
-    app.addEventListener('dragleave', function () { depth = Math.max(0, depth - 1); if (!depth) { over.classList.remove('on'); } });
+    // on "Paid?" a dropped bank export is read in the browser: it must never end up in the inbox
+    var bank = function () { return S.view === 'insights' && S.sub === 'paid' && !!PF.paidDrop; }, off = function () { over.classList.remove('on'); app.classList.remove('pf-pa-dragging'); };
+    app.addEventListener('dragenter', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { depth++; (bank() ? app : over).classList.add(bank() ? 'pf-pa-dragging' : 'on'); e.preventDefault(); } });
+    app.addEventListener('dragleave', function () { depth = Math.max(0, depth - 1); if (!depth) { off(); } });
     app.addEventListener('dragover', function (e) { e.preventDefault(); });
-    app.addEventListener('drop', function (e) { e.preventDefault(); depth = 0; over.classList.remove('on'); uploadFiles(e.dataTransfer.files); });
+    app.addEventListener('drop', function (e) { e.preventDefault(); depth = 0; off(); if (bank()) { PF.paidDrop(e.dataTransfer.files); return; } uploadFiles(e.dataTransfer.files); });
   }
 
   function pickFiles(options) {
@@ -1011,7 +1013,7 @@
     var body = h('div', { class: 'pf-subbody pf-sub-' + sub });
     host.appendChild(body);
     var c2 = Object.assign({}, c, { section: function (a, b, x) { return section(a, b, x, true); } });
-    var fn = ({ overview: viewOverview, changes: PF.views.changes, thread: PF.views.thread, pieces: PF.views.pieces, promises: PF.views.promises, safecopy: PF.views.safecopy, money: PF.views.cashflow, radar: PF.views.radar, income: PF.views.income, flow: PF.views.flow, payrun: PF.views.payrun, binder: PF.views.binder, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, expiry: PF.views.expiry, trail: PF.views.trail, tempo: PF.views.tempo, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
+    var fn = ({ overview: viewOverview, changes: PF.views.changes, thread: PF.views.thread, pieces: PF.views.pieces, promises: PF.views.promises, paid: PF.views.paid, safecopy: PF.views.safecopy, money: PF.views.cashflow, radar: PF.views.radar, income: PF.views.income, flow: PF.views.flow, payrun: PF.views.payrun, binder: PF.views.binder, subscriptions: PF.views.subscriptions, warranties: PF.views.warranties, expiry: PF.views.expiry, trail: PF.views.trail, tempo: PF.views.tempo, tax: PF.views.tax, expenses: PF.views.expenses, savings: PF.views.savings, year: PF.views.year, retention: PF.views.retention })[sub];
     if (fn) { fn(body, c2); }
   }
 
@@ -1241,6 +1243,7 @@
             doc.paid ? h('div', { class: 'pf-note ok' }, PF.icon('check', 16), h('span', { text: doc.paidRef && doc.paidRef !== 'manual' ? t('paid_matched', { d: PF.date(doc.paidAt), ref: doc.paidRef }) : t('paid_on', { d: doc.paidAt ? PF.date(doc.paidAt) : '' }) })) : null,
             PF.changesBlock ? PF.changesBlock(doc, ctx()) : null, /* above the payment code: it warns about a changed bank account */
             PF.promiseBlock ? PF.promiseBlock(doc) : null,
+            PF.paidBlock ? PF.paidBlock(Object.assign({ readOnly: false }, doc), function () { load(); openDoc(id, true); }) : null,
             PF.threadBlock ? PF.threadBlock(doc) : null,
             PF.epcBlock(Object.assign({ today: today() }, doc), function () {
               PF.api('PUT', '/api/doc/' + id, { paid: true }).then(function () { PF.confetti(null, null, 70); PF.toast(t('paid_done')); return load(); }).then(function () { openDoc(id, true); }).catch(fail);

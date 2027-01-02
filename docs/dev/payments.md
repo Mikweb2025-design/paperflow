@@ -10,6 +10,8 @@ Pure PHP in `lib/Domain` (no OCP), plus one browser script. Tests: `php tests/ru
 | `lib/Domain/Epc.php` | EPC069-12 SEPA credit-transfer payload (GiroCode / QR-Bonifico) with validation codes |
 | `lib/Domain/BankStatement.php` | Statement text (PDF), CSV and camt.053 XML -> transactions |
 | `lib/Domain/PaymentMatcher.php` | Transactions <-> open invoices, scored, one-to-one, with reasons |
+| `js/pf-paid-engine.js` | "Paid?": CSV, CAMT and MT940 reader plus matcher that runs in the browser only (`tests/frontend/paid.test.js`) |
+| `lib/Domain/PaidCheck.php` | "Paid?": facts of a bill for the browser, validation and settlement of confirmed payments (`paid_tx`) |
 | `lib/Domain/Duplicates.php` | Duplicate documents: hash, invoice number, amount+date, near-identical text (MinHash) |
 
 `BankStatement` + `PaymentMatcher` + `Duplicates` supersede `BankMatch::lines/match/duplicateOf` (still there, untouched).

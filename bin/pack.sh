@@ -48,6 +48,7 @@ node tests/frontend/changes.test.js >/dev/null
 node tests/frontend/thread.test.js >/dev/null
 node tests/frontend/pieces.test.js >/dev/null
 node tests/frontend/promises.test.js >/dev/null
+node tests/frontend/paid.test.js >/dev/null
 node tests/frontend/listen.test.js >/dev/null
 node tests/frontend/sign.test.js >/dev/null
 node tests/frontend/safecopy.test.js >/dev/null

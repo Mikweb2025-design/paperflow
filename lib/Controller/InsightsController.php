@@ -12,6 +12,7 @@ use OCA\Paperflow\Db\Store;
 use OCA\Paperflow\Service\Cancellations;
 use OCA\Paperflow\Service\Changes;
 use OCA\Paperflow\Service\Insights;
+use OCA\Paperflow\Service\PaidChecks;
 use OCA\Paperflow\Service\Replies;
 use OCA\Paperflow\Service\SafeCopies;
 use OCA\Paperflow\Service\Processor;
@@ -35,7 +36,7 @@ use Psr\Log\LoggerInterface;
 /** Subscriptions radar, warranty wallet, tax package and "ask your documents". */
 class InsightsController extends Controller {
 	public function __construct(IRequest $request, private IUserSession $session, private Insights $insights, private Settings $settings, private Processor $processor,
-		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private PromisedMoney $promised, private Spaces $spaces, private SafeCopies $safe, private LoggerInterface $logger) {
+		private Store $store, private Cancellations $cancellations, private Replies $replies, private Changes $changes, private Threads $threads, private Pieces $pieces, private PromisedMoney $promised, private Spaces $spaces, private SafeCopies $safe, private PaidChecks $paid, private LoggerInterface $logger) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
@@ -53,6 +54,29 @@ class InsightsController extends Controller {
 			$this->logger->error('Paperflow insights: ' . $e->getMessage(), ['app' => 'paperflow', 'exception' => $e]);
 			return new JSONResponse(['error' => 'server'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
+	}
+
+	/** "Paid?": the bills the browser compares with a bank export (the export itself is never sent here) */
+	#[NoAdminRequired]
+	public function paidBills(): Response {
+		return $this->run(fn (string $uid) => $this->paid->overview($uid));
+	}
+
+	/** keeps confirmed payments (date and amount) on the bills */
+	#[NoAdminRequired]
+	public function paidSave(array $items = []): Response {
+		return $this->run(function (string $uid) use ($items) {
+			try {
+				return $this->paid->save($uid, $items);
+			} catch (\InvalidArgumentException $e) {
+				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			}
+		});
+	}
+
+	#[NoAdminRequired]
+	public function paidForget(int $docId): Response {
+		return $this->run(fn (string $uid) => $this->paid->forget($uid, $docId));
 	}
 
 	/** "Safe copy": the register of handed out copies */

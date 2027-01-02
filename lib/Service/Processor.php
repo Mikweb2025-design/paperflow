@@ -816,6 +816,22 @@ class Processor {
 		return $this->present($this->store->getDoc($uid, $docId));
 	}
 
+	/**
+	 * keeps the payments the user confirmed in "Paid?" (undoable): dates and amounts only. A part payment leaves the paid mark as it is,
+	 * an empty list takes everything back. @param array{state:string,paid:bool,paidAt:?string} $s result of PaidCheck::settle
+	 */
+	public function recordPayments(string $uid, int $docId, array $s, array $payments, bool $ok): void {
+		$d = $this->store->getDoc($uid, $docId) ?? throw new NotFoundException('doc');
+		$set = ['paidTx' => $payments === [] ? null : ['payments' => $payments, 'state' => $s['state'], 'ok' => $ok], 'reminded' => null];
+		if ($s['state'] !== 'short') {
+			$set += ['paid' => $s['paid'], 'paidAt' => $s['paidAt'], 'paidRef' => null];
+		}
+		$before = array_intersect_key($d, $set);
+		unset($before['reminded']);
+		$this->store->updateDoc($uid, $docId, $set + ['updated' => $this->now()]);
+		$this->addLog($uid, $docId, 'match', [['op' => 'fields', 'before' => $before, 'after' => array_intersect_key($set, $before)]], $this->now());
+	}
+
 	/** product, billing period, warranty end and tax category of a document */
 	public function insights(string $uid, array $doc, string $text): array {
 		$doc = CustomTypes::annotate($doc, $this->settings->customTypes($uid));
@@ -1204,6 +1220,11 @@ class Processor {
 			$before['paidRef'] = $doc['paidRef'];
 			$changed['paidAt'] = $changed['paid'] ? $this->today() : null;
 			$changed['paidRef'] = $changed['paid'] ? 'manual' : null;
+			if (!$changed['paid'] && $doc['paidTx'] !== null) {
+				// "not paid" by hand also takes back the booking it was based on
+				$before['paidTx'] = $doc['paidTx'];
+				$changed['paidTx'] = null;
+			}
 		}
 		if ($changed === []) {
 			return $this->present($doc);
